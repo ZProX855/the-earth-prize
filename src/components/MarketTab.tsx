@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { SmartImage } from "@/components/SmartImage";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import {
   SPRING_SHEET,
@@ -30,6 +31,7 @@ import type { MarketCategory, MarketItem } from "@/types/studio";
 interface MarketTabProps {
   items: MarketItem[];
   bookmarkedIds: string[];
+  displayName?: string;
   onToggleBookmark: (item: MarketItem) => void;
   onAddItem: (item: MarketItem) => void;
   onShowToast: (msg: string) => void;
@@ -55,6 +57,7 @@ const SAMPLE_LISTING_IMAGES = [
 export function MarketTab({
   items,
   bookmarkedIds,
+  displayName = "Circular Maker",
   onToggleBookmark,
   onAddItem,
   onShowToast,
@@ -158,7 +161,7 @@ export function MarketTab({
         newDescription.trim() ||
         "Hand-upcycled local studio creation ready for neighborhood pickup.",
       image: newImage,
-      sellerName: "Eyad Studio",
+      sellerName: displayName || "Circular Maker",
       sellerRole: "Circular Builder",
       sellerVerified: true,
       sellerWhatsapp: "201000000000",
@@ -268,7 +271,7 @@ export function MarketTab({
             </div>
 
             <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-2">
-              {featuredItems.map((item) => {
+              {featuredItems.map((item, idx) => {
                 const isSaved = bookmarkedIds.includes(item.id);
                 return (
                   <motion.div
@@ -278,10 +281,10 @@ export function MarketTab({
                     className="w-60 shrink-0 cursor-pointer overflow-hidden rounded-3xl border border-[#DCE6E4] bg-white p-2.5 shadow-[0_8px_30px_rgb(17,75,95,0.07)]"
                   >
                     <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl bg-[#F4F8F7]">
-                      <img
+                      <SmartImage
                         src={item.image}
                         alt={item.title}
-                        className="h-full w-full object-cover"
+                        priority={idx < 2}
                       />
                       <button
                         type="button"
@@ -369,7 +372,7 @@ export function MarketTab({
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              {filteredItems.map((item) => {
+              {filteredItems.map((item, idx) => {
                 const isSaved = bookmarkedIds.includes(item.id);
                 return (
                   <motion.div
@@ -380,10 +383,10 @@ export function MarketTab({
                     className="cursor-pointer overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white p-2 shadow-[0_8px_30px_rgb(17,75,95,0.06)]"
                   >
                     <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-xl bg-[#F4F8F7]">
-                      <img
+                      <SmartImage
                         src={item.image}
                         alt={item.title}
-                        className="h-full w-full object-cover"
+                        priority={idx < 2}
                       />
                       <button
                         type="button"
@@ -468,10 +471,10 @@ export function MarketTab({
             >
               <div className="no-scrollbar flex-1 overflow-y-auto pb-24">
                 <div className="relative aspect-[4/3.4] w-full bg-[#F4F8F7]">
-                  <img
+                  <SmartImage
                     src={selectedItem.image}
                     alt={selectedItem.title}
-                    className="h-full w-full object-cover"
+                    priority
                   />
 
                   <div className="absolute inset-x-4 top-4 flex items-center justify-between">

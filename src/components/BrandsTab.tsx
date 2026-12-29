@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SmartImage } from "@/components/SmartImage";
 import { ECO_BRANDS } from "@/data/mockData";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import {
@@ -157,7 +158,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
             </button>
           </div>
         ) : (
-          filteredBrands.map((brand) => (
+          filteredBrands.map((brand, idx) => (
             <motion.article
               key={brand.id}
               layout
@@ -167,10 +168,10 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
             >
               {/* Brand Editorial Photography */}
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F4F8F7]">
-                <img
+                <SmartImage
                   src={brand.image}
                   alt={brand.name}
-                  className="h-full w-full object-cover"
+                  priority={idx < 2}
                 />
                 <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
                   <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#114B5F] shadow-sm">
@@ -247,10 +248,10 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
               className="w-full max-w-[430px] overflow-hidden rounded-t-[32px] bg-white shadow-2xl sm:rounded-[32px]"
             >
               <div className="relative aspect-[16/9] w-full bg-[#F4F8F7]">
-                <img
+                <SmartImage
                   src={activeBrand.image}
                   alt={activeBrand.name}
-                  className="h-full w-full object-cover"
+                  priority
                 />
                 <button
                   type="button"

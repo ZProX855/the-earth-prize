@@ -11,6 +11,7 @@ import {
   Palette,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SmartImage } from "@/components/SmartImage";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
 import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
@@ -42,7 +43,7 @@ export function ConceptCardsDeck({
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
 
-  // Fetch photorealistic styled concept visual for the active card (cached by idea.id)
+  // Fetch photorealistic styled concept visual lazily for the active card (with 10s timeout)
   useEffect(() => {
     if (!currentIdea) return;
     if (visuals[currentIdea.id] || requestedIdsRef.current.has(currentIdea.id)) {
@@ -51,10 +52,13 @@ export function ConceptCardsDeck({
 
     let cancelled = false;
     requestedIdsRef.current.add(currentIdea.id);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
 
     fetch("/api/generate-visual", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         prompt: currentIdea.visual_prompt,
         projectTitle: currentIdea.title,
@@ -73,10 +77,15 @@ export function ConceptCardsDeck({
           ...prev,
           [currentIdea.id]: currentIdea.fallback_image,
         }));
+      })
+      .finally(() => {
+        clearTimeout(timer);
       });
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [currentIdea, visuals]);
 
@@ -192,17 +201,19 @@ export function ConceptCardsDeck({
               {/* Photorealistic Styled Preview Image */}
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7]">
                 {isRendering ? (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2">
-                    <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#DCE6E4] border-t-[#119DA4]" />
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-r from-[#EEF4F2] via-[#E2ECE9] to-[#EEF4F2] animate-pulse">
+                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#DCE6E4] border-t-[#119DA4]" />
                     <span className="text-[11px] font-semibold text-[#4A6068]">
                       {t.studio.concepts.renderingPreview}
                     </span>
                   </div>
                 ) : (
-                  <img
+                  <SmartImage
+                    key={previewUrl || currentIdea.fallback_image}
                     src={previewUrl || currentIdea.fallback_image}
+                    fallbackSrc={currentIdea.fallback_image}
                     alt={currentIdea.title}
-                    className="h-full w-full object-cover"
+                    priority
                   />
                 )}
 

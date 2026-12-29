@@ -10,7 +10,23 @@ export interface Translations {
     studio: string;
     market: string;
     brands: string;
-    impact: string;
+    profile: string;
+  };
+  auth: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    continueGoogle: string;
+    tabSignIn: string;
+    tabSignUp: string;
+    fullNamePlaceholder: string;
+    emailPlaceholder: string;
+    passwordPlaceholder: string;
+    signInBtn: string;
+    createAccountBtn: string;
+    orDivider: string;
+    continueGuest: string;
+    checkEmailNotice: string;
   };
   studio: {
     welcomeBack: string;
@@ -48,6 +64,7 @@ export interface Translations {
       concepts: string;
       manual: string;
       subtitle: string;
+      timeoutError: string;
     };
     concepts: {
       heading: string;
@@ -130,7 +147,7 @@ export interface Translations {
     directions: string;
     allCities: string;
   };
-  impact: {
+  profile: {
     levelBadge: string;
     wasteDiverted: string;
     blueprintsBuilt: string;
@@ -139,12 +156,16 @@ export interface Translations {
     bookmarkedPieces: string;
     dailyFeed: string;
     accountTitle: string;
+    settingsTitle: string;
     signInGoogle: string;
+    signInAccount: string;
     signOut: string;
     displayNameLabel: string;
     saveName: string;
     languageTitle: string;
+    replayWelcome: string;
     localModeNote: string;
+    guestSubtitle: string;
     noSavedBlueprints: string;
     noBookmarks: string;
   };
@@ -157,12 +178,30 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
     onboardingHeadline: "Turn waste into timeless design.",
     onboardingSubtitle:
       "Scan everyday packaging to generate precision upcycling blueprints, trade crafted pieces locally, and discover MENA's verified circular brands.",
-    enterStudio: "Enter Studio",
+    enterStudio: "Get Started",
     nav: {
       studio: "Studio",
       market: "Market",
       brands: "Brands",
-      impact: "Impact",
+      profile: "Profile",
+    },
+    auth: {
+      eyebrow: "Creator Workspace",
+      title: "Sign in to Circular Studio",
+      subtitle:
+        "Save custom upcycling blueprints, track your CO₂ impact, and trade pieces locally.",
+      continueGoogle: "Continue with Google",
+      tabSignIn: "Sign In",
+      tabSignUp: "Create Account",
+      fullNamePlaceholder: "Your full name",
+      emailPlaceholder: "Email address",
+      passwordPlaceholder: "Password (6+ characters)",
+      signInBtn: "Sign In with Email",
+      createAccountBtn: "Create Account",
+      orDivider: "or use email",
+      continueGuest: "Continue as Guest",
+      checkEmailNotice:
+        "Confirmation link sent! Please check your inbox to activate your account.",
     },
     studio: {
       welcomeBack: "Welcome back,",
@@ -200,6 +239,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         concepts: "Crafting 5 upcycling concepts…",
         manual: "Preparing your step-by-step guide…",
         subtitle: "Calibrating real-world dimensions & structural joins",
+        timeoutError: "Request timed out after 15s. Tap Retry to run again.",
       },
       concepts: {
         heading: "5 Tailored Concepts",
@@ -285,7 +325,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       directions: "Directions",
       allCities: "All Cities",
     },
-    impact: {
+    profile: {
       levelBadge: "Level 4 Circular Maker",
       wasteDiverted: "Waste Diverted",
       blueprintsBuilt: "Blueprints Built",
@@ -293,13 +333,17 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       savedBlueprints: "Saved Blueprints",
       bookmarkedPieces: "Bookmarked Market Pieces",
       dailyFeed: "Daily Circular Feed",
-      accountTitle: "Profile & Preferences",
+      accountTitle: "Account",
+      settingsTitle: "Profile Settings",
       signInGoogle: "Sign in with Google",
+      signInAccount: "Sign In / Create Account",
       signOut: "Sign Out",
       displayNameLabel: "Display Name",
       saveName: "Save",
       languageTitle: "Language / اللغة",
-      localModeNote: "Local workspace mode • Connect Supabase env keys for cloud sync",
+      replayWelcome: "Replay Welcome Screen",
+      localModeNote: "Local workspace mode • Connect cloud keys for sync",
+      guestSubtitle: "Guest Mode • Circular Maker",
       noSavedBlueprints: "Generate and save a blueprint in Studio to inspect it anytime here.",
       noBookmarks: "Bookmark creations in the Market tab to track local finds here.",
     },
@@ -310,12 +354,30 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
     onboardingHeadline: "حوّل المخلفات إلى تصاميم خالدة.",
     onboardingSubtitle:
       "صوّر العبوات اليومية للحصول على مخططات إعادة تدوير دقيقة، وتبادل القطع المصنوعة محلياً، واكتشف العلامات المستدامة في مصر والمنطقة.",
-    enterStudio: "ادخل الاستوديو",
+    enterStudio: "ابدأ الآن",
     nav: {
       studio: "الاستوديو",
       market: "السوق",
       brands: "العلامات",
-      impact: "الأثر",
+      profile: "حسابي",
+    },
+    auth: {
+      eyebrow: "مساحة الصانع الدائري",
+      title: "سجّل الدخول إلى الاستوديو",
+      subtitle:
+        "احفظ مخططات إعادة التدوير وتابع أثرك البيئي وتبادل القطع محلياً.",
+      continueGoogle: "المتابعة باستخدام Google",
+      tabSignIn: "تسجيل الدخول",
+      tabSignUp: "إنشاء حساب",
+      fullNamePlaceholder: "الاسم الكامل",
+      emailPlaceholder: "البريد الإلكتروني",
+      passwordPlaceholder: "كلمة المرور (٦ أحرف فأكثر)",
+      signInBtn: "الدخول بالبريد الإلكتروني",
+      createAccountBtn: "إنشاء حساب جديد",
+      orDivider: "أو عبر البريد الإلكتروني",
+      continueGuest: "المتابعة كضيف",
+      checkEmailNotice:
+        "تم إرسال رابط التفعيل! يرجى فحص بريدك الإلكتروني لتأكيد الحساب.",
     },
     studio: {
       welcomeBack: "مرحباً بعودتك،",
@@ -353,6 +415,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         concepts: "جاري ابتكار ٥ أفكار عملية…",
         manual: "جاري إعداد دليل التركيب خطوة بخطوة…",
         subtitle: "معايرة المقاسات الواقعية ونقاط التثبيت",
+        timeoutError: "استغرق التحليل وقتاً طويلاً (١٥ ثانية). اضغط إعادة المحاولة.",
       },
       concepts: {
         heading: "٥ أفكار مصممة لموادك",
@@ -438,7 +501,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       directions: "الاتجاهات",
       allCities: "كل المدن",
     },
-    impact: {
+    profile: {
       levelBadge: "صانع دائري • المستوى ٤",
       wasteDiverted: "نفايات تم تحويلها",
       blueprintsBuilt: "مخططات منفذة",
@@ -446,13 +509,17 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       savedBlueprints: "المخططات المحفوظة",
       bookmarkedPieces: "قطع السوق المحفوظة",
       dailyFeed: "السجل الدائري اليومي",
-      accountTitle: "الحساب والتفضيلات",
+      accountTitle: "الحساب",
+      settingsTitle: "إعدادات الحساب",
       signInGoogle: "تسجيل الدخول عبر Google",
+      signInAccount: "تسجيل الدخول / إنشاء حساب",
       signOut: "تسجيل الخروج",
       displayNameLabel: "الاسم المعروض",
       saveName: "حفظ",
       languageTitle: "اللغة / Language",
-      localModeNote: "وضع العمل المحلي • أضف مفاتيح Supabase للمزامنة السحابية",
+      replayWelcome: "إعادة عرض شاشة الترحيب",
+      localModeNote: "وضع العمل المحلي • اربط الحساب للمزامنة السحابية",
+      guestSubtitle: "وضع الضيف • صانع دائري",
       noSavedBlueprints: "أنشئ واحفظ مخططاً في الاستوديو لفتحه هنا في أي وقت.",
       noBookmarks: "احفظ القطع المفضلة من السوق لمتابعتها هنا.",
     },

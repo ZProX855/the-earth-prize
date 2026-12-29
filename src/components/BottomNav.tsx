@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Compass, DraftingCompass, Leaf, ShoppingBag } from "lucide-react";
+import { Compass, DraftingCompass, ShoppingBag, User } from "lucide-react";
 import type { Translations } from "@/lib/i18n";
 import { SPRING_UI } from "@/lib/motion";
 import type { TabKey } from "@/types/studio";
@@ -21,7 +21,7 @@ export function BottomNav({ activeTab, onChangeTab, t }: BottomNavProps) {
     { key: "studio", label: t.nav.studio, icon: DraftingCompass },
     { key: "market", label: t.nav.market, icon: ShoppingBag },
     { key: "brands", label: t.nav.brands, icon: Compass },
-    { key: "impact", label: t.nav.impact, icon: Leaf },
+    { key: "profile", label: t.nav.profile, icon: User },
   ];
 
   return (

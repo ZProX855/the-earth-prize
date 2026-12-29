@@ -2,11 +2,12 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AuthGateScreen } from "@/components/AuthGateScreen";
 import { BottomNav } from "@/components/BottomNav";
 import { BrandsTab } from "@/components/BrandsTab";
-import { ImpactTab } from "@/components/ImpactTab";
 import { MarketTab } from "@/components/MarketTab";
 import { OnboardingScreen } from "@/components/OnboardingScreen";
+import { ProfileTab } from "@/components/ProfileTab";
 import { ServiceWorkerUpdater } from "@/components/ServiceWorkerUpdater";
 import { StudioTab } from "@/components/StudioTab";
 import { Toast } from "@/components/Toast";
@@ -22,7 +23,6 @@ import {
   fetchUserProfile,
   getSupabaseClient,
   saveBlueprintToDb,
-  signInWithGoogle,
   signOutUser,
   submitBlueprintFeedbackToDb,
   upsertUserProfile,
@@ -35,14 +35,17 @@ import type {
 } from "@/types/studio";
 
 export default function HomePage() {
-  const [showOnboarding, setShowOnboarding] = useState(true);
+  const [entryStep, setEntryStep] = useState<"welcome" | "auth" | "app">(
+    "welcome"
+  );
   const [activeTab, setActiveTab] = useState<TabKey>("studio");
   const [lang, setLang] = useState<AppLanguage>("en");
 
   // Auth & Profile state
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [displayName, setDisplayName] = useState("Eyad Hassan");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState("Circular Maker");
 
   const [savedBlueprints, setSavedBlueprints] = useState<BlueprintPlan[]>(
     INITIAL_ACTIVITY_BLUEPRINTS
@@ -82,20 +85,23 @@ export default function HomePage() {
       uid: string,
       email: string | null,
       fallbackName?: string,
-      avatarUrl?: string | null
+      nextAvatarUrl?: string | null
     ) => {
       setUserId(uid);
       setUserEmail(email);
+      if (nextAvatarUrl) setAvatarUrl(nextAvatarUrl);
+      setEntryStep("app");
 
       const profile = await fetchUserProfile(uid);
       if (profile) {
         setDisplayName(profile.display_name);
+        if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
         if (profile.language === "ar" || profile.language === "en") {
           setLang(profile.language);
         }
       } else if (fallbackName) {
         setDisplayName(fallbackName);
-        await upsertUserProfile(uid, fallbackName, "en", avatarUrl ?? null);
+        await upsertUserProfile(uid, fallbackName, "en", nextAvatarUrl ?? null);
       }
 
       const cloudBlueprints = await fetchSavedBlueprintsFromDb(uid);
@@ -110,21 +116,30 @@ export default function HomePage() {
     sb.auth.getSession().then(({ data }) => {
       const user = data.session?.user;
       if (user) {
-        const metaName = (user.user_metadata?.full_name as string | undefined) || "Circular Maker";
-        const avatarUrl = (user.user_metadata?.avatar_url as string | undefined) || null;
-        loadUserData(user.id, user.email ?? null, metaName, avatarUrl);
+        const metaName =
+          (user.user_metadata?.full_name as string | undefined) ||
+          user.email?.split("@")[0] ||
+          "Circular Maker";
+        const avatar =
+          (user.user_metadata?.avatar_url as string | undefined) || null;
+        loadUserData(user.id, user.email ?? null, metaName, avatar);
       }
     });
 
     const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
       const user = session?.user;
       if (user) {
-        const metaName = (user.user_metadata?.full_name as string | undefined) || "Circular Maker";
-        const avatarUrl = (user.user_metadata?.avatar_url as string | undefined) || null;
-        loadUserData(user.id, user.email ?? null, metaName, avatarUrl);
+        const metaName =
+          (user.user_metadata?.full_name as string | undefined) ||
+          user.email?.split("@")[0] ||
+          "Circular Maker";
+        const avatar =
+          (user.user_metadata?.avatar_url as string | undefined) || null;
+        loadUserData(user.id, user.email ?? null, metaName, avatar);
       } else {
         setUserId(null);
         setUserEmail(null);
+        setAvatarUrl(null);
       }
     });
 
@@ -155,17 +170,13 @@ export default function HomePage() {
     [userId, lang, showToast]
   );
 
-  const handleGoogleSignIn = useCallback(async () => {
-    const res = await signInWithGoogle();
-    if (res.error) {
-      showToast(res.error);
-    }
-  }, [showToast]);
-
   const handleSignOut = useCallback(async () => {
     await signOutUser();
     setUserId(null);
     setUserEmail(null);
+    setAvatarUrl(null);
+    setDisplayName("Circular Maker");
+    setEntryStep("auth");
     showToast(lang === "ar" ? "تم تسجيل الخروج" : "Signed out");
   }, [lang, showToast]);
 
@@ -280,12 +291,21 @@ export default function HomePage() {
       {/* Centered sleek mobile shell on desktop, full-bleed on mobile */}
       <div className="relative flex min-h-[100dvh] w-full max-w-[430px] flex-col overflow-hidden bg-[#F4F8F7] sm:min-h-[820px] sm:max-h-[890px] sm:rounded-[40px] sm:border sm:border-[#DCE6E4] sm:shadow-[0_24px_80px_rgba(17,75,95,0.14)]">
         <AnimatePresence mode="wait">
-          {showOnboarding ? (
+          {entryStep === "welcome" ? (
             <OnboardingScreen
               key="onboarding"
-              onEnter={() => setShowOnboarding(false)}
+              onEnter={() => setEntryStep(userId ? "app" : "auth")}
               t={t}
               lang={lang}
+            />
+          ) : entryStep === "auth" ? (
+            <AuthGateScreen
+              key="auth-gate"
+              onContinueGuest={() => setEntryStep("app")}
+              onAuthSuccess={() => setEntryStep("app")}
+              lang={lang}
+              onChangeLang={handleChangeLang}
+              t={t}
             />
           ) : (
             <motion.div
@@ -329,11 +349,12 @@ export default function HomePage() {
                     >
                       <StudioTab
                         displayName={displayName.split(" ")[0] || displayName}
+                        avatarUrl={avatarUrl}
                         savedBlueprints={savedBlueprints}
                         onSaveBlueprint={handleSaveBlueprint}
                         onSubmitFeedback={handleSubmitFeedback}
                         onShowToast={showToast}
-                        onOpenImpact={() => setActiveTab("impact")}
+                        onOpenProfile={() => setActiveTab("profile")}
                         t={t}
                         lang={lang}
                       />
@@ -351,6 +372,7 @@ export default function HomePage() {
                       <MarketTab
                         items={marketItems}
                         bookmarkedIds={bookmarkedIds}
+                        displayName={displayName}
                         onToggleBookmark={handleToggleBookmark}
                         onAddItem={handleAddMarketItem}
                         onShowToast={showToast}
@@ -372,20 +394,21 @@ export default function HomePage() {
                     </motion.div>
                   )}
 
-                  {activeTab === "impact" && (
+                  {activeTab === "profile" && (
                     <motion.div
-                      key="tab-impact"
+                      key="tab-profile"
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
                     >
-                      <ImpactTab
+                      <ProfileTab
                         userId={userId}
                         userEmail={userEmail}
+                        avatarUrl={avatarUrl}
                         displayName={displayName}
                         onUpdateDisplayName={handleUpdateDisplayName}
-                        onGoogleSignIn={handleGoogleSignIn}
+                        onOpenAuthGate={() => setEntryStep("auth")}
                         onSignOut={handleSignOut}
                         lang={lang}
                         onChangeLang={handleChangeLang}
@@ -394,7 +417,7 @@ export default function HomePage() {
                         allMarketItems={marketItems}
                         activities={activities}
                         onSubmitFeedback={handleSubmitFeedback}
-                        onReplayOnboarding={() => setShowOnboarding(true)}
+                        onReplayOnboarding={() => setEntryStep("welcome")}
                         onShowToast={showToast}
                         t={t}
                       />

@@ -16,23 +16,26 @@ import {
   MapPin,
   MessageCircle,
   RotateCcw,
+  Settings,
   ShoppingBag,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { BlueprintCarousel } from "@/components/BlueprintCarousel";
+import { SmartImage } from "@/components/SmartImage";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { SPRING_SHEET, staggerContainer, staggerItem } from "@/lib/motion";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { BlueprintPlan, ImpactActivity, MarketItem } from "@/types/studio";
 
-interface ImpactTabProps {
+interface ProfileTabProps {
   userId: string | null;
   userEmail: string | null;
+  avatarUrl: string | null;
   displayName: string;
   onUpdateDisplayName: (name: string) => void;
-  onGoogleSignIn: () => void;
+  onOpenAuthGate: () => void;
   onSignOut: () => void;
   lang: AppLanguage;
   onChangeLang: (lang: AppLanguage) => void;
@@ -46,12 +49,13 @@ interface ImpactTabProps {
   t: Translations;
 }
 
-export function ImpactTab({
+export function ProfileTab({
   userId,
   userEmail,
+  avatarUrl,
   displayName,
   onUpdateDisplayName,
-  onGoogleSignIn,
+  onOpenAuthGate,
   onSignOut,
   lang,
   onChangeLang,
@@ -63,7 +67,8 @@ export function ImpactTab({
   onReplayOnboarding,
   onShowToast,
   t,
-}: ImpactTabProps) {
+}: ProfileTabProps) {
+  const [showSettings, setShowSettings] = useState(false);
   const [nameInput, setNameInput] = useState(displayName);
   const [selectedBlueprint, setSelectedBlueprint] =
     useState<BlueprintPlan | null>(null);
@@ -98,12 +103,13 @@ export function ImpactTab({
       .map((p) => p[0])
       .join("")
       .slice(0, 2)
-      .toUpperCase() || "EY";
+      .toUpperCase() || "CM";
 
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
     if (!nameInput.trim()) return;
     onUpdateDisplayName(nameInput.trim());
+    setShowSettings(false);
   };
 
   const handleActivityClick = (act: ImpactActivity) => {
@@ -136,22 +142,30 @@ export function ImpactTab({
       {/* Profile Hero Header */}
       <motion.div
         variants={staggerItem}
-        className="flex items-center justify-between"
+        className="flex items-center justify-between gap-3"
       >
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-[#114B5F] font-serif text-xl font-semibold text-[#C9FFE2] shadow-[0_8px_24px_rgba(17,75,95,0.18)]">
-            {initials}
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-[#114B5F] font-serif text-xl font-semibold text-[#C9FFE2] shadow-[0_8px_24px_rgba(17,75,95,0.18)]">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              initials
+            )}
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
               <Award size={11} className="text-[#49974E]" />
-              {t.impact.levelBadge}
+              {t.profile.levelBadge}
             </span>
-            <h1 className="mt-1 font-serif text-2xl font-semibold text-[#114B5F]">
+            <h1 className="mt-1 truncate font-serif text-2xl font-semibold text-[#114B5F]">
               {displayName}
             </h1>
-            <p className="text-xs text-[#4A6068]">
-              {userEmail ? userEmail : "Maadi, Cairo • Circular Maker"}
+            <p className="truncate text-xs text-[#4A6068]">
+              {userEmail ? userEmail : t.profile.guestSubtitle}
             </p>
           </div>
         </div>
@@ -159,18 +173,41 @@ export function ImpactTab({
         <motion.button
           type="button"
           whileTap={{ scale: 0.94 }}
-          onClick={onReplayOnboarding}
-          title="Replay Welcome Screen"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE6E4] bg-white text-[#4A6068]"
+          onClick={() => {
+            setNameInput(displayName);
+            setShowSettings(true);
+          }}
+          aria-label={t.profile.settingsTitle}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DCE6E4] bg-white text-[#114B5F] shadow-[0_6px_18px_rgba(17,75,95,0.06)]"
         >
-          <RotateCcw size={15} />
+          <Settings size={17} strokeWidth={1.8} />
         </motion.button>
       </motion.div>
 
-      {/* Minimalist Dashboard Metrics */}
+      {/* Quick Sign-In Banner if browsing as Guest */}
+      {!userId && (
+        <motion.div
+          variants={staggerItem}
+          className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#DCE6E4] bg-white px-4 py-3 shadow-[0_6px_20px_rgba(17,75,95,0.05)]"
+        >
+          <p className="text-xs font-medium text-[#4A6068]">
+            {t.profile.guestSubtitle}
+          </p>
+          <button
+            type="button"
+            onClick={onOpenAuthGate}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
+          >
+            <LogIn size={12} />
+            <span>{t.profile.signInAccount}</span>
+          </button>
+        </motion.div>
+      )}
+
+      {/* Minimalist Eco Impact Dashboard Metrics */}
       <motion.div
         variants={staggerItem}
-        className="mt-6 grid grid-cols-3 gap-2.5"
+        className="mt-5 grid grid-cols-3 gap-2.5"
       >
         <div className="rounded-3xl border border-[#DCE6E4] bg-white p-3.5 shadow-[0_8px_30px_rgb(17,75,95,0.06)]">
           <div className="flex h-8 w-8 items-center justify-center rounded-2xl bg-[#C9FFE2] text-[#49974E]">
@@ -180,7 +217,7 @@ export function ImpactTab({
             <AnimatedCounter value={totalWasteKg} decimals={2} suffix="kg" />
           </p>
           <p className="mt-0.5 text-[10px] font-semibold leading-tight text-[#4A6068]">
-            {t.impact.wasteDiverted}
+            {t.profile.wasteDiverted}
           </p>
         </div>
 
@@ -192,7 +229,7 @@ export function ImpactTab({
             <AnimatedCounter value={blueprints.length} />
           </p>
           <p className="mt-0.5 text-[10px] font-semibold leading-tight text-[#4A6068]">
-            {t.impact.blueprintsBuilt}
+            {t.profile.blueprintsBuilt}
           </p>
         </div>
 
@@ -204,107 +241,20 @@ export function ImpactTab({
             <AnimatedCounter value={totalCo2Kg} decimals={1} suffix="kg" />
           </p>
           <p className="mt-0.5 text-[10px] font-semibold leading-tight text-[#4A6068]">
-            {t.impact.co2Prevented}
+            {t.profile.co2Prevented}
           </p>
         </div>
       </motion.div>
 
-      {/* Profile, Language Switcher (English / العربية) & Google OAuth */}
-      <motion.section
-        variants={staggerItem}
-        className="mt-6 space-y-3 rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.06)]"
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#4A6068]">
-            {t.impact.accountTitle}
-          </h2>
-          {userId ? (
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-1 text-[11px] font-bold text-[#114B5F]"
-            >
-              <LogOut size={12} />
-              <span>{t.impact.signOut}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onGoogleSignIn}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
-            >
-              <LogIn size={12} />
-              <span>{t.impact.signInGoogle}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Editable Display Name */}
-        <form onSubmit={handleSaveName} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-            aria-label={t.impact.displayNameLabel}
-            className="flex-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3.5 py-2 text-xs font-semibold text-[#114B5F] focus:border-[#119DA4] focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2] px-3.5 py-2 text-xs font-bold text-[#114B5F]"
-          >
-            <Check size={13} />
-            <span>{t.impact.saveName}</span>
-          </button>
-        </form>
-
-        {/* Language Switcher */}
-        <div className="flex items-center justify-between border-t border-[#DCE6E4] pt-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#114B5F]">
-            <Globe size={15} className="text-[#119DA4]" />
-            <span>{t.impact.languageTitle}</span>
-          </div>
-          <div className="grid grid-cols-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5">
-            <button
-              type="button"
-              onClick={() => onChangeLang("en")}
-              className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
-                lang === "en"
-                  ? "bg-[#114B5F] text-white"
-                  : "text-[#4A6068]"
-              }`}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeLang("ar")}
-              className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
-                lang === "ar"
-                  ? "bg-[#114B5F] text-white"
-                  : "text-[#4A6068]"
-              }`}
-            >
-              العربية
-            </button>
-          </div>
-        </div>
-
-        {!isSupabaseConfigured && (
-          <p className="text-[10px] text-[#4A6068]/80">
-            {t.impact.localModeNote}
-          </p>
-        )}
-      </motion.section>
-
       {/* Interactive Saved Blueprints List */}
       <motion.section variants={staggerItem} className="mt-6">
         <h2 className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#4A6068]">
-          {t.impact.savedBlueprints} ({blueprints.length})
+          {t.profile.savedBlueprints} ({blueprints.length})
         </h2>
 
         {blueprints.length === 0 ? (
           <div className="rounded-2xl border border-[#DCE6E4] bg-white px-4 py-5 text-center text-xs text-[#4A6068]">
-            {t.impact.noSavedBlueprints}
+            {t.profile.noSavedBlueprints}
           </div>
         ) : (
           <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
@@ -316,10 +266,10 @@ export function ImpactTab({
                 onClick={() => setSelectedBlueprint(bp)}
                 className="flex w-60 shrink-0 items-center gap-2.5 rounded-2xl border border-[#DCE6E4] bg-white p-2.5 text-start shadow-[0_6px_20px_rgba(17,75,95,0.05)] transition-colors hover:border-[#119DA4]/50"
               >
-                <img
+                <SmartImage
                   src={bp.previewImage}
                   alt={bp.project_title}
-                  className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                  containerClassName="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#F4F8F7]"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-[#114B5F]">
@@ -344,13 +294,13 @@ export function ImpactTab({
       <motion.section variants={staggerItem} className="mt-6">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#4A6068]">
-            {t.impact.bookmarkedPieces} ({bookmarkedItems.length})
+            {t.profile.bookmarkedPieces} ({bookmarkedItems.length})
           </h2>
         </div>
 
         {bookmarkedItems.length === 0 ? (
           <div className="rounded-2xl border border-[#DCE6E4] bg-white px-4 py-5 text-center text-xs text-[#4A6068]">
-            {t.impact.noBookmarks}
+            {t.profile.noBookmarks}
           </div>
         ) : (
           <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
@@ -362,10 +312,10 @@ export function ImpactTab({
                 onClick={() => setSelectedMarketItem(item)}
                 className="flex w-56 shrink-0 items-center gap-2.5 rounded-2xl border border-[#DCE6E4] bg-white p-2 text-start shadow-[0_6px_20px_rgba(17,75,95,0.05)] transition-colors hover:border-[#119DA4]/50"
               >
-                <img
+                <SmartImage
                   src={item.image}
                   alt={item.title}
-                  className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                  containerClassName="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#F4F8F7]"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-[#114B5F]">
@@ -384,7 +334,7 @@ export function ImpactTab({
       {/* Interactive Daily Circular Feed */}
       <motion.section variants={staggerItem} className="mt-6">
         <h2 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-[#4A6068]">
-          {t.impact.dailyFeed}
+          {t.profile.dailyFeed}
         </h2>
 
         <div className="space-y-2.5">
@@ -431,6 +381,148 @@ export function ImpactTab({
         </div>
       </motion.section>
 
+      {/* Profile Settings Sheet (Gear Modal) */}
+      <AnimatePresence>
+        {showSettings && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#114B5F]/40 backdrop-blur-md sm:items-center"
+            onClick={() => setShowSettings(false)}
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={SPRING_SHEET}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[430px] space-y-4 rounded-t-[32px] bg-white p-6 shadow-2xl sm:rounded-[32px]"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#119DA4]">
+                    {t.profile.accountTitle}
+                  </span>
+                  <h3 className="font-serif text-xl font-semibold text-[#114B5F]">
+                    {t.profile.settingsTitle}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSettings(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F4F8F7] text-[#4A6068]"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Edit Display Name */}
+              <form onSubmit={handleSaveName} className="space-y-1.5">
+                <label className="block text-xs font-semibold text-[#114B5F]">
+                  {t.profile.displayNameLabel}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    aria-label={t.profile.displayNameLabel}
+                    className="flex-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3.5 py-2 text-xs font-semibold text-[#114B5F] focus:border-[#119DA4] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2] px-4 py-2 text-xs font-bold text-[#114B5F]"
+                  >
+                    <Check size={13} />
+                    <span>{t.profile.saveName}</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Language Switcher (EN / AR) */}
+              <div className="flex items-center justify-between border-t border-[#DCE6E4] pt-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#114B5F]">
+                  <Globe size={15} className="text-[#119DA4]" />
+                  <span>{t.profile.languageTitle}</span>
+                </div>
+                <div className="grid grid-cols-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onChangeLang("en")}
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                      lang === "en"
+                        ? "bg-[#114B5F] text-white"
+                        : "text-[#4A6068]"
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeLang("ar")}
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                      lang === "ar"
+                        ? "bg-[#114B5F] text-white"
+                        : "text-[#4A6068]"
+                    }`}
+                  >
+                    العربية
+                  </button>
+                </div>
+              </div>
+
+              {/* Replay Welcome & Sign In / Sign Out */}
+              <div className="space-y-2 border-t border-[#DCE6E4] pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSettings(false);
+                    onReplayOnboarding();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] py-2.5 text-xs font-bold text-[#114B5F]"
+                >
+                  <RotateCcw size={14} />
+                  <span>{t.profile.replayWelcome}</span>
+                </button>
+
+                {userId ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSettings(false);
+                      onSignOut();
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-rose-50 py-2.5 text-xs font-bold text-rose-700"
+                  >
+                    <LogOut size={14} />
+                    <span>{t.profile.signOut}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSettings(false);
+                      onOpenAuthGate();
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#114B5F] py-3 text-xs font-bold text-[#C9FFE2]"
+                  >
+                    <LogIn size={14} />
+                    <span>{t.profile.signInAccount}</span>
+                  </button>
+                )}
+
+                {!isSupabaseConfigured && (
+                  <p className="text-center text-[10px] text-[#4A6068]/80">
+                    {t.profile.localModeNote}
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Interactive Blueprint Detail Modal */}
       <AnimatePresence>
         {selectedBlueprint && (
@@ -451,7 +543,7 @@ export function ImpactTab({
             >
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#119DA4]">
-                  {t.impact.savedBlueprints}
+                  {t.profile.savedBlueprints}
                 </span>
                 <button
                   type="button"
@@ -504,10 +596,10 @@ export function ImpactTab({
               className="w-full max-w-[430px] overflow-hidden rounded-t-[32px] bg-white shadow-2xl sm:rounded-[32px]"
             >
               <div className="relative aspect-[4/3] w-full bg-[#F4F8F7]">
-                <img
+                <SmartImage
                   src={selectedMarketItem.image}
                   alt={selectedMarketItem.title}
-                  className="h-full w-full object-cover"
+                  priority
                 />
                 <button
                   type="button"

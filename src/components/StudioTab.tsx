@@ -21,6 +21,7 @@ import { useCallback, useRef, useState } from "react";
 import { AiBlueprintLoader } from "@/components/AiBlueprintLoader";
 import { BlueprintCarousel } from "@/components/BlueprintCarousel";
 import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
+import { SmartImage } from "@/components/SmartImage";
 import {
   buildMockFallbackBlueprint,
   buildMockIdeas,
@@ -47,11 +48,12 @@ import type {
 
 interface StudioTabProps {
   displayName: string;
+  avatarUrl?: string | null;
   savedBlueprints: BlueprintPlan[];
   onSaveBlueprint: (plan: BlueprintPlan) => void;
   onSubmitFeedback: (projectTitle: string, rating: number, note: string) => void;
   onShowToast: (msg: string) => void;
-  onOpenImpact: () => void;
+  onOpenProfile: () => void;
   t: Translations;
   lang: AppLanguage;
 }
@@ -82,13 +84,44 @@ function readFileAsDataUrl(file: File): Promise<UploadedPhotoData> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = String(reader.result);
-      resolve({
-        id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        previewUrl: dataUrl,
-        base64: dataUrl,
-        mimeType: file.type || "image/jpeg",
-      });
+      const rawDataUrl = String(reader.result);
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1024;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const targetW = Math.max(1, Math.round(img.width * scale));
+        const targetH = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve({
+            id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            previewUrl: rawDataUrl,
+            base64: rawDataUrl,
+            mimeType: file.type || "image/jpeg",
+          });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+        resolve({
+          id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          previewUrl: compressed,
+          base64: compressed,
+          mimeType: "image/jpeg",
+        });
+      };
+      img.onerror = () => {
+        resolve({
+          id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          previewUrl: rawDataUrl,
+          base64: rawDataUrl,
+          mimeType: file.type || "image/jpeg",
+        });
+      };
+      img.src = rawDataUrl;
     };
     reader.onerror = () => reject(new Error("Failed to read uploaded file"));
     reader.readAsDataURL(file);
@@ -97,11 +130,12 @@ function readFileAsDataUrl(file: File): Promise<UploadedPhotoData> {
 
 export function StudioTab({
   displayName,
+  avatarUrl,
   savedBlueprints,
   onSaveBlueprint,
   onSubmitFeedback,
   onShowToast,
-  onOpenImpact,
+  onOpenProfile,
   t,
   lang,
 }: StudioTabProps) {
@@ -205,11 +239,15 @@ export function StudioTab({
     setStage(3);
     setAnalysisError(null);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
     try {
       const images = await getPayloadImages();
       const response = await fetch("/api/analyze-waste", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           mode: "ideas",
           images,
@@ -238,14 +276,26 @@ export function StudioTab({
       setConceptIdeas(data.ideas ?? []);
       setStage(4);
     } catch (err) {
-      const msg =
-        err instanceof Error
+      const isTimeout = err instanceof DOMException && err.name === "AbortError";
+      const msg = isTimeout
+        ? t.studio.loader.timeoutError
+        : err instanceof Error
           ? err.message
           : "Could not analyze photo(s). Please retry.";
       setAnalysisError(msg);
       onShowToast(msg);
+    } finally {
+      clearTimeout(timeoutId);
     }
-  }, [getPayloadImages, toolLevel, goal, lang, selectedSample, onShowToast]);
+  }, [
+    getPayloadImages,
+    toolLevel,
+    goal,
+    lang,
+    selectedSample,
+    onShowToast,
+    t.studio.loader.timeoutError,
+  ]);
 
   const handleGenerateBlueprintForIdea = useCallback(
     async (idea: ConceptIdea) => {
@@ -255,11 +305,15 @@ export function StudioTab({
       setAnalysisError(null);
       setBuiltConfirmed(false);
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
       try {
         const images = await getPayloadImages();
         const response = await fetch("/api/analyze-waste", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             mode: "blueprint",
             images,
@@ -318,12 +372,16 @@ export function StudioTab({
         setActiveBlueprint(generatedPlan);
         setStage(5);
       } catch (err) {
-        const msg =
-          err instanceof Error
+        const isTimeout = err instanceof DOMException && err.name === "AbortError";
+        const msg = isTimeout
+          ? t.studio.loader.timeoutError
+          : err instanceof Error
             ? err.message
             : "Could not build technical manual. Please retry.";
         setAnalysisError(msg);
         onShowToast(msg);
+      } finally {
+        clearTimeout(timeoutId);
       }
     },
     [
@@ -334,6 +392,7 @@ export function StudioTab({
       selectedSample,
       uploadedPhotos,
       onShowToast,
+      t.studio.loader.timeoutError,
     ]
   );
 
@@ -392,11 +451,19 @@ export function StudioTab({
           <motion.button
             type="button"
             whileTap={{ scale: 0.94 }}
-            onClick={onOpenImpact}
-            aria-label="Open Impact profile"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#114B5F] text-xs font-bold text-[#C9FFE2] shadow-[0_6px_20px_rgba(17,75,95,0.14)]"
+            onClick={onOpenProfile}
+            aria-label="Open Profile"
+            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#114B5F] text-xs font-bold text-[#C9FFE2] shadow-[0_6px_20px_rgba(17,75,95,0.14)]"
           >
-            {initials}
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              initials
+            )}
           </motion.button>
         </div>
 
@@ -595,7 +662,8 @@ export function StudioTab({
                 <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
                   {/* 100% Clean Photo Preview Frame (Zero overlaid badges/text) */}
                   <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7]">
-                    <img
+                    <SmartImage
+                      key={currentPreviewSrc}
                       src={currentPreviewSrc}
                       alt={
                         activePhoto
@@ -604,7 +672,7 @@ export function StudioTab({
                             ? selectedSample.nameAr
                             : selectedSample.name
                       }
-                      className="h-full w-full object-cover"
+                      priority
                     />
                   </div>
 
@@ -715,10 +783,11 @@ export function StudioTab({
                             }`}
                           >
                             <div className="aspect-square w-full overflow-hidden rounded-xl bg-white">
-                              <img
+                              <SmartImage
+                                key={item.image}
                                 src={item.image}
                                 alt={item.name}
-                                className="h-full w-full object-cover"
+                                priority
                               />
                             </div>
                             <p className="mt-1.5 text-[11px] font-bold leading-tight text-[#114B5F]">
@@ -1035,10 +1104,11 @@ export function StudioTab({
                       onClick={() => setViewingSaved(bp)}
                       className="flex w-full items-center gap-3.5 rounded-2xl border border-[#DCE6E4] bg-white p-3 text-start shadow-[0_8px_30px_rgb(17,75,95,0.06)] transition-colors hover:border-[#119DA4]/50"
                     >
-                      <img
+                      <SmartImage
+                        key={bp.previewImage}
                         src={bp.previewImage}
                         alt={bp.project_title}
-                        className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                        containerClassName="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F4F8F7]"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">

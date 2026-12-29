@@ -86,10 +86,13 @@ export function BlueprintCarousel({
 
   const handleGenerateBestFinish = async () => {
     setLoadingFinish(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch("/api/generate-visual", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           prompt: blueprint.best_finish_prompt,
           projectTitle: blueprint.project_title,
@@ -101,6 +104,7 @@ export function BlueprintCarousel({
     } catch {
       setBestFinishUrl(blueprint.previewImage);
     } finally {
+      clearTimeout(timer);
       setLoadingFinish(false);
     }
   };

@@ -876,7 +876,7 @@ export const INITIAL_IMPACT_ACTIVITIES: ImpactActivity[] = [
     id: "act-1",
     kind: "blueprint",
     title: "Completed Kraft-Wrapped Desk Caddy",
-    subtitle: "Saved 450g plastic from landfill • Maadi Studio",
+    subtitle: "Saved 450g plastic from landfill • Studio Blueprint",
     timeAgo: "2h ago",
     metricBadge: "+1.2 kg CO₂",
     blueprintId: INITIAL_ACTIVITY_BLUEPRINTS[0].id,

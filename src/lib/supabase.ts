@@ -24,7 +24,7 @@ export function getSupabaseClient(): SupabaseClient | null {
 export async function signInWithGoogle(): Promise<{ error?: string }> {
   const client = getSupabaseClient();
   if (!client) {
-    return { error: "Supabase keys are not configured in .env.local yet." };
+    return { error: "Cloud authentication is not configured yet." };
   }
   const { error } = await client.auth.signInWithOAuth({
     provider: "google",
@@ -34,6 +34,43 @@ export async function signInWithGoogle(): Promise<{ error?: string }> {
     },
   });
   return error ? { error: error.message } : {};
+}
+
+export async function signInWithEmail(
+  email: string,
+  password: string
+): Promise<{ error?: string }> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return { error: "Cloud authentication is not configured yet." };
+  }
+  const { error } = await client.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  return error ? { error: error.message } : {};
+}
+
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  fullName: string
+): Promise<{ needsConfirmation?: boolean; error?: string }> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return { error: "Cloud authentication is not configured yet." };
+  }
+  const { data, error } = await client.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: { full_name: fullName.trim() || "Circular Maker" },
+      emailRedirectTo:
+        typeof window !== "undefined" ? window.location.origin : undefined,
+    },
+  });
+  if (error) return { error: error.message };
+  return { needsConfirmation: !data.session };
 }
 
 export async function signOutUser(): Promise<void> {

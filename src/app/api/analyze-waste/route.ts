@@ -2,6 +2,24 @@ import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
+export const maxDuration = 30;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 interface ImageInput {
   base64: string;
   mimeType: string;
@@ -115,7 +133,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const feedbackContext = await fetchTopRatedFewShotContext();
+    const feedbackContext = await Promise.race([
+      fetchTopRatedFewShotContext(),
+      new Promise<string>((resolve) => setTimeout(() => resolve(""), 1200)),
+    ]);
     const langInstruction =
       language === "ar"
         ? "Write ALL user-facing strings (project_title, title, description, badge, warning, instruction, cut_or_action_label, tools_required, finishing_tips) in natural, clear Modern Standard Arabic. Keep item labels short and clear (e.g., 'Bottle 1', 'Box 1', 'Straws')."
@@ -193,20 +214,28 @@ Include exactly 4 steps in order: step 1 ("inventory"), step 2 ("cut_prep"), ste
       })),
     ];
 
-    const candidateModels = ["gemini-3.8-flash", "gemini-4-hydrogen"];
+    const candidateModels = [
+      "gemini-3.8-flash",
+      "gemini-4-hydrogen",
+      "gemini-2.5-flash",
+    ];
     let responseText = "";
     let lastError: unknown = null;
 
     for (const model of candidateModels) {
       try {
-        const response = await ai.models.generateContent({
-          model,
-          contents: [{ role: "user", parts }],
-          config: {
-            systemInstruction,
-            responseMimeType: "application/json",
-          },
-        });
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: [{ role: "user", parts }],
+            config: {
+              systemInstruction,
+              responseMimeType: "application/json",
+            },
+          }),
+          11000,
+          model
+        );
         if (response.text) {
           responseText = response.text;
           break;
