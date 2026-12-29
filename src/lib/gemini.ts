@@ -161,10 +161,10 @@ async function callOpenRouterQwenVision(params: {
 
 /**
  * Silent multi-provider vision failover chain:
- * 1) Gemini (`gemini-3.8-flash`)
- * 2) OpenRouter Qwen Vision (`qwen/qwen2.5-vl-72b-instruct:free`)
- * 3) OpenRouter Qwen Vision fallback (`qwen/qwen2.5-vl-32b-instruct:free`)
- * Validates parsed JSON on every attempt so invalid JSON silently triggers the next provider.
+ * 1) Gemini Primary (`gemini-3.8-flash`)
+ * 2) OpenRouter Live Free Vision (`google/gemma-4-31b-it:free` -> `nvidia/nemotron-3.5-super-vl:free` -> `google/gemma-4-26b-a4b-it:free`)
+ * 3) Gemini Secondary Quota Pool (`gemini-3.5-flash-lite`)
+ * Validates parsed JSON on every attempt so malformed JSON silently triggers the next provider.
  */
 export async function generateStructuredJsonWithFailover(params: {
   geminiKey?: string;
@@ -178,46 +178,53 @@ export async function generateStructuredJsonWithFailover(params: {
   const maxTokens = params.maxOutputTokens ?? 3800;
   const failures: string[] = [];
 
+  const callGeminiModel = async (model: string, capMs: number): Promise<string> => {
+    const ai = new GoogleGenAI({
+      apiKey: params.geminiKey!,
+      httpOptions: { timeout: capMs },
+    });
+    const res = await withTimeout(
+      ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts: params.parts }],
+        config: {
+          systemInstruction: params.systemInstruction,
+          responseMimeType: "application/json",
+          maxOutputTokens: maxTokens,
+        },
+      }),
+      capMs,
+      model
+    );
+    if (!res.text?.trim()) {
+      throw new Error(`Empty ${model} response.`);
+    }
+    const parsed = parseModelJson<Record<string, unknown>>(res.text);
+    return JSON.stringify(parsed);
+  };
+
   // Provider 1: Gemini (gemini-3.8-flash)
   if (params.geminiKey) {
     try {
-      const ai = new GoogleGenAI({
-        apiKey: params.geminiKey,
-        httpOptions: { timeout: 14000 },
-      });
-      const res = await withTimeout(
-        ai.models.generateContent({
-          model: "gemini-3.8-flash",
-          contents: [{ role: "user", parts: params.parts }],
-          config: {
-            systemInstruction: params.systemInstruction,
-            responseMimeType: "application/json",
-            maxOutputTokens: maxTokens,
-          },
-        }),
-        14000,
-        "gemini-3.8-flash"
-      );
-      if (!res.text?.trim()) {
-        throw new Error("Empty Gemini response.");
-      }
-      // Verify valid JSON before accepting
-      parseModelJson<Record<string, unknown>>(res.text);
-      return { text: res.text };
+      return { text: await callGeminiModel("gemini-3.8-flash", 12000) };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       failures.push(msg);
-      console.warn("[vision-failover] Primary Gemini failed, switching silently to OpenRouter Qwen:", msg.slice(0, 140));
+      console.warn(
+        "[vision-failover] Primary Gemini failed, switching silently to OpenRouter:",
+        msg.slice(0, 140)
+      );
     }
   }
 
-  // Provider 2: OpenRouter Qwen Vision (72B free -> 32B free)
+  // Provider 2: OpenRouter Live Free Vision Models (Gemma 4 & Nemotron VL)
   if (params.openRouterKey) {
-    const qwenModels = [
-      "qwen/qwen2.5-vl-72b-instruct:free",
-      "qwen/qwen2.5-vl-32b-instruct:free",
+    const openRouterModels = [
+      "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "google/gemma-4-26b-a4b-it:free",
     ];
-    for (const model of qwenModels) {
+    for (const model of openRouterModels) {
       try {
         const rawText = await callOpenRouterQwenVision({
           openRouterKey: params.openRouterKey,
@@ -226,9 +233,8 @@ export async function generateStructuredJsonWithFailover(params: {
           userText: params.userText,
           images: params.images,
           maxOutputTokens: maxTokens,
-          timeoutMs: 18000,
+          timeoutMs: 16000,
         });
-        // Verify valid JSON and return cleanly normalized JSON text
         const parsed = parseModelJson<Record<string, unknown>>(rawText);
         return { text: JSON.stringify(parsed) };
       } catch (err) {
@@ -236,6 +242,17 @@ export async function generateStructuredJsonWithFailover(params: {
         failures.push(msg);
         console.warn(`[vision-failover] ${model} failed:`, msg.slice(0, 140));
       }
+    }
+  }
+
+  // Provider 3: Gemini Secondary Pool (gemini-3.5-flash-lite)
+  if (params.geminiKey) {
+    try {
+      return { text: await callGeminiModel("gemini-3.5-flash-lite", 12000) };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      failures.push(msg);
+      console.warn("[vision-failover] gemini-3.5-flash-lite failed:", msg.slice(0, 140));
     }
   }
 
