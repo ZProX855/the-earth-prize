@@ -31,7 +31,7 @@ interface BlueprintCarouselProps {
   blueprint: BlueprintPlan;
   builtConfirmed: boolean;
   onBuiltThis: () => void;
-  onSubmitFeedback: (rating: number, note: string) => void;
+  onSubmitFeedback: (rating: number, note: string, tags?: string[]) => void;
   onReset: () => void;
   t: Translations;
   lang: AppLanguage;
@@ -51,15 +51,10 @@ export function BlueprintCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
 
-  // Best-Looking Finish AI Visual state (HF_TOKEN FLUX -> fallback StyledFinishPreview SVG)
-  const [bestFinishUrl, setBestFinishUrl] = useState<string | null>(null);
-  const [bestFinishFallback, setBestFinishFallback] = useState(false);
-  const [bestFinishError, setBestFinishError] = useState<string | null>(null);
-  const [loadingFinish, setLoadingFinish] = useState(false);
-
   // Feedback & Rating Memory state
   const [showFeedbackBox, setShowFeedbackBox] = useState(false);
   const [rating, setRating] = useState(5);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [refineNote, setRefineNote] = useState("");
   const [feedbackSent, setFeedbackSent] = useState(false);
 
@@ -125,51 +120,18 @@ export function BlueprintCarousel({
     }
   };
 
-  const handleGenerateBestFinish = async () => {
-    setLoadingFinish(true);
-    setBestFinishError(null);
-    setBestFinishFallback(false);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 40000);
-    try {
-      const res = await fetch("/api/generate-visual", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          prompt: blueprint.best_finish_prompt,
-          projectTitle: blueprint.project_title,
-          visualArchetype: blueprint.visual_archetype,
-          itemsDetected: blueprint.items_detected,
-          style: "finish",
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (data.imageDataUrl) {
-        setBestFinishUrl(data.imageDataUrl);
-        setBestFinishFallback(false);
-      } else {
-        setBestFinishUrl(null);
-        setBestFinishFallback(true);
-        if (data.error) setBestFinishError(data.error);
-      }
-    } catch (err) {
-      setBestFinishUrl(null);
-      setBestFinishFallback(true);
-      setBestFinishError(
-        err instanceof Error ? err.message : "Could not load photo preview."
-      );
-    } finally {
-      clearTimeout(timer);
-      setLoadingFinish(false);
-    }
+  const toggleFeedbackTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
+    );
   };
 
   const handleFeedbackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmitFeedback(rating, refineNote);
+    onSubmitFeedback(rating, refineNote, selectedTags);
     setFeedbackSent(true);
     setShowFeedbackBox(false);
+    setSelectedTags([]);
     setRefineNote("");
   };
 
@@ -619,80 +581,34 @@ export function BlueprintCarousel({
           ))}
         </ul>
 
-        {/* Generate Best-Looking Finish Button & Preview (HF FLUX -> fallback StyledFinishPreview SVG) */}
-        <div className="mt-4">
-          {bestFinishUrl ? (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7]"
-            >
-              <div className="flex items-center justify-between bg-white px-3.5 py-2">
-                <span className="text-[11px] font-bold text-[#114B5F]">
-                  {t.studio.blueprint.bestFinishTitle}
-                </span>
-                <button
-                  type="button"
-                  disabled={loadingFinish}
-                  onClick={handleGenerateBestFinish}
-                  className="text-[11px] font-semibold text-[#119DA4]"
-                >
-                  {loadingFinish ? t.studio.blueprint.generatingFinish : "Refresh"}
-                </button>
-              </div>
-              <div className="aspect-[4/3] w-full">
-                <img
-                  src={bestFinishUrl}
-                  alt={t.studio.blueprint.bestFinishTitle}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </motion.div>
-          ) : bestFinishFallback ? (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[#114B5F]">
-                  {t.studio.blueprint.bestFinishTitle}
-                </span>
-                <button
-                  type="button"
-                  disabled={loadingFinish}
-                  onClick={handleGenerateBestFinish}
-                  className="rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
-                >
-                  {loadingFinish ? t.studio.blueprint.generatingFinish : "Retry Photo"}
-                </button>
-              </div>
-              <BlueprintCanvas
-                mode="final"
-                visualArchetype={blueprint.visual_archetype}
-                itemsDetected={blueprint.items_detected}
-                title={blueprint.project_title}
-              />
-              {bestFinishError && (
-                <p className="text-[10px] text-[#4A6068]">{bestFinishError}</p>
-              )}
-            </motion.div>
-          ) : (
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              disabled={loadingFinish}
-              onClick={handleGenerateBestFinish}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#114B5F] py-3 text-xs font-bold text-[#C9FFE2] shadow-[0_8px_20px_rgba(17,75,95,0.2)] disabled:opacity-70"
-            >
-              <Palette size={15} />
-              <span>
-                {loadingFinish
-                  ? t.studio.blueprint.generatingFinish
-                  : t.studio.blueprint.bestFinishBtn}
+        {/* Bespoke StyledFinishPreview SVG + Upcoming Photorealistic Mode Pill */}
+        <div className="mt-4 space-y-2.5">
+          <div className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[#114B5F]">
+                {t.studio.blueprint.bestFinishTitle}
               </span>
-            </motion.button>
-          )}
+              <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
+                {blueprint.difficulty}
+              </span>
+            </div>
+            <BlueprintCanvas
+              mode="final"
+              visualArchetype={blueprint.visual_archetype}
+              itemsDetected={blueprint.items_detected}
+              title={blueprint.project_title}
+            />
+          </div>
+
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] py-2.5 text-xs font-semibold text-[#4A6068]"
+          >
+            <Palette size={14} className="text-[#119DA4]" />
+            <span>{t.studio.blueprint.bestFinishBtn}</span>
+          </button>
         </div>
       </div>
 
@@ -763,6 +679,25 @@ export function BlueprintCarousel({
                     />
                   </button>
                 ))}
+              </div>
+              <div className="mb-2.5 flex flex-wrap gap-1.5">
+                {t.studio.blueprint.feedbackTags.map((tag) => {
+                  const active = selectedTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleFeedbackTag(tag)}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+                        active
+                          ? "bg-[#C9FFE2] text-[#114B5F] ring-1 ring-[#119DA4]"
+                          : "border border-[#DCE6E4] bg-[#F4F8F7] text-[#4A6068]"
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
               </div>
               <textarea
                 rows={2}

@@ -43,7 +43,12 @@ interface ProfileTabProps {
   bookmarkedItems: MarketItem[];
   allMarketItems: MarketItem[];
   activities: ImpactActivity[];
-  onSubmitFeedback: (projectTitle: string, rating: number, note: string) => void;
+  onSubmitFeedback: (
+    projectTitle: string,
+    rating: number,
+    note: string,
+    tags?: string[]
+  ) => void;
   onReplayOnboarding: () => void;
   onShowToast: (msg: string) => void;
   t: Translations;
@@ -560,11 +565,12 @@ export function ProfileTab({
                 onBuiltThis={() =>
                   onShowToast(t.studio.blueprint.verifiedInActivity)
                 }
-                onSubmitFeedback={(rating, note) =>
+                onSubmitFeedback={(rating, note, tags) =>
                   onSubmitFeedback(
                     selectedBlueprint.project_title,
                     rating,
-                    note
+                    note,
+                    tags
                   )
                 }
                 onReset={() => setSelectedBlueprint(null)}

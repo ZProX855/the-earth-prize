@@ -111,6 +111,8 @@ export interface ConceptIdea {
   visual_prompt: string;
   fallback_image: string;
   visual_archetype?: VisualArchetype;
+  seed_id?: string;
+  category?: string;
   scene_objects?: SceneObject[];
 }
 
@@ -130,6 +132,8 @@ export interface BlueprintStepCard {
   soil_cm?: number;
   show_discard?: boolean;
   visual_archetype?: VisualArchetype;
+  seed_id?: string;
+  category?: string;
   scene_objects?: SceneObject[];
 }
 

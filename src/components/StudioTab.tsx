@@ -51,11 +51,44 @@ interface StudioTabProps {
   avatarUrl?: string | null;
   savedBlueprints: BlueprintPlan[];
   onSaveBlueprint: (plan: BlueprintPlan) => void;
-  onSubmitFeedback: (projectTitle: string, rating: number, note: string) => void;
+  onSubmitFeedback: (
+    projectTitle: string,
+    rating: number,
+    note: string,
+    tags?: string[]
+  ) => void;
   onShowToast: (msg: string) => void;
   onOpenProfile: () => void;
   t: Translations;
   lang: AppLanguage;
+}
+
+const SEEN_IDEAS_STORAGE_KEY = "circular_studio_seen_ideas_v1";
+
+function loadSeenIdeaExclusions(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SEEN_IDEAS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSeenIdeaExclusions(nextItems: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      SEEN_IDEAS_STORAGE_KEY,
+      JSON.stringify(nextItems.slice(-45))
+    );
+  } catch {
+    // Ignore localStorage quota issues
+  }
 }
 
 interface UploadedPhotoData {
@@ -256,11 +289,29 @@ export function StudioTab({
     return [sampleImg];
   }, [uploadedPhotos, selectedSample]);
 
+  const persistNewExclusions = useCallback(
+    (ideas: ConceptIdea[]) => {
+      const additions = ideas.flatMap((i) =>
+        [i.title, i.seed_id].filter((v): v is string => Boolean(v && v.trim()))
+      );
+      const merged = Array.from(
+        new Set([...loadSeenIdeaExclusions(), ...shownIdeaTitles, ...additions])
+      ).slice(-45);
+      saveSeenIdeaExclusions(merged);
+      setShownIdeaTitles(merged);
+    },
+    [shownIdeaTitles]
+  );
+
   const fetchIdeasBatch = useCallback(
     async (excludeList: string[]) => {
       setLoaderMode("ideas");
       setStage(3);
       setAnalysisError(null);
+
+      const mergedExclusions = Array.from(
+        new Set([...loadSeenIdeaExclusions(), ...excludeList])
+      ).slice(-45);
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 55000);
@@ -277,7 +328,7 @@ export function StudioTab({
             tools: [toolLevel],
             goal,
             language: lang,
-            excludeTitles: excludeList,
+            excludeTitles: mergedExclusions,
           }),
         });
 
@@ -289,15 +340,11 @@ export function StudioTab({
         }
 
         if (data.fallback) {
-          const mock = buildMockIdeas(selectedSample, goal, lang, excludeList);
+          const mock = buildMockIdeas(selectedSample, goal, lang, mergedExclusions);
           setDetectedItems(mock.items_detected);
           setSafetyBadge(mock.safety_status.badge);
           setConceptIdeas(mock.ideas);
-          setShownIdeaTitles((prev) =>
-            excludeList.length === 0
-              ? mock.ideas.map((i) => i.title)
-              : Array.from(new Set([...prev, ...mock.ideas.map((i) => i.title)]))
-          );
+          persistNewExclusions(mock.ideas);
           setConceptsBatchKey((k) => k + 1);
           setStage(4);
           return;
@@ -307,11 +354,7 @@ export function StudioTab({
         setDetectedItems(data.items_detected ?? []);
         setSafetyBadge(data.safety_status?.badge || "Safety Checked");
         setConceptIdeas(nextIdeas);
-        setShownIdeaTitles((prev) =>
-          excludeList.length === 0
-            ? nextIdeas.map((i) => i.title)
-            : Array.from(new Set([...prev, ...nextIdeas.map((i) => i.title)]))
-        );
+        persistNewExclusions(nextIdeas);
         setConceptsBatchKey((k) => k + 1);
         setStage(4);
       } catch (err) {
@@ -333,6 +376,7 @@ export function StudioTab({
     },
     [
       getPayloadImages,
+      persistNewExclusions,
       toolLevel,
       goal,
       lang,
@@ -343,8 +387,8 @@ export function StudioTab({
   );
 
   const handleExploreIdeas = useCallback(() => {
-    void fetchIdeasBatch([]);
-  }, [fetchIdeasBatch]);
+    void fetchIdeasBatch(shownIdeaTitles);
+  }, [fetchIdeasBatch, shownIdeaTitles]);
 
   const handleShowDifferentIdeas = useCallback(() => {
     void fetchIdeasBatch(shownIdeaTitles);
@@ -462,7 +506,6 @@ export function StudioTab({
     setUploadedPhotos([]);
     setActivePhotoIdx(0);
     setConceptIdeas([]);
-    setShownIdeaTitles([]);
     setChosenIdea(null);
     setAnalysisError(null);
     setBuiltConfirmed(false);
@@ -1090,8 +1133,13 @@ export function StudioTab({
                   onSaveBlueprint(activeBlueprint);
                   onShowToast(t.studio.blueprint.builtConfirmed);
                 }}
-                onSubmitFeedback={(rating, note) => {
-                  onSubmitFeedback(activeBlueprint.project_title, rating, note);
+                onSubmitFeedback={(rating, note, tags) => {
+                  onSubmitFeedback(
+                    activeBlueprint.project_title,
+                    rating,
+                    note,
+                    tags
+                  );
                 }}
                 onReset={handleResetWizard}
                 t={t}
@@ -1128,8 +1176,13 @@ export function StudioTab({
                   onBuiltThis={() =>
                     onShowToast(t.studio.blueprint.verifiedInActivity)
                   }
-                  onSubmitFeedback={(rating, note) =>
-                    onSubmitFeedback(viewingSaved.project_title, rating, note)
+                  onSubmitFeedback={(rating, note, tags) =>
+                    onSubmitFeedback(
+                      viewingSaved.project_title,
+                      rating,
+                      note,
+                      tags
+                    )
                   }
                   onReset={() => {
                     setViewingSaved(null);

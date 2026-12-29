@@ -8,6 +8,7 @@ import {
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
+import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
 import type {
   DetectedWasteItem,
   StepCardType,
@@ -114,6 +115,10 @@ export async function POST(req: Request) {
       `${body.selectedIdea?.title || ""} ${body.selectedIdea?.description || ""}`,
       body.selectedIdea?.visual_archetype
     );
+    const goldenContext = selectGoldenBenchmark(
+      resolvedArchetype,
+      body.itemsDetected ?? []
+    );
 
     const knownItemsSummary =
       Array.isArray(body.itemsDetected) && body.itemsDetected.length > 0
@@ -132,7 +137,7 @@ export async function POST(req: Request) {
 
     const systemInstruction = `Lead Circular Fabrication Engineer. ${langRule}
 Create a COMPLETE, ZERO-SKIPPED-DETAIL ATOMIC MICRO-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
-Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${feedbackContext}
+Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${goldenContext}${feedbackContext}
 
 DYNAMIC MICRO-STEP RULES (8 to 15 single-action steps — NEVER skip physical actions):
 Include dedicated steps whenever applicable to the build:
@@ -146,6 +151,13 @@ Include dedicated steps whenever applicable to the build:
 - Filling reservoir water to exact cm level ("fill_water") stating keep_cm water line and air gap below cap (e.g., keep_cm: 6, total_cm: 12).
 - Layering pebbles & soil depth in cm ("fill_soil") stating pebbles_cm (e.g., 2) and soil_cm (e.g., 5).
 - Assembly alignment ("assembly") and Final safety check ("final").
+
+MANDATORY SELF-VERIFICATION CRITIC CHECKLIST (verify internally before outputting JSON):
+1) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
+2) Every bent straw / cap hole / edge-smoothing / dry-fit / glue curing duration is its own separate atomic step — NEVER bundle two physical actions into one card.
+3) Every water/soil fill step states exact cm depths (keep_cm / pebbles_cm / soil_cm).
+4) Final step explicitly checks rim finger-safety, balance stability, and material suitability.
+5) Zero snake_case strings anywhere in target_items or titles.
 
 Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in labels or target_items):
 {
@@ -213,6 +225,7 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
       images,
       parts,
       maxOutputTokens: 3800,
+      temperature: 0.25,
     });
 
     interface RawBlueprintResponse {

@@ -97,6 +97,7 @@ async function callOpenRouterQwenVision(params: {
   images: ImageInput[];
   maxOutputTokens: number;
   timeoutMs: number;
+  temperature: number;
 }): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), params.timeoutMs);
@@ -137,7 +138,7 @@ async function callOpenRouterQwenVision(params: {
           },
         ],
         max_tokens: params.maxOutputTokens,
-        temperature: 0.2,
+        temperature: params.temperature,
       }),
     });
 
@@ -175,8 +176,10 @@ export async function generateStructuredJsonWithFailover(params: {
   images: ImageInput[];
   parts: Part[];
   maxOutputTokens?: number;
+  temperature?: number;
 }): Promise<{ text: string }> {
   const maxTokens = params.maxOutputTokens ?? 3800;
+  const temperature = params.temperature ?? 0.25;
   const failures: string[] = [];
   const deadline = Date.now() + 48000;
 
@@ -200,6 +203,7 @@ export async function generateStructuredJsonWithFailover(params: {
           systemInstruction: params.systemInstruction,
           ...(isGeminiModel ? { responseMimeType: "application/json" } : {}),
           maxOutputTokens: maxTokens,
+          temperature,
         },
       }),
       budget,
@@ -244,6 +248,7 @@ export async function generateStructuredJsonWithFailover(params: {
             images: params.images,
             maxOutputTokens: maxTokens,
             timeoutMs: Math.min(7000, remainingMs()),
+            temperature,
           });
           const parsed = parseModelJson<Record<string, unknown>>(rawText);
           return JSON.stringify(parsed);

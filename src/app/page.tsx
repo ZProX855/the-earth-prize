@@ -200,19 +200,40 @@ export default function HomePage() {
       ]);
 
       if (userId) {
-        void saveBlueprintToDb(userId, plan);
+        void saveBlueprintToDb(userId, plan).then((savedUuid) => {
+          if (plan.isLiveAi) {
+            void submitBlueprintFeedbackToDb({
+              blueprintId: savedUuid,
+              userId,
+              projectTitle: plan.project_title,
+              rating: 5,
+              tags: ["Built Verified"],
+              note: "Verified build completion",
+            });
+          }
+        });
+      } else if (plan.isLiveAi) {
+        void submitBlueprintFeedbackToDb({
+          blueprintId: null,
+          userId: null,
+          projectTitle: plan.project_title,
+          rating: 5,
+          tags: ["Built Verified"],
+          note: "Verified build completion",
+        });
       }
     },
     [userId, lang]
   );
 
   const handleSubmitFeedback = useCallback(
-    (projectTitle: string, rating: number, note: string) => {
+    (projectTitle: string, rating: number, note: string, tags?: string[]) => {
       void submitBlueprintFeedbackToDb({
         userId,
         projectTitle,
         rating,
         note,
+        tags,
       });
       showToast(
         lang === "ar"

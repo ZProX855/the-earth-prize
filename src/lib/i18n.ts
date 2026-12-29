@@ -106,6 +106,7 @@ export interface Translations {
       savedToActivity: string;
       refineStep: string;
       rateBlueprint: string;
+      feedbackTags: string[];
       refinePlaceholder: string;
       submitFeedback: string;
       cancel: string;
@@ -297,6 +298,13 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         savedToActivity: "Saved to Activity",
         refineStep: "Rate & Refine",
         rateBlueprint: "Rate this blueprint (improves AI accuracy)",
+        feedbackTags: [
+          "Steps Accurate",
+          "Exact Measurements",
+          "Missing Step Detail",
+          "Cut Height Off",
+          "Love Aesthetic",
+        ],
         refinePlaceholder:
           "Optional note: e.g. make cut 2 cm taller or suggest glue alternative…",
         submitFeedback: "Save Feedback",
@@ -305,7 +313,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         finishingTitle: "Finishing & Aesthetic Highlights",
         finishingSubtitle:
           "Elevate your functional build into a sleek, studio-grade piece",
-        bestFinishBtn: "Generate Best-Looking Finish",
+        bestFinishBtn: "Photorealistic Preview (Soon)",
         generatingFinish: "Rendering styled finish…",
         bestFinishTitle: "Styled Final Finish Preview",
       },
@@ -489,6 +497,13 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         savedToActivity: "تم الحفظ في النشاط",
         refineStep: "تقييم وتحسين",
         rateBlueprint: "قيّم هذا المخطط (يساعد على تحسين الدقة)",
+        feedbackTags: [
+          "الخطوات دقيقة",
+          "مقاسات مضبوطة",
+          "تفصيلة ناقصة",
+          "ارتفاع القص غير دقيق",
+          "تصميم أنيق",
+        ],
         refinePlaceholder:
           "ملاحظة اختيارية: مثلاً زيادة ارتفاع القص ٢ سم أو بديل للغراء…",
         submitFeedback: "حفظ التقييم",
@@ -497,7 +512,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         finishingTitle: "لمسات التشطيب والجمال",
         finishingSubtitle:
           "ارتقِ بالقطعة العملية إلى تصميم أنيق بمظهر احترافي",
-        bestFinishBtn: "توليد أفضل تشطيب جمالي",
+        bestFinishBtn: "معاينة واقعية بالصور (قريباً)",
         generatingFinish: "جاري تصور التشطيب الأنيق…",
         bestFinishTitle: "معاينة التشطيب النهائي الأنيق",
       },

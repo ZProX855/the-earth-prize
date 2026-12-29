@@ -200,13 +200,43 @@ export async function saveBlueprintToDb(
   return data.id as string;
 }
 
+const LOCAL_FEEDBACK_LOG_KEY = "circular_studio_feedback_log_v1";
+
 export async function submitBlueprintFeedbackToDb(params: {
   blueprintId?: string | null;
   userId: string | null;
   projectTitle: string;
   rating: number;
   note?: string;
+  tags?: string[];
 }): Promise<boolean> {
+  const cleanTags = (params.tags ?? []).map((t) => t.trim()).filter(Boolean);
+  const cleanNote = params.note?.trim() || "";
+  const formattedNote =
+    cleanTags.length > 0
+      ? `[Tags: ${cleanTags.join(", ")}]${cleanNote ? ` ${cleanNote}` : ""}`
+      : cleanNote || null;
+
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(LOCAL_FEEDBACK_LOG_KEY);
+      const prev = raw ? (JSON.parse(raw) as unknown[]) : [];
+      const next = [
+        {
+          project_title: params.projectTitle,
+          rating: params.rating,
+          tags: cleanTags,
+          note: cleanNote,
+          created_at: new Date().toISOString(),
+        },
+        ...prev,
+      ].slice(0, 40);
+      window.localStorage.setItem(LOCAL_FEEDBACK_LOG_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore localStorage fallback write failure
+    }
+  }
+
   const client = getSupabaseClient();
   if (!client) return false;
   const { error } = await client.from("blueprint_feedback").insert({
@@ -214,7 +244,7 @@ export async function submitBlueprintFeedbackToDb(params: {
     user_id: params.userId,
     project_title: params.projectTitle,
     rating: params.rating,
-    note: params.note?.trim() || null,
+    note: formattedNote,
   });
   return !error;
 }

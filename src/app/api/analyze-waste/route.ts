@@ -10,6 +10,7 @@ import {
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
+import { sampleDistinctSeeds } from "@/lib/ideaSeeds";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -82,6 +83,14 @@ export async function POST(req: Request) {
           .filter(Boolean)
       : [];
 
+    const sampledSeeds = sampleDistinctSeeds(excludeTitles, 3);
+    const creativeDirectionBlock = sampledSeeds
+      .map(
+        (seed, idx) =>
+          `Concept Slot ${idx + 1} -> Category: "${seed.category}" | Inspiration ("${seed.title}", direction: ${seed.promptHint}) | Preferred visual_archetype: "${seed.archetype}"`
+      )
+      .join("\n");
+
     const langRule =
       language === "ar"
         ? "Write ALL user-facing text in clear Modern Standard Arabic. Keep object labels crisp Arabic (NO underscores)."
@@ -89,14 +98,16 @@ export async function POST(req: Request) {
 
     const exclusionRule =
       excludeTitles.length > 0
-        ? `\nEXCLUDE these previously shown titles (invent 3 completely NEW concepts): ${excludeTitles.join(" | ")}.`
+        ? `\nSTRICT EXCLUSION LIST (NEVER repeat or closely paraphrase these): ${excludeTitles.slice(-24).join(" | ")}.`
         : "";
 
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
 Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
 NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
-Propose EXACTLY 3 distinct, genuinely feasible upcycling concepts using ONLY: ${tools.join(", ")} (Goal: ${goal === "Auto" ? "highest utility & craft value" : goal}).${exclusionRule}
-CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST have a DIFFERENT visual_archetype chosen from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "bird_feeder", "lamp_diffuser".
+INVENT EXACTLY 3 fresh, stylish, genuinely useful non-cliché designs using ONLY the detected photo items and tool constraint "${tools.join(", ")}" (User Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}).${exclusionRule}
+MANDATORY 3-CATEGORY VARIETY SEEDS (invent 1 bespoke project per slot — adapt creatively to the EXACT waste items in the photo, avoiding generic "desk caddy / herb planter / cap mosaic" clichés unless that slot asks for it):
+${creativeDirectionBlock}
+CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "bird_feeder", "lamp_diffuser".
 Return STRICT COMPACT JSON ONLY:
 {
   "items_detected": [
@@ -118,6 +129,8 @@ Return STRICT COMPACT JSON ONLY:
   "ideas": [
     {
       "id": string,
+      "seed_id": string,
+      "category": string,
       "title": string,
       "description": string,
       "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "bird_feeder" | "lamp_diffuser",
@@ -129,7 +142,7 @@ Return STRICT COMPACT JSON ONLY:
   ]
 }`;
 
-    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) with exact counts, colors, profiles, and return 3 concepts with 3 distinct visual_archetype values.`;
+    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) carefully and generate 3 distinct concepts aligned with Concept Slots 1, 2, and 3 (using seed_id from each slot).`;
 
     const parts = [
       { text: userPromptText },
@@ -149,6 +162,7 @@ Return STRICT COMPACT JSON ONLY:
       images,
       parts,
       maxOutputTokens: 2400,
+      temperature: 0.9,
     });
 
     interface RawIdeasResponse {
@@ -172,6 +186,8 @@ Return STRICT COMPACT JSON ONLY:
       };
       ideas?: Array<{
         id?: string;
+        seed_id?: string;
+        category?: string;
         title?: string;
         description?: string;
         visual_archetype?: string;
@@ -230,6 +246,8 @@ Return STRICT COMPACT JSON ONLY:
 
       return {
         id: idea.id || `idea-${idx + 1}`,
+        seed_id: idea.seed_id || sampledSeeds[idx]?.id,
+        category: idea.category || sampledSeeds[idx]?.category,
         title,
         description: idea.description || "",
         visual_archetype: archetype,
