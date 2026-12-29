@@ -281,6 +281,7 @@ export async function generateStructuredJsonWithFailover(params: {
       "gemini-3.6-flash",
       "gemini-3.5-flash",
       "gemma-4-31b-it",
+      "gemma-4-26b-a4b-it",
       "gemini-3.1-flash-lite",
     ];
     for (let i = 0; i < backupGeminiModels.length; i++) {
@@ -312,6 +313,7 @@ export const CARDBOARD_ARCHETYPES: VisualArchetype[] = [
   "cardboard_mail_pocket",
   "cardboard_magazine_holder",
   "cardboard_cable_box",
+  "cardboard_acoustic_amplifier",
 ];
 
 export const ALL_ARCHETYPES: VisualArchetype[] = [
@@ -350,14 +352,20 @@ export function isCardboardOnlyInventory(items: DetectedWasteItem[] = []): boole
 
 export function inferCardboardArchetypeFromText(text: string): VisualArchetype {
   const s = text.toLowerCase();
-  if (/phone|tablet|laptop|stand|cradle|easel|dock|speaker|amplifier|riser|حامل|مكبر/.test(s)) {
+  if (/acoustic|sound|speaker|amplifier|baffle|concert|horn|audio|voice|مكبر|صوت/.test(s)) {
+    return "cardboard_acoustic_amplifier";
+  }
+  if (/magazine|file|folder|bookend|document|index| stepped|tiered|paper|مجلات|ملفات/.test(s)) {
+    return "cardboard_magazine_holder";
+  }
+  if (/phone|tablet|laptop|stand|cradle|easel|riser|حامل/.test(s)) {
     return "cardboard_phone_stand";
+  }
+  if (/desk|drawer|tray|organizer|partition|stationery|pen|trivet|coaster|loom|منظم|مكتب|درج/.test(s)) {
+    return "cardboard_desk_tray";
   }
   if (/mail|pocket|wall|envelope|portfolio|key|حافظة بريد|جيب/.test(s)) {
     return "cardboard_mail_pocket";
-  }
-  if (/magazine|file|folder|bookend|document|index|paper|مجلات|ملفات/.test(s)) {
-    return "cardboard_magazine_holder";
   }
   if (/cable|cord|charger|wire|bank|coin|stash|utility box|كابل|صندوق أسلاك|حصالة/.test(s)) {
     return "cardboard_cable_box";

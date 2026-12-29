@@ -46,6 +46,7 @@ function buildTailoredStudioPrompt(req: GenerateVisualRequest): string {
     case "cardboard_mail_pocket":
     case "cardboard_magazine_holder":
     case "cardboard_cable_box":
+    case "cardboard_acoustic_amplifier":
       return `Photorealistic studio product photo of "${title}": a crisp architectural upcycled organizer crafted cleanly from folded corrugated kraft cardboard panels edged with muted teal linen trim, clean geometric lines, soft studio daylight on a neutral pedestal, zero plastic, no text.`;
     default:
       return `Photorealistic studio product photography of "${title}", a finished DIY upcycled design object handcrafted from ${materialsList} neatly styled with matte kraft paper, natural jute twine, and muted-teal linen trim on a clean neutral studio pedestal in soft natural daylight, ultra-clean commercial craft look, no text, no watermarks. ${req.prompt || ""}`;

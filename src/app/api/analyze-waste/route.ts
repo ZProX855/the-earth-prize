@@ -121,13 +121,13 @@ INVENT EXACTLY 3 fresh, stylish, genuinely useful non-cliché designs using ONLY
 
 CHOOSE SEED POOL STRICTLY BASED ON DETECTED MATERIALS:
 - IF THE PHOTO CONTAINS ONLY CARDBOARD / PAPER / KRAFT BOX BLANKS (ZERO bottles, ZERO caps, ZERO straws):
-  Pick ONLY from CARDBOARD-ONLY POOL below (folded dry paper/cardboard craft — zero cylinders, zero water, zero planters) and use ONLY cardboard archetypes ("cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box"):
+  Pick ONLY from CARDBOARD-ONLY POOL below (folded dry paper/cardboard craft — zero cylinders, zero water, zero planters) and use ONLY cardboard archetypes ("cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box", "cardboard_acoustic_amplifier"):
 ${cardboardPoolBlock}
 - OTHERWISE (photo has bottles, jars, caps, straws, or mixed waste):
   Adapt creatively from MULTI-MATERIAL POOL below using 3 DIFFERENT archetypes:
 ${bottlePoolBlock}
 
-CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "garden_spinner", "kinetic_mobile", "bird_feeder", "lamp_diffuser", "cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box".
+CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "garden_spinner", "kinetic_mobile", "bird_feeder", "lamp_diffuser", "cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box", "cardboard_acoustic_amplifier".
 Return STRICT COMPACT JSON ONLY:
 {
   "items_detected": [
@@ -153,7 +153,7 @@ Return STRICT COMPACT JSON ONLY:
       "category": string,
       "title": string,
       "description": string,
-      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "garden_spinner" | "kinetic_mobile" | "bird_feeder" | "lamp_diffuser" | "cardboard_desk_tray" | "cardboard_phone_stand" | "cardboard_mail_pocket" | "cardboard_magazine_holder" | "cardboard_cable_box",
+      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "garden_spinner" | "kinetic_mobile" | "bird_feeder" | "lamp_diffuser" | "cardboard_desk_tray" | "cardboard_phone_stand" | "cardboard_mail_pocket" | "cardboard_magazine_holder" | "cardboard_cable_box" | "cardboard_acoustic_amplifier",
       "difficulty": "Easy" | "Medium" | "Hard",
       "estimated_time_min": number,
       "waste_diverted_g": number,

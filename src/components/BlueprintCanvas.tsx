@@ -36,6 +36,7 @@ const CARDBOARD_ARCHETYPES = new Set<VisualArchetype>([
   "cardboard_mail_pocket",
   "cardboard_magazine_holder",
   "cardboard_cable_box",
+  "cardboard_acoustic_amplifier",
 ]);
 
 function resolveArchetype(
@@ -243,6 +244,7 @@ function CadDimensionBracket({
   if (orientation === "vertical") {
     const bx = x1 + offset;
     const midY = (y1 + y2) / 2;
+    const pillW = Math.max(76, label.length * 9.8 + 20);
     return (
       <g>
         <line x1={x1} y1={y1} x2={bx + 6} y2={y1} stroke="#119DA4" strokeWidth={1.6} strokeDasharray="3 3" />
@@ -253,7 +255,7 @@ function CadDimensionBracket({
         <rect
           x={bx + 10}
           y={midY - 15}
-          width={Math.max(70, label.length * 10 + 16)}
+          width={pillW}
           height={30}
           rx={15}
           fill="#FFFFFF"
@@ -261,11 +263,14 @@ function CadDimensionBracket({
           strokeWidth={1.8}
         />
         <text
-          x={bx + 10 + Math.max(70, label.length * 10 + 16) / 2}
+          x={bx + 10 + pillW / 2}
           y={midY + 1}
           textAnchor="middle"
           dominantBaseline="middle"
           fill="#114B5F"
+          stroke="#FFFFFF"
+          strokeWidth={4}
+          paintOrder="stroke"
           fontSize={16}
           fontWeight={700}
           fontFamily="system-ui, -apple-system, sans-serif"
@@ -851,6 +856,36 @@ function ArchetypeAssemblyRenderer({
     );
   }
 
+  if (archetype === "cardboard_acoustic_amplifier") {
+    return (
+      <g>
+        {glowRing}
+        <ellipse cx={0} cy={166} rx={168} ry={17} fill="#114B5F" fillOpacity={0.1} />
+        {/* Back Angled Acoustic Cradle Spine */}
+        <path d="M-136,-54 L-26,-116 L84,-52 L-26,12 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3} />
+        {/* Left & Right Flared Twin Sound Baffle Wings */}
+        <path d="M-136,-54 L-156,96 L-26,142 L-26,12 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.2} />
+        <path d="M-26,12 L84,-52 L114,98 L-26,142 Z" fill="#DFC49C" stroke="#114B5F" strokeWidth={3.2} />
+        {/* Deep Flared Horn Mouth Aperture */}
+        <path d="M-12,26 L74,-24 L94,82 L-12,120 Z" fill="#114B5F" fillOpacity={0.88} stroke="#114B5F" strokeWidth={2.4} />
+        {/* Top Phone Cradle Slot */}
+        <path d="M-92,-56 L-18,-96 L12,-78 L-62,-38 Z" fill="#C9FFE2" stroke="#114B5F" strokeWidth={2.6} />
+        {/* Score Creases */}
+        <line x1={-136} y1={24} x2={-26} y2={78} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="6 5" />
+        {/* Animated Concentric Sound-Wave Arcs Radiating Outward */}
+        <motion.g
+          animate={{ opacity: [0.35, 1, 0.35], scale: [0.95, 1.06, 0.95] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "76px 34px" }}
+        >
+          <path d="M98,4 C122,22 122,58 98,76" fill="none" stroke="#119DA4" strokeWidth={3.4} />
+          <path d="M122,-14 C156,14 156,66 122,94" fill="none" stroke="#49974E" strokeWidth={3.2} />
+          <path d="M146,-32 C190,8 190,74 146,114" fill="none" stroke="#119DA4" strokeOpacity={0.65} strokeWidth={2.6} />
+        </motion.g>
+      </g>
+    );
+  }
+
   if (archetype === "garden_spinner" || archetype === "kinetic_mobile") {
     return (
       <g>
@@ -1162,6 +1197,23 @@ export function BlueprintCanvas({
     (isCardboardOnly &&
       (mode === "thread_straw" || mode === "fill_water" || mode === "fill_soil"));
 
+  const actionBlob = `${step?.cut_or_action_label || ""} ${step?.title || ""} ${step?.instruction || ""}`.toLowerCase();
+  const isCardboardNotches =
+    isCardboardOnly &&
+    (mode === "cut_prep" || mode === "trim_punch") &&
+    /notch|u-shaped|pass-through|cord\s*slot|cable\s*slot|aperture|slot|فتحة/.test(actionBlob);
+  const isCardboardCreaseWalls =
+    isCardboardOnly &&
+    (mode === "trim_punch" || mode === "cut_prep") &&
+    !isCardboardNotches &&
+    /crease|pre-fold|fold\s*wall|90[\s-]*deg|bend\s*wall|score\s*line|طي|ثني/.test(actionBlob);
+  const isCardboardMeasureScore = isCardboardOnly && mode === "measure_mark";
+  const hasActualDiscard =
+    (mode === "cut_prep" || mode === "trim_straw") &&
+    !isCardboardNotches &&
+    !isCardboardCreaseWalls &&
+    ((step?.discard_cm ?? 0) > 0 || (Boolean(step?.show_discard) && keepCm < totalCm));
+
   const isSpinnerArchetype =
     !isCardboardOnly &&
     (archetype === "garden_spinner" || archetype === "kinetic_mobile");
@@ -1297,9 +1349,37 @@ export function BlueprintCanvas({
     }
 
     if (isMeasureCutTrim) {
+      if (isCardboardNotches) {
+        const rawBounds: RawBounds = { minX: -175, maxX: 195, minY: -175, maxY: 175 };
+        const f = computeFitTransform(rawBounds, true);
+        const notchPt = f.mapPoint(-38, -28);
+        const wallPt = f.mapPoint(72, 54);
+        return {
+          fit: f,
+          placedCallouts: layoutSideMarginCallouts([
+            { id: "cb-notches", label: "U-Cord Notches", ax: notchPt.x, ay: notchPt.y, side: "left" },
+            { id: "cb-wall", label: "Kraft Side Wall", ax: wallPt.x, ay: wallPt.y, side: "right" },
+          ]),
+        };
+      }
+
+      if (isCardboardCreaseWalls) {
+        const rawBounds: RawBounds = { minX: -175, maxX: 175, minY: -185, maxY: 165 };
+        const f = computeFitTransform(rawBounds, true);
+        const wallPt = f.mapPoint(-72, -48);
+        const hingePt = f.mapPoint(48, 86);
+        return {
+          fit: f,
+          placedCallouts: layoutSideMarginCallouts([
+            { id: "cb-fold90", label: "90° Fold Wall", ax: wallPt.x, ay: wallPt.y, side: "left" },
+            { id: "cb-hinge", label: "Score Hinge Line", ax: hingePt.x, ay: hingePt.y, side: "right" },
+          ]),
+        };
+      }
+
       const rawBounds: RawBounds = {
-        minX: -155,
-        maxX: 205,
+        minX: -145,
+        maxX: 390,
         minY: -185,
         maxY: 185,
       };
@@ -1307,18 +1387,18 @@ export function BlueprintCanvas({
       const keepRatioLocal = Math.min(0.8, Math.max(0.2, keepCm / Math.max(1, totalCm)));
       const cutYLocal = 115 - 230 * keepRatioLocal;
 
-      const keptAnchor = f.mapPoint(-24, (cutYLocal + 115) / 2);
+      const keptAnchor = f.mapPoint(-24, isCardboardMeasureScore ? 0 : (cutYLocal + 115) / 2);
       const discardAnchor = f.mapPoint(-24, (-115 + cutYLocal) / 2);
 
       const rawCallouts: CalloutItem[] = [
         {
           id: "kept-part",
-          label: `Keep ${keepCm} cm`,
+          label: isCardboardMeasureScore ? `${baseWidthCm}×${totalCm} Blank` : `Keep ${keepCm} cm`,
           ax: keptAnchor.x,
           ay: keptAnchor.y,
           side: "left",
         },
-        ...(step?.show_discard
+        ...(hasActualDiscard
           ? [
               {
                 id: "discard-part",
@@ -1335,25 +1415,35 @@ export function BlueprintCanvas({
 
     if (isAssemblyOrGlue) {
       const rawBounds: RawBounds = {
-        minX: -170,
-        maxX: 170,
+        minX: -175,
+        maxX: 180,
         minY: -195,
         maxY: 180,
       };
       const f = computeFitTransform(rawBounds, true);
-      const upperAnchor = f.mapPoint(isSpinnerArchetype ? -84 : -24, isSpinnerArchetype ? -18 : -84);
-      const joinAnchor = f.mapPoint(isSpinnerArchetype ? 24 : 32, isSpinnerArchetype ? 108 : 12);
+      const upperAnchor = f.mapPoint(
+        isCardboardOnly ? -64 : isSpinnerArchetype ? -84 : -24,
+        isCardboardOnly ? -74 : isSpinnerArchetype ? -18 : -84
+      );
+      const joinAnchor = f.mapPoint(
+        isCardboardOnly ? 16 : isSpinnerArchetype ? 24 : 32,
+        isCardboardOnly ? 18 : isSpinnerArchetype ? 108 : 12
+      );
       const primaryPart =
         targetOneLabel ||
-        (isSpinnerArchetype
-          ? "Wind Vanes"
-          : formatHumanLabel(activeTarget.label));
+        (isCardboardOnly
+          ? "Folded Kraft Box"
+          : isSpinnerArchetype
+            ? "Wind Vanes"
+            : formatHumanLabel(activeTarget.label));
       const secondaryPart =
         mode === "glue_cure"
-          ? "Glue & Cure"
+          ? isCardboardOnly
+            ? "3 mm Glue Seams"
+            : "Glue & Cure"
           : targetTwoLabel ||
             (isCardboardOnly
-              ? "Folded Kraft Seam"
+              ? "Dry-Fit 90° Box"
               : isSpinnerArchetype
                 ? "Balance Cap"
                 : isPlanterArchetype
@@ -1423,6 +1513,7 @@ export function BlueprintCanvas({
       cardboard_mail_pocket: ["Scored Wall Flap", "Folded Mail Sleeve"],
       cardboard_magazine_holder: ["Angled Side Spine", "Slotted File Base"],
       cardboard_cable_box: ["Hinged Kraft Lid", "Side Cord Notches"],
+      cardboard_acoustic_amplifier: ["Folded Sound Wings", "Acoustic Cradle Base"],
     };
     const [defaultTopLabel, defaultBottomLabel] = domainLabelMap[archetype];
     const a1 = f.mapPoint(-48, -68);
@@ -1454,12 +1545,17 @@ export function BlueprintCanvas({
     isMeasureCutTrim,
     isAssemblyOrGlue,
     isCardboardOnly,
+    isCardboardNotches,
+    isCardboardCreaseWalls,
+    isCardboardMeasureScore,
+    hasActualDiscard,
     isSpinnerArchetype,
     isPlanterArchetype,
     targetOneLabel,
     targetTwoLabel,
     keepCm,
     totalCm,
+    baseWidthCm,
     holeCm,
     waterLineCm,
     soilCm,
@@ -1757,209 +1853,387 @@ export function BlueprintCanvas({
             </g>
           )}
 
-          {/* 2. MEASURE, CUT & TRIM: Keep vs. Discard + CAD Dimension Brackets */}
+          {/* 2. MEASURE, CUT, NOTCHES & CREASE: True Action-Specific Engineering Diagrams */}
           {isMeasureCutTrim && (
             <g>
               <ellipse cx={0} cy={136} rx={86} ry={12} fill="#114B5F" fillOpacity={0.09} />
 
-              {!isCardboardOnly && (isTrimStraw || activeTarget.profile.includes("straw")) ? (
+              {isCardboardNotches ? (
                 <>
-                  {/* KEPT STRAIGHT SEGMENT (Solid #114B5F + #C9FFE2 fill) */}
-                  <rect
-                    x={-11}
-                    y={cutY}
-                    width={22}
-                    height={115 - cutY}
-                    rx={6}
-                    fill="#C9FFE2"
-                    stroke="#114B5F"
-                    strokeWidth={3}
-                  />
-                  {/* DISCARDED BENT ELBOW SECTION (Dashed faded + lifting up) */}
-                  <motion.g
-                    initial={{ y: 0, opacity: 0.9 }}
-                    animate={{ y: [-2, -26, -26, -2], opacity: [0.85, 0.42, 0.42, 0.85] }}
-                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-                  >
-                    <path
-                      d={`M-10,${cutY} L-10,-48 L22,-106 L40,-96 L11,-42 L11,${cutY} Z`}
-                      fill="#F4F8F7"
-                      stroke="#4A6068"
-                      strokeWidth={2.5}
-                      strokeDasharray="6 5"
-                    />
-                  </motion.g>
-                </>
-              ) : isCardboardOnly || activeTarget.profile.includes("box") || activeTarget.profile === "flat_sheet" ? (
-                <>
-                  {/* KEPT LOWER CARDBOARD */}
-                  <rect
-                    x={-76}
-                    y={cutY}
-                    width={152}
-                    height={115 - cutY}
-                    rx={6}
-                    fill="#C9FFE2"
-                    fillOpacity={0.75}
-                    stroke="#114B5F"
-                    strokeWidth={3}
-                  />
-                  <rect x={-64} y={cutY + 18} width={128} height={Math.max(16, (115 - cutY) * 0.5)} rx={4} fill="#E8D8C3" stroke="#114B5F" strokeWidth={1.8} />
-                  {/* DISCARDED TOP FLAP */}
-                  <motion.g
-                    animate={{ y: [0, -24, -24, 0], opacity: [0.85, 0.42, 0.42, 0.85] }}
-                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-                  >
-                    <rect
-                      x={-76}
-                      y={-115}
-                      width={152}
-                      height={cutY + 115}
-                      rx={6}
-                      fill="#FAFDFC"
-                      stroke="#4A6068"
-                      strokeWidth={2.5}
-                      strokeDasharray="6 5"
-                    />
-                  </motion.g>
-                </>
-              ) : (
-                <>
-                  {/* KEPT RIBBED BOTTLE SEGMENT */}
+                  {/* Isometric Close-Up Corrugated Side Panel with 2 U-Shaped Cord Notches */}
                   <path
-                    d={`M-66,${cutY} L66,${cutY} L66,102 C66,114 48,120 0,120 C-48,120 -66,114 -66,102 Z`}
-                    fill="#C9FFE2"
-                    fillOpacity={0.85}
+                    d="M-136,-62 L136,-62 L136,96 L-136,96 Z"
+                    fill="#E8D8C3"
                     stroke="#114B5F"
                     strokeWidth={3.2}
                   />
+                  {/* U-Shaped Left Cord Pass-Through Notch Cutout */}
                   <path
-                    d={`M-64,${Math.min(95, cutY + 26)} Q0,${Math.min(102, cutY + 34)} 64,${Math.min(95, cutY + 26)}`}
+                    d="M-74,-62 L-74,4 C-74,24 -34,24 -34,4 L-34,-62 Z"
+                    fill="#FAFDFC"
                     stroke="#119DA4"
-                    strokeWidth={2}
+                    strokeWidth={3}
+                    strokeDasharray="6 4"
                   />
-                  {/* DISCARDED UPPER FUNNEL / NECK */}
+                  {/* U-Shaped Right Cord Pass-Through Notch Cutout */}
+                  <path
+                    d="M34,-62 L34,4 C34,24 74,24 74,4 L74,-62 Z"
+                    fill="#FAFDFC"
+                    stroke="#119DA4"
+                    strokeWidth={3}
+                    strokeDasharray="6 4"
+                  />
+                  {/* Bottom Hinge Score Line */}
+                  <line x1={-130} y1={68} x2={130} y2={68} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="7 5" />
+                  {/* Animated Sliding Scissors Across Side Wall Notch Height */}
                   <motion.g
-                    animate={{ y: [0, -26, -26, 0], opacity: [0.88, 0.42, 0.42, 0.88] }}
+                    animate={{ x: [-90, 90, -90] }}
                     transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
                   >
-                    <path
-                      d={`M-20,-112 L20,-112 L20,-90 C20,-72 66,-54 66,-26 L66,${cutY} L-66,${cutY} L-66,-26 C-66,-54 -20,-72 -20,-90 Z`}
-                      fill="#F5FBF9"
-                      stroke="#4A6068"
-                      strokeWidth={2.6}
-                      strokeDasharray="7 5"
-                    />
-                    <rect
-                      x={-24}
-                      y={-130}
-                      width={48}
-                      height={18}
-                      rx={4}
-                      fill={primaryCapColor}
-                      fillOpacity={0.55}
-                      stroke="#4A6068"
-                      strokeWidth={2.2}
-                    />
+                    <g transform="translate(0, -18)">
+                      <circle cx={-12} cy={-8} r={6.5} fill="#FFFFFF" stroke="#119DA4" strokeWidth={2.5} />
+                      <circle cx={-12} cy={8} r={6.5} fill="#FFFFFF" stroke="#119DA4" strokeWidth={2.5} />
+                      <line x1={-6} y1={-4} x2={20} y2={7} stroke="#114B5F" strokeWidth={2.8} />
+                      <line x1={-6} y1={4} x2={20} y2={-7} stroke="#114B5F" strokeWidth={2.8} />
+                    </g>
                   </motion.g>
                 </>
-              )}
+              ) : isCardboardCreaseWalls ? (
+                <>
+                  {/* Base Kraft Panel Resting Flat + Score Hinge */}
+                  <path d="M-24,78 L128,78 L108,112 L-44,112 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3} />
+                  <line x1={-24} y1={78} x2={-44} y2={112} stroke="#119DA4" strokeWidth={3.2} strokeDasharray="6 4" />
+                  {/* Folding Upright 90° Wall Panel */}
+                  <motion.g
+                    animate={{ rotate: [-28, 0, 0, -28] }}
+                    transition={{ duration: 3.4, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
+                    style={{ transformOrigin: "-24px 78px" }}
+                  >
+                    <path d="M-24,78 L-24,-96 L-62,-62 L-62,112 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.2} />
+                    <path d="M-24,78 L-24,-96 L88,-96 L88,78 Z" fill="#C9FFE2" fillOpacity={0.35} stroke="#114B5F" strokeWidth={2.4} />
+                  </motion.g>
+                  {/* Crisp 90° Right-Angle Symbol */}
+                  <path d="M-24,42 L12,42 L12,78" fill="none" stroke="#49974E" strokeWidth={3} />
+                  <circle cx={-6} cy={60} r={3.5} fill="#49974E" />
+                  <text
+                    x={30}
+                    y={58}
+                    fill="#114B5F"
+                    fontSize={22}
+                    fontWeight={800}
+                    fontFamily="system-ui, -apple-system, sans-serif"
+                  >
+                    90°
+                  </text>
+                  {/* Curved Upward Directional Fold Arrow */}
+                  <path d="M-112,38 C-112,-34 -74,-86 -36,-96" fill="none" stroke="#119DA4" strokeWidth={3.2} strokeDasharray="6 4" />
+                  <polygon points="-24,-98 -42,-104 -38,-88" fill="#119DA4" />
+                </>
+              ) : isCardboardMeasureScore ? (
+                <>
+                  {/* Flat Unfolded Kraft Blank with Internal Dashed Score Lines & Corner Tabs (NO Discard Block) */}
+                  <rect
+                    x={-84}
+                    y={-115}
+                    width={160}
+                    height={230}
+                    rx={6}
+                    fill="#E8D8C3"
+                    stroke="#114B5F"
+                    strokeWidth={3.2}
+                  />
+                  {/* Inner Floor Footprint & Dashed Folding Score Grid */}
+                  <rect
+                    x={-48}
+                    y={-72}
+                    width={88}
+                    height={144}
+                    rx={3}
+                    fill="#C9FFE2"
+                    fillOpacity={0.55}
+                    stroke="#119DA4"
+                    strokeWidth={2.6}
+                    strokeDasharray="7 5"
+                  />
+                  <line x1={-84} y1={-72} x2={76} y2={-72} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="6 5" />
+                  <line x1={-84} y1={72} x2={76} y2={72} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="6 5" />
+                  <line x1={-48} y1={-115} x2={-48} y2={115} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="6 5" />
+                  <line x1={40} y1={-115} x2={40} y2={115} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="6 5" />
+                  <CadDimensionBracket
+                    x1={76}
+                    y1={-72}
+                    x2={76}
+                    y2={72}
+                    label={`${keepCm} cm keep`}
+                    orientation="vertical"
+                    offset={44}
+                  />
+                  <CadDimensionBracket
+                    x1={76}
+                    y1={-115}
+                    x2={76}
+                    y2={115}
+                    label={`${totalCm} cm total`}
+                    orientation="vertical"
+                    offset={188}
+                  />
+                  <CadDimensionBracket
+                    x1={-84}
+                    y1={122}
+                    x2={76}
+                    y2={122}
+                    label={`${baseWidthCm} × ${totalCm} cm`}
+                    orientation="horizontal"
+                    offset={14}
+                  />
+                </>
+              ) : (
+                <>
+                  {!isCardboardOnly && (isTrimStraw || activeTarget.profile.includes("straw")) ? (
+                    <>
+                      <rect
+                        x={-11}
+                        y={cutY}
+                        width={22}
+                        height={115 - cutY}
+                        rx={6}
+                        fill="#C9FFE2"
+                        stroke="#114B5F"
+                        strokeWidth={3}
+                      />
+                      {hasActualDiscard && (
+                        <motion.g
+                          initial={{ y: 0, opacity: 0.9 }}
+                          animate={{ y: [-2, -26, -26, -2], opacity: [0.85, 0.42, 0.42, 0.85] }}
+                          transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                          <path
+                            d={`M-10,${cutY} L-10,-48 L22,-106 L40,-96 L11,-42 L11,${cutY} Z`}
+                            fill="#F4F8F7"
+                            stroke="#4A6068"
+                            strokeWidth={2.5}
+                            strokeDasharray="6 5"
+                          />
+                        </motion.g>
+                      )}
+                    </>
+                  ) : isCardboardOnly || activeTarget.profile.includes("box") || activeTarget.profile === "flat_sheet" ? (
+                    <>
+                      {/* Kept Corrugated Kraft Panel */}
+                      <rect
+                        x={-76}
+                        y={hasActualDiscard ? cutY : -115}
+                        width={152}
+                        height={hasActualDiscard ? 115 - cutY : 230}
+                        rx={6}
+                        fill="#C9FFE2"
+                        fillOpacity={0.75}
+                        stroke="#114B5F"
+                        strokeWidth={3}
+                      />
+                      <rect
+                        x={-62}
+                        y={(hasActualDiscard ? cutY : -115) + 18}
+                        width={124}
+                        height={Math.max(16, (hasActualDiscard ? 115 - cutY : 230) * 0.65)}
+                        rx={4}
+                        fill="#E8D8C3"
+                        stroke="#114B5F"
+                        strokeWidth={1.8}
+                      />
+                      {/* Only draw dashed discard strip when material is genuinely trimmed */}
+                      {hasActualDiscard && (
+                        <motion.g
+                          animate={{ y: [0, -24, -24, 0], opacity: [0.85, 0.42, 0.42, 0.85] }}
+                          transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                          <rect
+                            x={-76}
+                            y={-115}
+                            width={152}
+                            height={cutY + 115}
+                            rx={6}
+                            fill="#FAFDFC"
+                            stroke="#4A6068"
+                            strokeWidth={2.5}
+                            strokeDasharray="6 5"
+                          />
+                        </motion.g>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <path
+                        d={`M-66,${hasActualDiscard ? cutY : -112} L66,${hasActualDiscard ? cutY : -112} L66,102 C66,114 48,120 0,120 C-48,120 -66,114 -66,102 Z`}
+                        fill="#C9FFE2"
+                        fillOpacity={0.85}
+                        stroke="#114B5F"
+                        strokeWidth={3.2}
+                      />
+                      <path
+                        d={`M-64,${Math.min(95, (hasActualDiscard ? cutY : -60) + 26)} Q0,${Math.min(102, (hasActualDiscard ? cutY : -60) + 34)} 64,${Math.min(95, (hasActualDiscard ? cutY : -60) + 26)}`}
+                        stroke="#119DA4"
+                        strokeWidth={2}
+                      />
+                      {hasActualDiscard && (
+                        <motion.g
+                          animate={{ y: [0, -26, -26, 0], opacity: [0.88, 0.42, 0.42, 0.88] }}
+                          transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                          <path
+                            d={`M-20,-112 L20,-112 L20,-90 C20,-72 66,-54 66,-26 L66,${cutY} L-66,${cutY} L-66,-26 C-66,-54 -20,-72 -20,-90 Z`}
+                            fill="#F5FBF9"
+                            stroke="#4A6068"
+                            strokeWidth={2.6}
+                            strokeDasharray="7 5"
+                          />
+                          <rect
+                            x={-24}
+                            y={-130}
+                            width={48}
+                            height={18}
+                            rx={4}
+                            fill={primaryCapColor}
+                            fillOpacity={0.55}
+                            stroke="#4A6068"
+                            strokeWidth={2.2}
+                          />
+                        </motion.g>
+                      )}
+                    </>
+                  )}
 
-              {/* Dashed Cyan Cut Plane + Looping Vector Scissors */}
-              <line
-                x1={-108}
-                y1={cutY}
-                x2={108}
-                y2={cutY}
-                stroke="#119DA4"
-                strokeWidth={3.5}
-                strokeDasharray="10 7"
-              />
-              {(mode === "cut_prep" || mode === "trim_straw") && (
-                <motion.g
-                  animate={{ x: [-96, 96, -96] }}
-                  transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  <g transform={`translate(0, ${cutY})`}>
-                    <circle cx={-14} cy={-9} r={7.5} fill="#FFFFFF" stroke="#119DA4" strokeWidth={2.8} />
-                    <circle cx={-14} cy={9} r={7.5} fill="#FFFFFF" stroke="#119DA4" strokeWidth={2.8} />
-                    <line x1={-7} y1={-5} x2={22} y2={8} stroke="#114B5F" strokeWidth={3} />
-                    <line x1={-7} y1={5} x2={22} y2={-8} stroke="#114B5F" strokeWidth={3} />
-                  </g>
-                </motion.g>
-              )}
+                  {hasActualDiscard && (
+                    <>
+                      <line
+                        x1={-108}
+                        y1={cutY}
+                        x2={108}
+                        y2={cutY}
+                        stroke="#119DA4"
+                        strokeWidth={3.5}
+                        strokeDasharray="10 7"
+                      />
+                      {(mode === "cut_prep" || mode === "trim_straw") && (
+                        <motion.g
+                          animate={{ x: [-96, 96, -96] }}
+                          transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                          <g transform={`translate(0, ${cutY})`}>
+                            <circle cx={-14} cy={-9} r={7.5} fill="#FFFFFF" stroke="#119DA4" strokeWidth={2.8} />
+                            <circle cx={-14} cy={9} r={7.5} fill="#FFFFFF" stroke="#119DA4" strokeWidth={2.8} />
+                            <line x1={-7} y1={-5} x2={22} y2={8} stroke="#114B5F" strokeWidth={3} />
+                            <line x1={-7} y1={5} x2={22} y2={-8} stroke="#114B5F" strokeWidth={3} />
+                          </g>
+                        </motion.g>
+                      )}
+                    </>
+                  )}
 
-              {/* Real CAD Engineering Dimension Brackets */}
-              <CadDimensionBracket
-                x1={84}
-                y1={cutY}
-                x2={84}
-                y2={115}
-                label={`${keepCm} cm keep`}
-                orientation="vertical"
-                offset={16}
-              />
-              <CadDimensionBracket
-                x1={84}
-                y1={-115}
-                x2={84}
-                y2={115}
-                label={`${totalCm} cm total`}
-                orientation="vertical"
-                offset={114}
-              />
-              <CadDimensionBracket
-                x1={-66}
-                y1={122}
-                x2={66}
-                y2={122}
-                label={`${baseWidthCm} cm`}
-                orientation="horizontal"
-                offset={14}
-              />
+                  {/* Strict Non-Overlapping CAD Lanes (Inner Lane +44px, Outer Lane +188px) */}
+                  <CadDimensionBracket
+                    x1={76}
+                    y1={hasActualDiscard ? cutY : -115}
+                    x2={76}
+                    y2={115}
+                    label={`${keepCm} cm keep`}
+                    orientation="vertical"
+                    offset={44}
+                  />
+                  <CadDimensionBracket
+                    x1={76}
+                    y1={-115}
+                    x2={76}
+                    y2={115}
+                    label={`${totalCm} cm total`}
+                    orientation="vertical"
+                    offset={188}
+                  />
+                  <CadDimensionBracket
+                    x1={-76}
+                    y1={122}
+                    x2={76}
+                    y2={122}
+                    label={`${baseWidthCm} cm`}
+                    orientation="horizontal"
+                    offset={14}
+                  />
+                </>
+              )}
             </g>
           )}
 
           {/* 3. ASSEMBLY / GLUE CURE: Physics-Accurate Joinery */}
           {isAssemblyOrGlue && (
             <g>
-              <ellipse cx={0} cy={160} rx={104} ry={14} fill="#114B5F" fillOpacity={0.09} />
+              <ellipse cx={0} cy={160} rx={138} ry={16} fill="#114B5F" fillOpacity={0.09} />
 
               {isCardboardOnly ? (
                 <>
-                  {/* Flat Corrugated Kraft Folding Panel Joinery (zero bottles/caps/straws) */}
-                  <path
-                    d="M-128,28 L128,28 L112,134 C112,144 90,148 0,148 C-90,148 -112,144 -112,134 Z"
-                    fill="#E8D8C3"
-                    stroke="#114B5F"
-                    strokeWidth={3.2}
-                  />
-                  <line x1={-118} y1={72} x2={118} y2={72} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="7 5" />
-                  <path d="M-54,-128 L-54,-12" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
-                  <path d="M54,-128 L54,-12" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
-                  <polygon points="-54,-2 -62,-16 -46,-16" fill="#119DA4" />
-                  <polygon points="54,-2 46,-16 62,-16" fill="#119DA4" />
+                  {/* True Folded 3D Isometric Open Rectangular Kraft Box */}
+                  {/* Interior Back Left & Right Walls */}
+                  <path d="M-118,-22 L0,-76 L118,-22 L0,32 Z" fill="#FAFDFC" stroke="#114B5F" strokeWidth={2.6} />
+                  <path d="M-118,-22 L0,-76 L0,42 L-118,96 Z" fill="#DFC49C" stroke="#114B5F" strokeWidth={2.8} />
+                  <path d="M0,-76 L118,-22 L118,96 L0,42 Z" fill="#C6A476" stroke="#114B5F" strokeWidth={2.8} />
 
-                  {/* Interlocking Scored Kraft Panel / Divider Tab lowering into Slot */}
+                  {/* Exterior Front Left & Front Right Folded Kraft Walls */}
+                  <path d="M-118,-22 L0,32 L0,142 L-118,88 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.2} />
+                  <path d="M0,32 L118,-22 L118,88 L0,142 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3.2} />
+
+                  {/* Hinged Top Kraft Lid Flap + Curved Closing Arrow */}
                   <motion.g
-                    animate={{ y: [-38, 0, 0, -38] }}
+                    animate={{ rotate: [-14, 2, 2, -14] }}
                     transition={{ duration: 3.4, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
+                    style={{ transformOrigin: "0px -76px" }}
                   >
-                    <rect
-                      x={-92}
-                      y={-88}
-                      width={184}
-                      height={104}
-                      rx={8}
+                    <path
+                      d="M-118,-22 L0,-76 L-28,-144 L-146,-90 Z"
                       fill="#C9FFE2"
-                      fillOpacity={0.85}
+                      fillOpacity={0.78}
                       stroke="#114B5F"
-                      strokeWidth={3}
+                      strokeWidth={2.8}
                     />
-                    <rect x={-74} y={-70} width={148} height={68} rx={4} fill="#E8D8C3" stroke="#114B5F" strokeWidth={2} />
-                    <line x1={-46} y1={-88} x2={-46} y2={16} stroke="#119DA4" strokeWidth={2.4} strokeDasharray="6 5" />
-                    <line x1={46} y1={-88} x2={46} y2={16} stroke="#119DA4" strokeWidth={2.4} strokeDasharray="6 5" />
                   </motion.g>
+                  <path
+                    d="M-116,-116 C-82,-140 -38,-132 -18,-96"
+                    fill="none"
+                    stroke="#119DA4"
+                    strokeWidth={3}
+                    strokeDasharray="6 5"
+                  />
+                  <polygon points="-12,-86 -26,-96 -10,-104" fill="#119DA4" />
+
+                  {/* Pulsing 3 mm Interior Vertical Corner Seam Glue Beads */}
+                  {[
+                    [0, -48, 0, 22],
+                    [-110, 4, -110, 74],
+                    [110, 4, 110, 74],
+                  ].map(([sx1, sy1, sx2, sy2], i) => (
+                    <g key={i}>
+                      <line
+                        x1={sx1}
+                        y1={sy1}
+                        x2={sx2}
+                        y2={sy2}
+                        stroke={mode === "glue_cure" ? "#119DA4" : "#49974E"}
+                        strokeWidth={mode === "glue_cure" ? 4.5 : 2.6}
+                        strokeDasharray="5 5"
+                      />
+                      {mode === "glue_cure" && (
+                        <motion.circle
+                          cx={sx1}
+                          cy={(sy1 + sy2) / 2}
+                          r={8}
+                          fill="#119DA4"
+                          stroke="#FFFFFF"
+                          strokeWidth={2}
+                          animate={{ scale: [0.85, 1.35, 0.85], opacity: [0.7, 1, 0.7] }}
+                          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                          style={{ transformOrigin: `${sx1}px ${(sy1 + sy2) / 2}px` }}
+                        />
+                      )}
+                    </g>
+                  ))}
                 </>
               ) : isPlanterArchetype ? (
                 <>
@@ -2082,18 +2356,19 @@ export function BlueprintCanvas({
                 </>
               )}
 
-              {/* Pulsing #119DA4 Glue Dot Indicators */}
-              {[-68, 0, 68].map((gx) => (
-                <motion.g
-                  key={gx}
-                  animate={{ scale: [0.9, 1.32, 0.9], opacity: [0.65, 1, 0.65] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                  style={{ transformOrigin: `${gx}px 12px` }}
-                >
-                  <circle cx={gx} cy={12} r={14} fill="#119DA4" fillOpacity={0.22} />
-                  <circle cx={gx} cy={12} r={6.5} fill="#119DA4" stroke="#FFFFFF" strokeWidth={2} />
-                </motion.g>
-              ))}
+              {/* Pulsing #119DA4 Glue Dot Indicators (for non-cardboard bowl/hub seams) */}
+              {!isCardboardOnly &&
+                [-68, 0, 68].map((gx) => (
+                  <motion.g
+                    key={gx}
+                    animate={{ scale: [0.9, 1.32, 0.9], opacity: [0.65, 1, 0.65] }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                    style={{ transformOrigin: `${gx}px 12px` }}
+                  >
+                    <circle cx={gx} cy={12} r={14} fill="#119DA4" fillOpacity={0.22} />
+                    <circle cx={gx} cy={12} r={6.5} fill="#119DA4" stroke="#FFFFFF" strokeWidth={2} />
+                  </motion.g>
+                ))}
             </g>
           )}
 

@@ -272,6 +272,7 @@ export const GOLDEN_BLUEPRINTS: GoldenBlueprintExample[] = [
       "cardboard_mail_pocket",
       "cardboard_magazine_holder",
       "cardboard_cable_box",
+      "cardboard_acoustic_amplifier",
     ],
     title: "Flat Corrugated Folding Structural Build",
     materialsSummary: "1x Flat Kraft Cardboard Box Blank (32×24 cm, zero plastic/liquids)",

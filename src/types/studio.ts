@@ -47,7 +47,8 @@ export type VisualArchetype =
   | "cardboard_phone_stand"
   | "cardboard_mail_pocket"
   | "cardboard_magazine_holder"
-  | "cardboard_cable_box";
+  | "cardboard_cable_box"
+  | "cardboard_acoustic_amplifier";
 
 export type SceneObjectType =
   | "bottle"
