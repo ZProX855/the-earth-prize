@@ -15,7 +15,7 @@ import { useState } from "react";
 import { BlueprintCanvas } from "@/components/BlueprintCanvas";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
-import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
+import { EASE_EDITORIAL } from "@/lib/motion";
 import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
 
 interface ConceptCardsDeckProps {
@@ -144,10 +144,10 @@ export function ConceptCardsDeck({
             <motion.div
               key={currentIdea.id}
               custom={direction}
-              initial={{ opacity: 0, x: direction > 0 ? 32 : -32 }}
+              initial={{ opacity: 0, x: direction > 0 ? 24 : -24 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: direction > 0 ? -32 : 32 }}
-              transition={SPRING_UI}
+              exit={{ opacity: 0, x: direction > 0 ? -24 : 24 }}
+              transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.18}

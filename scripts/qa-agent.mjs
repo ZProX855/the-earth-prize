@@ -56,36 +56,30 @@ async function main() {
   };
 
   try {
-    await page.goto(TARGET_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.waitForTimeout(800);
+    await page.goto(TARGET_URL, { waitUntil: "networkidle", timeout: 45000 });
+    await page.waitForTimeout(500);
 
-    const clickIfVisible = async (locator, timeout = 10000) => {
-      const appeared = await locator
-        .waitFor({ state: "visible", timeout })
-        .then(() => true)
-        .catch(() => false);
-      if (appeared) {
-        await page.waitForTimeout(300);
-        await locator.scrollIntoViewIfNeeded().catch(() => {});
-        await locator.click();
-        await page.waitForTimeout(450);
-      }
-      return appeared;
-    };
-
-    // Dismiss onboarding if present (retry once in case motion entrance settles slowly)
+    // Dismiss onboarding reliably once React hydration attaches listeners
     const getStarted = page.getByRole("button", { name: /Get Started/i });
-    await clickIfVisible(getStarted, 10000);
-    if (await getStarted.isVisible().catch(() => false)) {
-      await getStarted.click();
-      await page.waitForTimeout(450);
+    const guestBtn = page.getByRole("button", { name: /Continue as Guest/i });
+    const toToolsBtn = page.getByRole("button", { name: /Tools & Build Goal/i });
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      if (await toToolsBtn.isVisible().catch(() => false)) break;
+      if (await guestBtn.isVisible().catch(() => false)) {
+        await guestBtn.click().catch(() => {});
+        await page.waitForTimeout(500);
+        continue;
+      }
+      if (await getStarted.isVisible().catch(() => false)) {
+        await getStarted.click().catch(() => {});
+        await page.waitForTimeout(600);
+        continue;
+      }
+      await page.waitForTimeout(500);
     }
 
-    // Dismiss auth gate as Guest if present
-    await clickIfVisible(page.getByRole("button", { name: /Continue as Guest/i }), 8000);
-
     // Wait for Step 1 to appear, optionally select QA_SAMPLE (e.g. "Kraft Box"), then move to Step 2
-    const toToolsBtn = page.getByRole("button", { name: /Tools & Build Goal/i });
     await toToolsBtn.waitFor({ state: "visible", timeout: 15000 });
     if (QA_SAMPLE) {
       const sampleBtn = page.getByRole("button", {
@@ -112,6 +106,13 @@ async function main() {
 
     // Inspect all 3 concepts
     for (let cIdx = 0; cIdx < 3; cIdx++) {
+      await page
+        .locator('svg[aria-label^="Technical illustration:"]')
+        .first()
+        .waitFor({ state: "visible", timeout: 5000 })
+        .catch(() => {});
+      await page.waitForTimeout(300);
+
       const cardMeta = await page.evaluate(() => {
         const heading = document.querySelector("h3");
         const svg = document.querySelector('svg[aria-label^="Technical illustration:"]');
@@ -148,7 +149,7 @@ async function main() {
         const nextConceptBtn = page.getByRole("button", { name: "Next concept" });
         if (await nextConceptBtn.isEnabled()) {
           await nextConceptBtn.click();
-          await page.waitForTimeout(350);
+          await page.waitForTimeout(650);
         }
       }
     }
