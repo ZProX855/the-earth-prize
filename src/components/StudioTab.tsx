@@ -1,0 +1,1174 @@
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  Camera,
+  Check,
+  ChevronRight,
+  Cpu,
+  Palette,
+  Plus,
+  RefreshCw,
+  Upload,
+  Wrench,
+  X,
+} from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { AiBlueprintLoader } from "@/components/AiBlueprintLoader";
+import { BlueprintCarousel } from "@/components/BlueprintCarousel";
+import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
+import {
+  buildMockFallbackBlueprint,
+  buildMockIdeas,
+  GOAL_OPTIONS,
+  SAMPLE_MATERIALS,
+  TOOL_OPTIONS,
+} from "@/data/mockData";
+import type { AppLanguage, Translations } from "@/lib/i18n";
+import {
+  EASE_EDITORIAL,
+  SPRING_UI,
+  staggerContainer,
+  staggerItem,
+} from "@/lib/motion";
+import type {
+  BlueprintPlan,
+  ConceptIdea,
+  DetectedWasteItem,
+  GoalOption,
+  SampleItem,
+  StudioSubTab,
+  ToolOption,
+} from "@/types/studio";
+
+interface StudioTabProps {
+  displayName: string;
+  savedBlueprints: BlueprintPlan[];
+  onSaveBlueprint: (plan: BlueprintPlan) => void;
+  onSubmitFeedback: (projectTitle: string, rating: number, note: string) => void;
+  onShowToast: (msg: string) => void;
+  onOpenImpact: () => void;
+  t: Translations;
+  lang: AppLanguage;
+}
+
+interface UploadedPhotoData {
+  id: string;
+  previewUrl: string;
+  base64: string;
+  mimeType: string;
+}
+
+async function urlToBase64(
+  url: string
+): Promise<{ base64: string; mimeType: string }> {
+  const res = await fetch(url);
+  const blob = await res.blob();
+  const mimeType = blob.type || "image/jpeg";
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Failed to encode sample image"));
+    reader.readAsDataURL(blob);
+  });
+  return { base64, mimeType };
+}
+
+function readFileAsDataUrl(file: File): Promise<UploadedPhotoData> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      resolve({
+        id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        previewUrl: dataUrl,
+        base64: dataUrl,
+        mimeType: file.type || "image/jpeg",
+      });
+    };
+    reader.onerror = () => reject(new Error("Failed to read uploaded file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function StudioTab({
+  displayName,
+  savedBlueprints,
+  onSaveBlueprint,
+  onSubmitFeedback,
+  onShowToast,
+  onOpenImpact,
+  t,
+  lang,
+}: StudioTabProps) {
+  const [subTab, setSubTab] = useState<StudioSubTab>("create");
+  const [showAlerts, setShowAlerts] = useState(false);
+
+  // Wizard stages:
+  // 1: Multi-Photo Upload
+  // 2: Tools & Goal (with Auto)
+  // 3: Smart Analysis Loader (ideas or blueprint)
+  // 4: 5 Concept Cards Deck
+  // 5: Technical Blueprint Carousel
+  const [stage, setStage] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [loaderMode, setLoaderMode] = useState<"ideas" | "blueprint">("ideas");
+
+  const [selectedSample, setSelectedSample] = useState<SampleItem>(
+    SAMPLE_MATERIALS[0]
+  );
+  const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhotoData[]>([]);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+
+  const [toolLevel, setToolLevel] = useState<ToolOption>("Scissors + Glue");
+  const [goal, setGoal] = useState<GoalOption>("Auto");
+
+  // Stage 4: 5 Concepts state
+  const [conceptIdeas, setConceptIdeas] = useState<ConceptIdea[]>([]);
+  const [detectedItems, setDetectedItems] = useState<DetectedWasteItem[]>([]);
+  const [safetyBadge, setSafetyBadge] = useState("Safety Checked");
+  const [chosenIdea, setChosenIdea] = useState<ConceptIdea | null>(null);
+
+  // Stage 5: Active Technical Blueprint
+  const [activeBlueprint, setActiveBlueprint] = useState<BlueprintPlan>(() =>
+    buildMockFallbackBlueprint(
+      SAMPLE_MATERIALS[0],
+      "Scissors + Glue",
+      "Auto",
+      lang
+    )
+  );
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [builtConfirmed, setBuiltConfirmed] = useState(false);
+
+  // Inspect saved blueprint from Activity
+  const [viewingSaved, setViewingSaved] = useState<BlueprintPlan | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const ForwardArrow = lang === "ar" ? ArrowLeft : ArrowRight;
+  const BackArrow = lang === "ar" ? ArrowRight : ArrowLeft;
+
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "EY";
+
+  const handleFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    try {
+      const encoded = await Promise.all(files.map(readFileAsDataUrl));
+      setUploadedPhotos((prev) => {
+        const next = [...prev, ...encoded].slice(0, 6);
+        setActivePhotoIdx(Math.max(0, next.length - 1));
+        return next;
+      });
+      onShowToast(
+        `${encoded.length} ${t.studio.step1.photosSelected}`
+      );
+    } catch {
+      onShowToast("Could not read selected photo");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  const handleRemovePhoto = (id: string) => {
+    setUploadedPhotos((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      setActivePhotoIdx((idx) => Math.min(idx, Math.max(0, next.length - 1)));
+      return next;
+    });
+  };
+
+  const getPayloadImages = useCallback(async () => {
+    if (uploadedPhotos.length > 0) {
+      return uploadedPhotos.map((p) => ({
+        base64: p.base64,
+        mimeType: p.mimeType,
+      }));
+    }
+    const sampleImg = await urlToBase64(selectedSample.image);
+    return [sampleImg];
+  }, [uploadedPhotos, selectedSample]);
+
+  const handleExploreIdeas = useCallback(async () => {
+    setLoaderMode("ideas");
+    setStage(3);
+    setAnalysisError(null);
+
+    try {
+      const images = await getPayloadImages();
+      const response = await fetch("/api/analyze-waste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "ideas",
+          images,
+          tools: [toolLevel],
+          goal,
+          language: lang,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Vision analysis failed.");
+      }
+
+      if (data.fallback) {
+        const mock = buildMockIdeas(selectedSample, goal, lang);
+        setDetectedItems(mock.items_detected);
+        setSafetyBadge(mock.safety_status.badge);
+        setConceptIdeas(mock.ideas);
+        setStage(4);
+        return;
+      }
+
+      setDetectedItems(data.items_detected ?? []);
+      setSafetyBadge(data.safety_status?.badge || "Safety Checked");
+      setConceptIdeas(data.ideas ?? []);
+      setStage(4);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Could not analyze photo(s). Please retry.";
+      setAnalysisError(msg);
+      onShowToast(msg);
+    }
+  }, [getPayloadImages, toolLevel, goal, lang, selectedSample, onShowToast]);
+
+  const handleGenerateBlueprintForIdea = useCallback(
+    async (idea: ConceptIdea) => {
+      setChosenIdea(idea);
+      setLoaderMode("blueprint");
+      setStage(3);
+      setAnalysisError(null);
+      setBuiltConfirmed(false);
+
+      try {
+        const images = await getPayloadImages();
+        const response = await fetch("/api/analyze-waste", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "blueprint",
+            images,
+            tools: [toolLevel],
+            goal,
+            language: lang,
+            selectedIdea: idea,
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Blueprint generation failed.");
+        }
+
+        if (data.fallback) {
+          const mockPlan = buildMockFallbackBlueprint(
+            selectedSample,
+            toolLevel,
+            goal,
+            lang,
+            idea
+          );
+          if (uploadedPhotos[0]) {
+            mockPlan.previewImage = uploadedPhotos[0].previewUrl;
+          }
+          setActiveBlueprint(mockPlan);
+          setStage(5);
+          return;
+        }
+
+        const aiData = data.blueprint;
+        const generatedPlan: BlueprintPlan = {
+          id: `bp-ai-${Date.now()}`,
+          project_title: aiData.project_title,
+          difficulty: aiData.difficulty,
+          estimated_time_min: aiData.estimated_time_min,
+          safety_status: aiData.safety_status,
+          items_detected: aiData.items_detected,
+          impact_metrics: aiData.impact_metrics,
+          tools_required: aiData.tools_required,
+          steps: aiData.steps,
+          finishing_tips: aiData.finishing_tips,
+          best_finish_prompt: aiData.best_finish_prompt,
+          sourceMaterial:
+            aiData.items_detected?.[0]?.material || selectedSample.material,
+          toolLevel,
+          goal,
+          previewImage: uploadedPhotos[0]
+            ? uploadedPhotos[0].previewUrl
+            : idea.fallback_image || selectedSample.image,
+          createdAt: lang === "ar" ? "الآن" : "Just now",
+          isLiveAi: true,
+        };
+
+        setActiveBlueprint(generatedPlan);
+        setStage(5);
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Could not build technical manual. Please retry.";
+        setAnalysisError(msg);
+        onShowToast(msg);
+      }
+    },
+    [
+      getPayloadImages,
+      toolLevel,
+      goal,
+      lang,
+      selectedSample,
+      uploadedPhotos,
+      onShowToast,
+    ]
+  );
+
+  const handleResetWizard = () => {
+    setStage(1);
+    setUploadedPhotos([]);
+    setActivePhotoIdx(0);
+    setConceptIdeas([]);
+    setChosenIdea(null);
+    setAnalysisError(null);
+    setBuiltConfirmed(false);
+  };
+
+  // Visual progress step 1..4 mapping: stage 1->1, stage 2->2, stage 3&4->3, stage 5->4
+  const progressStep =
+    stage === 1 ? 1 : stage === 2 ? 2 : stage === 3 || stage === 4 ? 3 : 4;
+
+  const activePhoto = uploadedPhotos[activePhotoIdx];
+  const currentPreviewSrc = activePhoto
+    ? activePhoto.previewUrl
+    : selectedSample.image;
+
+  return (
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+      className="px-5 pb-8 pt-6"
+    >
+      {/* Top Studio Header */}
+      <motion.header
+        variants={staggerItem}
+        className="relative flex items-start justify-between"
+      >
+        <div>
+          <p className="text-[13px] font-medium text-[#4A6068]">
+            {t.studio.welcomeBack} {displayName}
+          </p>
+          <h1 className="mt-0.5 font-serif text-[26px] font-semibold leading-tight tracking-tight text-[#114B5F]">
+            {t.studio.heroTitle}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.94 }}
+            onClick={() => setShowAlerts((v) => !v)}
+            aria-label="Notifications"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE6E4] bg-white text-[#114B5F] shadow-[0_6px_20px_rgba(17,75,95,0.06)]"
+          >
+            <Bell size={18} strokeWidth={1.6} />
+            <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#49974E]" />
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.94 }}
+            onClick={onOpenImpact}
+            aria-label="Open Impact profile"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#114B5F] text-xs font-bold text-[#C9FFE2] shadow-[0_6px_20px_rgba(17,75,95,0.14)]"
+          >
+            {initials}
+          </motion.button>
+        </div>
+
+        <AnimatePresence>
+          {showAlerts && (
+            <motion.div
+              initial={{ opacity: 0, y: -8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.97 }}
+              transition={SPRING_UI}
+              className="absolute end-0 top-14 z-30 w-72 rounded-2xl border border-[#DCE6E4] bg-white p-3.5 shadow-[0_16px_40px_rgba(17,75,95,0.14)]"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-bold text-[#114B5F]">
+                  {lang === "ar" ? "تحديثات الاستوديو" : "Studio Updates"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAlerts(false)}
+                  className="text-[11px] font-semibold text-[#119DA4]"
+                >
+                  {t.studio.blueprint.cancel}
+                </button>
+              </div>
+              <div className="space-y-2 text-xs">
+                <div className="rounded-xl bg-[#F4F8F7] p-2.5">
+                  <p className="font-semibold text-[#114B5F]">
+                    {lang === "ar"
+                      ? "نقطة تسليم المعادي مفتوحة اليوم"
+                      : "Maadi drop-off open today"}
+                  </p>
+                  <p className="mt-0.5 text-[#4A6068]">
+                    {lang === "ar"
+                      ? "تستقبل NileWeave الدنيم النظيف حتى ٧ مساءً."
+                      : "NileWeave is accepting clean denim until 7 PM."}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#C9FFE2]/45 p-2.5">
+                  <p className="font-semibold text-[#114B5F]">
+                    {lang === "ar"
+                      ? "دعم الصور المتعددة جاهز"
+                      : "Multi-angle vision active"}
+                  </p>
+                  <p className="mt-0.5 text-[#4A6068]">
+                    {lang === "ar"
+                      ? "ارفع عدة صور للحصول على ٥ أفكار مخصصة."
+                      : "Upload multiple photos to unlock 5 tailored concepts."}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.header>
+
+      {/* Pill Toggle Switcher */}
+      <motion.div
+        variants={staggerItem}
+        className="mt-5 grid grid-cols-3 rounded-full border border-[#DCE6E4] bg-[#FFFFFF] p-1 shadow-[0_4px_16px_rgba(17,75,95,0.04)]"
+      >
+        {(
+          [
+            { key: "create", label: t.studio.tabs.create },
+            { key: "activity", label: t.studio.tabs.activity },
+            { key: "statistics", label: t.studio.tabs.statistics },
+          ] as { key: StudioSubTab; label: string }[]
+        ).map((tab) => {
+          const active = subTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => {
+                setSubTab(tab.key);
+                setViewingSaved(null);
+              }}
+              className={`relative rounded-full py-2 text-xs font-semibold transition-colors ${
+                active ? "text-[#114B5F]" : "text-[#4A6068]"
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="studio-subtab-pill"
+                  transition={SPRING_UI}
+                  className="absolute inset-0 rounded-full bg-[#C9FFE2]"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </motion.div>
+
+      <AnimatePresence mode="wait">
+        {subTab === "create" && (
+          <motion.div
+            key="studio-create"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+            className="mt-5"
+          >
+            {/* Dotted Horizontal Progress Indicator: 1 •••• 2 •••• 3 •••• 4 */}
+            <div className="mb-5 rounded-2xl border border-[#DCE6E4] bg-white px-4 py-3 shadow-[0_8px_30px_rgb(17,75,95,0.05)]">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4A6068]">
+                  {stage === 1 && t.studio.steps.step1}
+                  {stage === 2 && t.studio.steps.step2}
+                  {stage === 3 &&
+                    (loaderMode === "ideas"
+                      ? t.studio.steps.step3Concepts
+                      : t.studio.steps.step3Blueprint)}
+                  {stage === 4 && t.studio.steps.step4Concepts}
+                  {stage === 5 && t.studio.steps.step5Blueprint}
+                </span>
+                {stage > 1 && (stage !== 3 || analysisError) && (
+                  <button
+                    type="button"
+                    onClick={handleResetWizard}
+                    className="text-[11px] font-semibold text-[#119DA4]"
+                  >
+                    {lang === "ar" ? "البدء من جديد" : "New Scan"}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between">
+                {[1, 2, 3, 4].map((num, index) => {
+                  const isCompleted = progressStep > num;
+                  const isCurrent = progressStep === num;
+                  return (
+                    <div
+                      key={num}
+                      className={`flex items-center ${
+                        index < 3 ? "flex-1" : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        disabled={
+                          num > progressStep || (stage === 3 && !analysisError)
+                        }
+                        onClick={() => {
+                          if (num === 1) setStage(1);
+                          if (num === 2 && progressStep > 2) setStage(2);
+                          if (num === 3 && conceptIdeas.length > 0) setStage(4);
+                        }}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                          isCompleted
+                            ? "bg-[#49974E] text-white"
+                            : isCurrent
+                              ? "bg-[#119DA4] text-white ring-4 ring-[#C9FFE2]"
+                              : "border border-[#DCE6E4] bg-[#F4F8F7] text-[#4A6068]"
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <Check size={14} strokeWidth={2.5} />
+                        ) : (
+                          num
+                        )}
+                      </button>
+
+                      {index < 3 && (
+                        <div className="mx-1.5 flex flex-1 items-center justify-between px-0.5">
+                          {[0, 1, 2, 3, 4].map((dot) => (
+                            <span
+                              key={dot}
+                              className={`h-1 w-1 rounded-full transition-colors ${
+                                progressStep > num
+                                  ? "bg-[#49974E]"
+                                  : progressStep === num
+                                    ? "bg-[#119DA4]/50"
+                                    : "bg-[#DCE6E4]"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* STAGE 1: Multi-Photo Upload (100% Clean & Unobstructed) */}
+            {stage === 1 && (
+              <motion.div
+                key="wizard-step-1"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                className="space-y-3.5"
+              >
+                <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
+                  {/* 100% Clean Photo Preview Frame (Zero overlaid badges/text) */}
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7]">
+                    <img
+                      src={currentPreviewSrc}
+                      alt={
+                        activePhoto
+                          ? "Uploaded waste photo"
+                          : lang === "ar"
+                            ? selectedSample.nameAr
+                            : selectedSample.name
+                      }
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+
+                  {/* Multi-Photo Thumbnail Strip + Add/Remove Controls */}
+                  <div className="mt-3">
+                    <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+                      {uploadedPhotos.map((photo, idx) => {
+                        const isActive = idx === activePhotoIdx;
+                        return (
+                          <div
+                            key={photo.id}
+                            className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                              isActive
+                                ? "border-[#119DA4]"
+                                : "border-[#DCE6E4]"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setActivePhotoIdx(idx)}
+                              className="h-full w-full"
+                            >
+                              <img
+                                src={photo.previewUrl}
+                                alt={`Photo ${idx + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePhoto(photo.id)}
+                              aria-label="Remove photo"
+                              className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#114B5F]/90 text-white"
+                            >
+                              <X size={10} />
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFilesUpload}
+                        className="hidden"
+                      />
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex h-14 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-[#119DA4]/60 bg-[#F4F8F7] px-3.5 text-xs font-bold text-[#119DA4] transition-colors hover:bg-[#C9FFE2]/45"
+                      >
+                        {uploadedPhotos.length === 0 ? (
+                          <>
+                            <Upload size={14} />
+                            <span>{t.studio.step1.uploadHint}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus size={14} />
+                            <span>{t.studio.step1.addPhoto}</span>
+                          </>
+                        )}
+                      </motion.button>
+                    </div>
+                  </div>
+
+                  {/* Slim single-line calibration tip below image */}
+                  <div className="mt-2.5 flex items-center gap-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-1.5 text-[11px] font-medium text-[#4A6068]">
+                    <Camera size={13} className="shrink-0 text-[#49974E]" />
+                    <span className="truncate">{t.studio.step1.scaleNote}</span>
+                  </div>
+
+                  {/* Instant Test Samples */}
+                  <div className="mt-4 border-t border-[#DCE6E4] pt-3.5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4A6068]">
+                        {t.studio.step1.samplesTitle}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#119DA4]">
+                        {uploadedPhotos.length > 0
+                          ? `${uploadedPhotos.length} ${t.studio.step1.photosSelected}`
+                          : selectedSample.material}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {SAMPLE_MATERIALS.map((item) => {
+                        const isSelected =
+                          selectedSample.id === item.id &&
+                          uploadedPhotos.length === 0;
+                        return (
+                          <motion.button
+                            key={item.id}
+                            type="button"
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => {
+                              setSelectedSample(item);
+                              setUploadedPhotos([]);
+                              setActivePhotoIdx(0);
+                            }}
+                            className={`overflow-hidden rounded-2xl border p-1.5 text-center transition-all ${
+                              isSelected
+                                ? "border-[#119DA4] bg-[#C9FFE2]/45 ring-1 ring-[#119DA4]"
+                                : "border-[#DCE6E4] bg-[#F4F8F7]/60 hover:border-[#119DA4]/50"
+                            }`}
+                          >
+                            <div className="aspect-square w-full overflow-hidden rounded-xl bg-white">
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                            <p className="mt-1.5 text-[11px] font-bold leading-tight text-[#114B5F]">
+                              {lang === "ar" ? item.nameAr : item.name}
+                            </p>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  transition={SPRING_UI}
+                  onClick={() => setStage(2)}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#49974E] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(73,151,78,0.28)]"
+                >
+                  <span>{t.studio.step1.continueBtn}</span>
+                  <ForwardArrow size={17} />
+                </motion.button>
+              </motion.div>
+            )}
+
+            {/* STAGE 2: Tools & Build Goal (with Auto) */}
+            {stage === 2 && (
+              <motion.div
+                key="wizard-step-2"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                className="space-y-4"
+              >
+                <div className="rounded-3xl border border-[#DCE6E4] bg-white p-5 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
+                  {/* Selected Photos Strip */}
+                  <div className="mb-5 flex items-center gap-3 rounded-2xl bg-[#F4F8F7] p-2.5">
+                    <img
+                      src={currentPreviewSrc}
+                      alt="Selected material"
+                      className="h-12 w-12 rounded-xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-[#114B5F]">
+                        {uploadedPhotos.length > 0
+                          ? `${uploadedPhotos.length} ${t.studio.step1.photosSelected}`
+                          : lang === "ar"
+                            ? selectedSample.nameAr
+                            : selectedSample.name}
+                      </p>
+                      <p className="text-[11px] text-[#4A6068]">
+                        {selectedSample.material}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Tool Selector */}
+                  <div>
+                    <div className="mb-2.5 flex items-center gap-2">
+                      <Wrench size={15} className="text-[#119DA4]" />
+                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#114B5F]">
+                        {t.studio.step2.toolsTitle}
+                      </h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {TOOL_OPTIONS.map((option) => {
+                        const active = toolLevel === option;
+                        const label =
+                          lang === "ar"
+                            ? option === "Scissors Only"
+                              ? "مقص فقط"
+                              : option === "Scissors + Glue"
+                                ? "مقص + غراء"
+                                : "أدوات متقدمة"
+                            : option;
+                        return (
+                          <motion.button
+                            key={option}
+                            type="button"
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => setToolLevel(option)}
+                            className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                              active
+                                ? "bg-[#C9FFE2] text-[#114B5F] ring-1 ring-[#119DA4]"
+                                : "border border-[#DCE6E4] bg-[#F4F8F7] text-[#4A6068] hover:border-[#119DA4]/40"
+                            }`}
+                          >
+                            {label}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Build Goal Selector (includes Auto) */}
+                  <div className="mt-6">
+                    <div className="mb-2.5 flex items-center gap-2">
+                      <Palette size={15} className="text-[#119DA4]" />
+                      <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#114B5F]">
+                        {t.studio.step2.goalTitle}
+                      </h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {GOAL_OPTIONS.map((option) => {
+                        const active = goal === option;
+                        const label =
+                          lang === "ar"
+                            ? option === "Auto"
+                              ? "تلقائي (الأذكى)"
+                              : option === "Home Organizer"
+                                ? "منظم منزلي"
+                                : option === "Quick Fix"
+                                  ? "حل سريع"
+                                  : "ديكور"
+                            : option;
+                        return (
+                          <motion.button
+                            key={option}
+                            type="button"
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => setGoal(option)}
+                            className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                              active
+                                ? "bg-[#C9FFE2] text-[#114B5F] ring-1 ring-[#119DA4]"
+                                : "border border-[#DCE6E4] bg-[#F4F8F7] text-[#4A6068] hover:border-[#119DA4]/40"
+                            }`}
+                          >
+                            {label}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2.5">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => setStage(1)}
+                    className="flex items-center justify-center gap-1 rounded-full border border-[#DCE6E4] bg-white px-5 py-3.5 text-sm font-semibold text-[#114B5F]"
+                  >
+                    <BackArrow size={16} />
+                    <span>{t.studio.step2.backBtn}</span>
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    transition={SPRING_UI}
+                    onClick={handleExploreIdeas}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#49974E] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(73,151,78,0.28)]"
+                  >
+                    <Cpu size={17} />
+                    <span>{t.studio.step2.exploreIdeasBtn}</span>
+                    <ForwardArrow size={16} />
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* STAGE 3: Minimalist Loading / Retry */}
+            {stage === 3 && (
+              <motion.div
+                key="wizard-step-3"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+              >
+                {analysisError ? (
+                  <div className="rounded-3xl border border-[#DCE6E4] bg-white p-6 text-center shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+                      <AlertCircle size={22} />
+                    </div>
+                    <h3 className="mt-3 font-serif text-xl font-semibold text-[#114B5F]">
+                      {lang === "ar"
+                        ? "تعذر إكمال التحليل"
+                        : "Vision Analysis Interrupted"}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
+                      {analysisError}
+                    </p>
+                    <div className="mt-5 flex gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAnalysisError(null);
+                          setStage(1);
+                        }}
+                        className="flex-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] py-3 text-xs font-bold text-[#114B5F]"
+                      >
+                        {t.studio.step2.backBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          loaderMode === "blueprint" && chosenIdea
+                            ? handleGenerateBlueprintForIdea(chosenIdea)
+                            : handleExploreIdeas()
+                        }
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#119DA4] py-3 text-xs font-bold text-white"
+                      >
+                        <RefreshCw size={13} />
+                        <span>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <AiBlueprintLoader mode={loaderMode} t={t} />
+                )}
+              </motion.div>
+            )}
+
+            {/* STAGE 4: 5 Realistic Concept Cards */}
+            {stage === 4 && (
+              <ConceptCardsDeck
+                ideas={conceptIdeas}
+                itemsDetected={detectedItems}
+                safetyBadge={safetyBadge}
+                onSelectIdea={handleGenerateBlueprintForIdea}
+                onBack={() => setStage(2)}
+                t={t}
+                lang={lang}
+              />
+            )}
+
+            {/* STAGE 5: Technical Blueprint Carousel + Best-Looking Finish */}
+            {stage === 5 && (
+              <BlueprintCarousel
+                key={activeBlueprint.id}
+                blueprint={activeBlueprint}
+                builtConfirmed={builtConfirmed}
+                onBuiltThis={() => {
+                  setBuiltConfirmed(true);
+                  onSaveBlueprint(activeBlueprint);
+                  onShowToast(t.studio.blueprint.builtConfirmed);
+                }}
+                onSubmitFeedback={(rating, note) => {
+                  onSubmitFeedback(activeBlueprint.project_title, rating, note);
+                }}
+                onReset={handleResetWizard}
+                t={t}
+                lang={lang}
+              />
+            )}
+          </motion.div>
+        )}
+
+        {/* ACTIVITY VIEW */}
+        {subTab === "activity" && (
+          <motion.div
+            key="studio-activity"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+            className="mt-5 space-y-4"
+          >
+            {viewingSaved ? (
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setViewingSaved(null)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE6E4] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#114B5F]"
+                >
+                  <BackArrow size={14} />
+                  <span>{t.studio.activity.backToActivity}</span>
+                </button>
+                <BlueprintCarousel
+                  key={viewingSaved.id}
+                  blueprint={viewingSaved}
+                  builtConfirmed
+                  onBuiltThis={() =>
+                    onShowToast(t.studio.blueprint.verifiedInActivity)
+                  }
+                  onSubmitFeedback={(rating, note) =>
+                    onSubmitFeedback(viewingSaved.project_title, rating, note)
+                  }
+                  onReset={() => {
+                    setViewingSaved(null);
+                    setSubTab("create");
+                    handleResetWizard();
+                  }}
+                  t={t}
+                  lang={lang}
+                  isSavedView
+                />
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#4A6068]">
+                    {t.studio.activity.heading} ({savedBlueprints.length})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubTab("create");
+                      handleResetWizard();
+                    }}
+                    className="text-xs font-semibold text-[#119DA4]"
+                  >
+                    {t.studio.activity.newBlueprint}
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {savedBlueprints.map((bp) => (
+                    <motion.button
+                      key={bp.id}
+                      type="button"
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setViewingSaved(bp)}
+                      className="flex w-full items-center gap-3.5 rounded-2xl border border-[#DCE6E4] bg-white p-3 text-start shadow-[0_8px_30px_rgb(17,75,95,0.06)] transition-colors hover:border-[#119DA4]/50"
+                    >
+                      <img
+                        src={bp.previewImage}
+                        alt={bp.project_title}
+                        className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full bg-[#C9FFE2] px-2 py-0.5 text-[10px] font-bold text-[#114B5F]">
+                            {bp.goal}
+                          </span>
+                          <span className="text-[10px] font-medium text-[#4A6068]">
+                            • {bp.createdAt}
+                          </span>
+                        </div>
+                        <h3 className="mt-1 truncate text-sm font-bold text-[#114B5F]">
+                          {bp.project_title}
+                        </h3>
+                        <p className="mt-0.5 text-[11px] text-[#4A6068]">
+                          {bp.impact_metrics.waste_diverted_g}g •{" "}
+                          {(bp.impact_metrics.co2_prevented_g / 1000).toFixed(2)}
+                          kg CO₂ • {bp.estimated_time_min} min
+                        </p>
+                      </div>
+                      <ChevronRight
+                        size={18}
+                        className="shrink-0 text-[#4A6068] rtl:rotate-180"
+                      />
+                    </motion.button>
+                  ))}
+                </div>
+              </>
+            )}
+          </motion.div>
+        )}
+
+        {/* STATISTICS VIEW */}
+        {subTab === "statistics" && (
+          <motion.div
+            key="studio-statistics"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+            className="mt-5 space-y-4"
+          >
+            <div className="rounded-3xl border border-[#DCE6E4] bg-white p-5 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#4A6068]">
+                    {t.studio.stats.weeklyMass}
+                  </p>
+                  <p className="mt-0.5 font-serif text-2xl font-semibold text-[#114B5F]">
+                    2.48 kg
+                  </p>
+                </div>
+                <span className="rounded-full bg-[#C9FFE2] px-3 py-1 text-xs font-bold text-[#49974E]">
+                  +18%
+                </span>
+              </div>
+
+              <div className="mt-6 grid grid-cols-7 items-end gap-2 pt-2">
+                {[
+                  { day: "Sat", pct: 40 },
+                  { day: "Sun", pct: 68 },
+                  { day: "Mon", pct: 52 },
+                  { day: "Tue", pct: 86 },
+                  { day: "Wed", pct: 64 },
+                  { day: "Thu", pct: 95 },
+                  { day: "Fri", pct: 74 },
+                ].map((bar, i) => (
+                  <div
+                    key={bar.day}
+                    className="flex flex-col items-center gap-1.5"
+                  >
+                    <div className="flex h-28 w-full items-end rounded-full bg-[#F4F8F7] p-1">
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: `${bar.pct}%` }}
+                        transition={{
+                          duration: 0.65,
+                          delay: i * 0.05,
+                          ease: EASE_EDITORIAL,
+                        }}
+                        className={`w-full rounded-full ${
+                          i === 5 ? "bg-[#49974E]" : "bg-[#119DA4]"
+                        }`}
+                      />
+                    </div>
+                    <span className="text-[10px] font-semibold text-[#4A6068]">
+                      {bar.day}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-[#DCE6E4] bg-white p-5 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#4A6068]">
+                {t.studio.stats.materialMix}
+              </h3>
+              <div className="mt-4 space-y-3">
+                {[
+                  { label: "PET #1 Plastics", pct: 46, color: "bg-[#119DA4]" },
+                  {
+                    label: "Corrugated Kraft",
+                    pct: 32,
+                    color: "bg-[#49974E]",
+                  },
+                  {
+                    label: "Soda-Lime Glass",
+                    pct: 22,
+                    color: "bg-[#114B5F]",
+                  },
+                ].map((m) => (
+                  <div key={m.label}>
+                    <div className="mb-1 flex justify-between text-xs font-semibold text-[#114B5F]">
+                      <span>{m.label}</span>
+                      <span>{m.pct}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#F4F8F7]">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${m.pct}%` }}
+                        transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
+                        className={`h-full rounded-full ${m.color}`}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}

@@ -1,0 +1,460 @@
+export type AppLanguage = "en" | "ar";
+
+export interface Translations {
+  appName: string;
+  regionTag: string;
+  onboardingHeadline: string;
+  onboardingSubtitle: string;
+  enterStudio: string;
+  nav: {
+    studio: string;
+    market: string;
+    brands: string;
+    impact: string;
+  };
+  studio: {
+    welcomeBack: string;
+    heroTitle: string;
+    tabs: {
+      create: string;
+      activity: string;
+      statistics: string;
+    };
+    steps: {
+      step1: string;
+      step2: string;
+      step3Concepts: string;
+      step3Blueprint: string;
+      step4Concepts: string;
+      step5Blueprint: string;
+    };
+    step1: {
+      addPhoto: string;
+      uploadHint: string;
+      scaleNote: string;
+      samplesTitle: string;
+      continueBtn: string;
+      photosSelected: string;
+    };
+    step2: {
+      toolsTitle: string;
+      goalTitle: string;
+      exploreIdeasBtn: string;
+      backBtn: string;
+    };
+    loader: {
+      analyzing: string;
+      safety: string;
+      concepts: string;
+      manual: string;
+      subtitle: string;
+    };
+    concepts: {
+      heading: string;
+      subheading: string;
+      generateBlueprint: string;
+      backToConstraints: string;
+      renderingPreview: string;
+      wasteSaved: string;
+    };
+    blueprint: {
+      cardInventory: string;
+      cardCutPrep: string;
+      cardAssembly: string;
+      cardFinal: string;
+      detectedItems: string;
+      toolsChecklist: string;
+      cutAction: string;
+      assemblyAction: string;
+      iBuiltThis: string;
+      builtConfirmed: string;
+      verifiedInActivity: string;
+      saveBlueprint: string;
+      savedToActivity: string;
+      refineStep: string;
+      rateBlueprint: string;
+      refinePlaceholder: string;
+      submitFeedback: string;
+      cancel: string;
+      scanAnother: string;
+      finishingTitle: string;
+      finishingSubtitle: string;
+      bestFinishBtn: string;
+      generatingFinish: string;
+      bestFinishTitle: string;
+    };
+    activity: {
+      heading: string;
+      newBlueprint: string;
+      backToActivity: string;
+    };
+    stats: {
+      weeklyMass: string;
+      materialMix: string;
+    };
+  };
+  market: {
+    eyebrow: string;
+    title: string;
+    searchPlaceholder: string;
+    featured: string;
+    directPickup: string;
+    allCreations: string;
+    noFees: string;
+    pieceLeft: string;
+    available: string;
+    category: string;
+    quantity: string;
+    condition: string;
+    verifiedCreator: string;
+    localPickupPrice: string;
+    requestSeller: string;
+    contactTitle: string;
+    whatsappBtn: string;
+    orInApp: string;
+    sendProposal: string;
+    listNewItem: string;
+    publishBtn: string;
+    resetFilters: string;
+    emptyTitle: string;
+    emptyDesc: string;
+  };
+  brands: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    visitBtn: string;
+    studioAddress: string;
+    dropOffPolicy: string;
+    saveLocation: string;
+    directions: string;
+    allCities: string;
+  };
+  impact: {
+    levelBadge: string;
+    wasteDiverted: string;
+    blueprintsBuilt: string;
+    co2Prevented: string;
+    savedBlueprints: string;
+    bookmarkedPieces: string;
+    dailyFeed: string;
+    accountTitle: string;
+    signInGoogle: string;
+    signOut: string;
+    displayNameLabel: string;
+    saveName: string;
+    languageTitle: string;
+    localModeNote: string;
+    noSavedBlueprints: string;
+    noBookmarks: string;
+  };
+}
+
+export const DICTIONARY: Record<AppLanguage, Translations> = {
+  en: {
+    appName: "Circular Studio",
+    regionTag: "Egypt & MENA",
+    onboardingHeadline: "Turn waste into timeless design.",
+    onboardingSubtitle:
+      "Scan everyday packaging to generate precision upcycling blueprints, trade crafted pieces locally, and discover MENA's verified circular brands.",
+    enterStudio: "Enter Studio",
+    nav: {
+      studio: "Studio",
+      market: "Market",
+      brands: "Brands",
+      impact: "Impact",
+    },
+    studio: {
+      welcomeBack: "Welcome back,",
+      heroTitle: "Help us save the earth",
+      tabs: {
+        create: "Create",
+        activity: "Activity",
+        statistics: "Statistics",
+      },
+      steps: {
+        step1: "Step 1 • Multi-Photo Capture",
+        step2: "Step 2 • Tools & Goal",
+        step3Concepts: "Step 3 • Smart Vision Analysis",
+        step3Blueprint: "Preparing Technical Blueprint",
+        step4Concepts: "Step 3 • Choose From 5 Concepts",
+        step5Blueprint: "Step 4 • Technical Blueprint",
+      },
+      step1: {
+        addPhoto: "Add Photo",
+        uploadHint: "Upload 1 or multiple photos of your items",
+        scaleNote: "Place a coin or card nearby (flat or upright) for cm scale",
+        samplesTitle: "Instant Test Samples",
+        continueBtn: "Tools & Build Goal",
+        photosSelected: "photo(s) ready",
+      },
+      step2: {
+        toolsTitle: "Available Tools",
+        goalTitle: "Build Goal",
+        exploreIdeasBtn: "Explore 5 Ideas",
+        backBtn: "Back",
+      },
+      loader: {
+        analyzing: "Analyzing materials & scale…",
+        safety: "Checking material safety…",
+        concepts: "Crafting 5 upcycling concepts…",
+        manual: "Preparing your step-by-step guide…",
+        subtitle: "Calibrating real-world dimensions & structural joins",
+      },
+      concepts: {
+        heading: "5 Tailored Concepts",
+        subheading: "Swipe to compare styled previews, then generate your manual.",
+        generateBlueprint: "Generate Blueprint",
+        backToConstraints: "Adjust Tools",
+        renderingPreview: "Styling concept preview…",
+        wasteSaved: "waste saved",
+      },
+      blueprint: {
+        cardInventory: "Card 1 • Inventory",
+        cardCutPrep: "Card 2 • Cut & Prep",
+        cardAssembly: "Card 3 • Assembly",
+        cardFinal: "Card 4 • Final",
+        detectedItems: "Detected Items",
+        toolsChecklist: "Tools Checklist",
+        cutAction: "Exact Cut / Prep Action",
+        assemblyAction: "Assembly Joinery",
+        iBuiltThis: "I Built This",
+        builtConfirmed: "Built & Logged to Impact!",
+        verifiedInActivity: "Verified in Activity",
+        saveBlueprint: "Save Blueprint",
+        savedToActivity: "Saved to Activity",
+        refineStep: "Rate & Refine",
+        rateBlueprint: "Rate this blueprint (improves AI accuracy)",
+        refinePlaceholder:
+          "Optional note: e.g. make cut 2 cm taller or suggest glue alternative…",
+        submitFeedback: "Save Feedback",
+        cancel: "Cancel",
+        scanAnother: "Scan another waste photo",
+        finishingTitle: "Finishing & Aesthetic Highlights",
+        finishingSubtitle:
+          "Elevate your functional build into a sleek, studio-grade piece",
+        bestFinishBtn: "Generate Best-Looking Finish",
+        generatingFinish: "Rendering styled finish…",
+        bestFinishTitle: "Styled Final Finish Preview",
+      },
+      activity: {
+        heading: "Saved Blueprints",
+        newBlueprint: "+ New Blueprint",
+        backToActivity: "Back to Activity",
+      },
+      stats: {
+        weeklyMass: "Weekly Diverted Mass",
+        materialMix: "Upcycled Material Mix",
+      },
+    },
+    market: {
+      eyebrow: "Local Circular Exchange",
+      title: "Recycled Market",
+      searchPlaceholder: "Search lamps, denim, Cairo, Alexandria…",
+      featured: "Featured Creations",
+      directPickup: "Direct pickup",
+      allCreations: "All Creations",
+      noFees: "No fees • Local meetup",
+      pieceLeft: "piece left",
+      available: "available",
+      category: "Category",
+      quantity: "Quantity",
+      condition: "Condition",
+      verifiedCreator: "Verified Creator",
+      localPickupPrice: "Local Pickup Price",
+      requestSeller: "Request & Contact Seller",
+      contactTitle: "Direct Meetup Coordination",
+      whatsappBtn: "Coordinate via WhatsApp",
+      orInApp: "or send in-app message",
+      sendProposal: "Send Pickup Proposal",
+      listNewItem: "List Recycled Item",
+      publishBtn: "Publish to Local Market",
+      resetFilters: "Reset filters",
+      emptyTitle: "No creations match your filter",
+      emptyDesc: "Try clearing your search or switching back to All.",
+    },
+    brands: {
+      eyebrow: "Verified MENA Directory",
+      title: "Sustainable Brands",
+      subtitle:
+        "Circular studios producing recycled goods and accepting clean material drop-offs across Egypt & the Middle East.",
+      visitBtn: "Explore Studio",
+      studioAddress: "Studio Address",
+      dropOffPolicy: "Material Drop-off Policy",
+      saveLocation: "Save Drop-off Location",
+      directions: "Directions",
+      allCities: "All Cities",
+    },
+    impact: {
+      levelBadge: "Level 4 Circular Maker",
+      wasteDiverted: "Waste Diverted",
+      blueprintsBuilt: "Blueprints Built",
+      co2Prevented: "CO₂ Prevented",
+      savedBlueprints: "Saved Blueprints",
+      bookmarkedPieces: "Bookmarked Market Pieces",
+      dailyFeed: "Daily Circular Feed",
+      accountTitle: "Profile & Preferences",
+      signInGoogle: "Sign in with Google",
+      signOut: "Sign Out",
+      displayNameLabel: "Display Name",
+      saveName: "Save",
+      languageTitle: "Language / اللغة",
+      localModeNote: "Local workspace mode • Connect Supabase env keys for cloud sync",
+      noSavedBlueprints: "Generate and save a blueprint in Studio to inspect it anytime here.",
+      noBookmarks: "Bookmark creations in the Market tab to track local finds here.",
+    },
+  },
+  ar: {
+    appName: "استوديو التصميم الدائري",
+    regionTag: "مصر والشرق الأوسط",
+    onboardingHeadline: "حوّل المخلفات إلى تصاميم خالدة.",
+    onboardingSubtitle:
+      "صوّر العبوات اليومية للحصول على مخططات إعادة تدوير دقيقة، وتبادل القطع المصنوعة محلياً، واكتشف العلامات المستدامة في مصر والمنطقة.",
+    enterStudio: "ادخل الاستوديو",
+    nav: {
+      studio: "الاستوديو",
+      market: "السوق",
+      brands: "العلامات",
+      impact: "الأثر",
+    },
+    studio: {
+      welcomeBack: "مرحباً بعودتك،",
+      heroTitle: "ساعدنا في حماية الأرض",
+      tabs: {
+        create: "إنشاء",
+        activity: "النشاط",
+        statistics: "الإحصائيات",
+      },
+      steps: {
+        step1: "الخطوة ١ • التقاط الصور",
+        step2: "الخطوة ٢ • الأدوات والهدف",
+        step3Concepts: "الخطوة ٣ • تحليل ذكي للمواد",
+        step3Blueprint: "إعداد المخطط الهندسي",
+        step4Concepts: "الخطوة ٣ • اختر من ٥ أفكار",
+        step5Blueprint: "الخطوة ٤ • المخطط التفصيلي",
+      },
+      step1: {
+        addPhoto: "إضافة صورة",
+        uploadHint: "ارفع صورة واحدة أو عدة صور للمخلفات",
+        scaleNote: "ضع عملة معدنية أو بطاقة بجانب العنصر (مسطحة أو عمودية) لضبط المقاس",
+        samplesTitle: "عينات تجريبية فورية",
+        continueBtn: "الأدوات وهدف التصميم",
+        photosSelected: "صورة جاهزة",
+      },
+      step2: {
+        toolsTitle: "الأدوات المتاحة",
+        goalTitle: "هدف التصميم",
+        exploreIdeasBtn: "استكشف ٥ أفكار",
+        backBtn: "رجوع",
+      },
+      loader: {
+        analyzing: "جاري تحليل المواد والأبعاد…",
+        safety: "جاري فحص معايير السلامة…",
+        concepts: "جاري ابتكار ٥ أفكار عملية…",
+        manual: "جاري إعداد دليل التركيب خطوة بخطوة…",
+        subtitle: "معايرة المقاسات الواقعية ونقاط التثبيت",
+      },
+      concepts: {
+        heading: "٥ أفكار مصممة لموادك",
+        subheading: "تصفح المعاينات المنسقة ثم أنشئ المخطط الكامل للفكرة المناسبة.",
+        generateBlueprint: "إنشاء المخطط",
+        backToConstraints: "تعديل الأدوات",
+        renderingPreview: "جاري تنسيق صورة الفكرة…",
+        wasteSaved: "مخلفات موفرة",
+      },
+      blueprint: {
+        cardInventory: "البطاقة ١ • الجرد",
+        cardCutPrep: "البطاقة ٢ • القص والتجهيز",
+        cardAssembly: "البطاقة ٣ • التجميع",
+        cardFinal: "البطاقة ٤ • الفحص النهائي",
+        detectedItems: "العناصر المكتشفة",
+        toolsChecklist: "قائمة الأدوات",
+        cutAction: "إجراء القص والتجهيز",
+        assemblyAction: "تفاصيل التجميع",
+        iBuiltThis: "لقد صنعت هذا",
+        builtConfirmed: "تم البناء وتسجيل الأثر!",
+        verifiedInActivity: "موثق في سجل النشاط",
+        saveBlueprint: "حفظ المخطط",
+        savedToActivity: "تم الحفظ في النشاط",
+        refineStep: "تقييم وتحسين",
+        rateBlueprint: "قيّم هذا المخطط (يساعد على تحسين الدقة)",
+        refinePlaceholder:
+          "ملاحظة اختيارية: مثلاً زيادة ارتفاع القص ٢ سم أو بديل للغراء…",
+        submitFeedback: "حفظ التقييم",
+        cancel: "إلغاء",
+        scanAnother: "مسح صور مخلفات جديدة",
+        finishingTitle: "لمسات التشطيب والجمال",
+        finishingSubtitle:
+          "ارتقِ بالقطعة العملية إلى تصميم أنيق بمظهر احترافي",
+        bestFinishBtn: "توليد أفضل تشطيب جمالي",
+        generatingFinish: "جاري تصور التشطيب الأنيق…",
+        bestFinishTitle: "معاينة التشطيب النهائي الأنيق",
+      },
+      activity: {
+        heading: "المخططات المحفوظة",
+        newBlueprint: "+ مخطط جديد",
+        backToActivity: "العودة للنشاط",
+      },
+      stats: {
+        weeklyMass: "الكتلة المحوّلة أسبوعياً",
+        materialMix: "توزيع المواد المعاد تدويرها",
+      },
+    },
+    market: {
+      eyebrow: "تبادل دائري محلي",
+      title: "سوق التدوير",
+      searchPlaceholder: "ابحث عن مصابيح، دنيم، القاهرة، الإسكندرية…",
+      featured: "إبداعات مختارة",
+      directPickup: "استلام مباشر",
+      allCreations: "كل الإبداعات",
+      noFees: "بدون رسوم • لقاء محلي",
+      pieceLeft: "قطعة متبقية",
+      available: "متاح",
+      category: "الفئة",
+      quantity: "الكمية",
+      condition: "الحالة",
+      verifiedCreator: "صانع موثق",
+      localPickupPrice: "سعر الاستلام المحلي",
+      requestSeller: "طلب والتواصل مع الصانع",
+      contactTitle: "تنسيق الاستلام المباشر",
+      whatsappBtn: "التنسيق عبر واتساب",
+      orInApp: "أو أرسل رسالة داخل التطبيق",
+      sendProposal: "إرسال طلب الاستلام",
+      listNewItem: "إضافة قطعة معاد تدويرها",
+      publishBtn: "نشر في السوق المحلي",
+      resetFilters: "إعادة ضبط الفلاتر",
+      emptyTitle: "لا توجد نتائج مطابقة",
+      emptyDesc: "جرّب مسح البحث أو العودة إلى عرض الكل.",
+    },
+    brands: {
+      eyebrow: "دليل الشرق الأوسط الموثق",
+      title: "العلامات المستدامة",
+      subtitle:
+        "استوديوهات دائرية تصنع منتجات معاد تدويرها وتستقبل الخامات النظيفة في مصر والمنطقة.",
+      visitBtn: "استكشف العلامة",
+      studioAddress: "عنوان الاستوديو",
+      dropOffPolicy: "سياسة استقبال الخامات",
+      saveLocation: "حفظ نقطة التسليم",
+      directions: "الاتجاهات",
+      allCities: "كل المدن",
+    },
+    impact: {
+      levelBadge: "صانع دائري • المستوى ٤",
+      wasteDiverted: "نفايات تم تحويلها",
+      blueprintsBuilt: "مخططات منفذة",
+      co2Prevented: "انبعاثات CO₂ موفرة",
+      savedBlueprints: "المخططات المحفوظة",
+      bookmarkedPieces: "قطع السوق المحفوظة",
+      dailyFeed: "السجل الدائري اليومي",
+      accountTitle: "الحساب والتفضيلات",
+      signInGoogle: "تسجيل الدخول عبر Google",
+      signOut: "تسجيل الخروج",
+      displayNameLabel: "الاسم المعروض",
+      saveName: "حفظ",
+      languageTitle: "اللغة / Language",
+      localModeNote: "وضع العمل المحلي • أضف مفاتيح Supabase للمزامنة السحابية",
+      noSavedBlueprints: "أنشئ واحفظ مخططاً في الاستوديو لفتحه هنا في أي وقت.",
+      noBookmarks: "احفظ القطع المفضلة من السوق لمتابعتها هنا.",
+    },
+  },
+};

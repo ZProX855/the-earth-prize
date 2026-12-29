@@ -1,0 +1,19 @@
+{
+  "name": "Circular Blueprint Studio",
+  "short_name": "Circular Studio",
+  "description": "Smart upcycling blueprint studio, local recycled marketplace, and sustainable brands directory for Egypt & MENA.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F8F7",
+  "theme_color": "#114B5F",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
