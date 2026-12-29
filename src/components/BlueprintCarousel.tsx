@@ -243,7 +243,7 @@ export function BlueprintCarousel({
                   step={currentStep}
                   sceneObjects={currentStep.scene_objects}
                   itemsDetected={blueprint.items_detected}
-                  title={currentStep.title}
+                  title={blueprint.project_title}
                 />
               </div>
 
