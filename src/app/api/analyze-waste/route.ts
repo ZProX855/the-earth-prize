@@ -41,6 +41,7 @@ interface AnalyzeRequestBody {
   language?: "en" | "ar";
   mode?: "ideas" | "blueprint";
   selectedIdea?: SelectedIdeaInput;
+  excludeTitles?: string[];
 }
 
 function cleanBase64(input: string): string {
@@ -133,14 +134,29 @@ export async function POST(req: Request) {
       );
     }
 
-    const feedbackContext = await Promise.race([
-      fetchTopRatedFewShotContext(),
-      new Promise<string>((resolve) => setTimeout(() => resolve(""), 1200)),
-    ]);
+    const excludeTitles = Array.isArray(body.excludeTitles)
+      ? body.excludeTitles
+          .map((t) => (typeof t === "string" ? t.trim() : ""))
+          .filter(Boolean)
+      : [];
+
+    const feedbackContext =
+      mode === "blueprint"
+        ? await Promise.race([
+            fetchTopRatedFewShotContext(),
+            new Promise<string>((resolve) => setTimeout(() => resolve(""), 800)),
+          ])
+        : "";
+
     const langInstruction =
       language === "ar"
         ? "Write ALL user-facing strings (project_title, title, description, badge, warning, instruction, cut_or_action_label, tools_required, finishing_tips) in natural, clear Modern Standard Arabic. Keep item labels short and clear (e.g., 'Bottle 1', 'Box 1', 'Straws')."
         : "Write ALL user-facing strings in crisp, natural English.";
+
+    const exclusionRule =
+      excludeTitles.length > 0
+        ? `\nCRITICAL EXCLUSION LIST — Do NOT repeat, rephrase, or produce close variations of these previously shown concepts: ${excludeTitles.join(" | ")}. Invent 3 completely NEW, fresh, distinct project concepts.`
+        : "";
 
     const calibrationInstruction = `Analyze ALL provided photos together as one inventory of waste materials. Label EVERY distinct item clearly and consistently (e.g., 'Bottle 1', 'Bottle 2', 'Cardboard Box 1', 'Plastic Straws', 'Bottle Caps'). Look carefully for ANY coin (flat or upright, from any perspective angle) or standard card (~8.5x5.4 cm) to calibrate exact real-world cm dimensions; if none is visible, estimate realistic standard dimensions. Include EVERY visible small item (straws, caps, scraps) in items_detected—never omit small parts. Check material safety strictly (warn against food/heat use for unsafe plastics or chemical containers).${feedbackContext}`;
 
@@ -149,8 +165,8 @@ export async function POST(req: Request) {
         ? `You are the Lead Circular Design Engineer for Circular Blueprint Studio.
 ${calibrationInstruction}
 ${langInstruction}
-Using ONLY the user's selected tools (${tools.join(", ")}) and target goal (${goal === "Auto" ? "choose the smartest highest-value practical & aesthetic uses" : goal}), design 5 DISTINCT, realistic, sturdy upcycling concepts.
-Return STRICT JSON matching this exact schema:
+Using ONLY the user's selected tools (${tools.join(", ")}) and target goal (${goal === "Auto" ? "choose the smartest highest-value practical & aesthetic uses" : goal}), design EXACTLY 3 DISTINCT, realistic, sturdy upcycling concepts.${exclusionRule}
+Return STRICT JSON matching this exact schema (ideas array MUST have length 3):
 {
   "items_detected": [{ "id": string, "label": string, "material": string, "dimensions_cm": string, "estimated_weight_g": number }],
   "safety_status": { "is_safe": boolean, "badge": string, "warning": string },
@@ -198,12 +214,16 @@ Return STRICT JSON matching this exact schema:
 }
 Include exactly 4 steps in order: step 1 ("inventory"), step 2 ("cut_prep"), step 3 ("assembly"), and step 4 ("final"). Include 3-4 concise finishing_tips explaining how to elevate the functional DIY build into a sleek premium piece (e.g., sanding cut rims, wrapping with matte kraft paper or minimalist tape, uniform finish coat). Never mention "IKEA" or "Gemini" in any string.`;
 
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 10000 } });
     const parts = [
       {
         text:
           mode === "ideas"
-            ? `Available tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) and return 5 styled upcycling concepts JSON.`
+            ? `Available tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) and return 3 distinct styled upcycling concepts JSON.${
+                excludeTitles.length > 0
+                  ? ` Avoid repeating: ${excludeTitles.join(", ")}.`
+                  : ""
+              }`
             : `Available tools: ${tools.join(", ")}. Chosen concept: ${body.selectedIdea?.title}. Language: ${language}. Generate the full 4-step Technical Blueprint JSON with finishing_tips.`,
       },
       ...images.map((img) => ({
@@ -216,8 +236,9 @@ Include exactly 4 steps in order: step 1 ("inventory"), step 2 ("cut_prep"), ste
 
     const candidateModels = [
       "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
       "gemini-4-hydrogen",
-      "gemini-2.5-flash",
+      "gemini-3.1-flash-lite",
     ];
     let responseText = "";
     let lastError: unknown = null;
@@ -233,7 +254,7 @@ Include exactly 4 steps in order: step 1 ("inventory"), step 2 ("cut_prep"), ste
               responseMimeType: "application/json",
             },
           }),
-          11000,
+          10000,
           model
         );
         if (response.text) {
@@ -242,6 +263,7 @@ Include exactly 4 steps in order: step 1 ("inventory"), step 2 ("cut_prep"), ste
         }
       } catch (err) {
         lastError = err;
+        console.error(`[analyze-waste] model ${model} failed:`, err);
       }
     }
 
@@ -280,7 +302,7 @@ Include exactly 4 steps in order: step 1 ("inventory"), step 2 ("cut_prep"), ste
       }
 
       const parsed = parseModelJson<RawIdeasResponse>(responseText);
-      const ideas = (parsed.ideas ?? []).slice(0, 5).map((idea, idx) => {
+      const ideas = (parsed.ideas ?? []).slice(0, 3).map((idea, idx) => {
         const title = idea.title || `Upcycling Concept ${idx + 1}`;
         return {
           id: idea.id || `idea-${idx + 1}`,

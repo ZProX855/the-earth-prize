@@ -288,8 +288,8 @@ export default function HomePage() {
       <Toast message={toastMessage} />
       <ServiceWorkerUpdater lang={lang} />
 
-      {/* Centered sleek mobile shell on desktop, full-bleed on mobile */}
-      <div className="relative flex min-h-[100dvh] w-full max-w-[430px] flex-col overflow-hidden bg-[#F4F8F7] sm:min-h-[820px] sm:max-h-[890px] sm:rounded-[40px] sm:border sm:border-[#DCE6E4] sm:shadow-[0_24px_80px_rgba(17,75,95,0.14)]">
+      {/* Centered sleek mobile shell on desktop, full-bleed on mobile (no overflow-hidden/transform to keep fixed BottomNav intact) */}
+      <div className="relative flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F8F7] sm:my-5 sm:min-h-[820px] sm:rounded-[40px] sm:border sm:border-[#DCE6E4] sm:shadow-[0_24px_80px_rgba(17,75,95,0.14)]">
         <AnimatePresence mode="wait">
           {entryStep === "welcome" ? (
             <OnboardingScreen
@@ -312,32 +312,37 @@ export default function HomePage() {
               key="app-shell"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
-              className="relative flex flex-1 flex-col overflow-hidden"
+              transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+              className="relative flex flex-1 flex-col"
             >
-              {/* Ambient breathing aurora */}
-              <motion.div
-                animate={{ opacity: [0.08, 0.14, 0.08] }}
-                transition={{
-                  duration: 9,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="pointer-events-none absolute -end-16 -top-16 h-64 w-64 rounded-full bg-[#C9FFE2] blur-3xl"
-              />
-              <motion.div
-                animate={{ opacity: [0.06, 0.11, 0.06] }}
-                transition={{
-                  duration: 11,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: 1.5,
-                }}
-                className="pointer-events-none absolute -start-20 top-1/3 h-64 w-64 rounded-full bg-[#119DA4] blur-3xl"
-              />
+              {/* Clipped ambient breathing aurora background */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 overflow-hidden sm:rounded-[40px]"
+              >
+                <motion.div
+                  animate={{ opacity: [0.08, 0.14, 0.08] }}
+                  transition={{
+                    duration: 9,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="absolute -end-16 -top-16 h-64 w-64 rounded-full bg-[#C9FFE2] blur-3xl"
+                />
+                <motion.div
+                  animate={{ opacity: [0.06, 0.11, 0.06] }}
+                  transition={{
+                    duration: 11,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                    delay: 1.5,
+                  }}
+                  className="absolute -start-20 top-1/3 h-64 w-64 rounded-full bg-[#119DA4] blur-3xl"
+                />
+              </div>
 
-              {/* Scrollable Viewport */}
-              <main className="no-scrollbar relative z-10 flex-1 overflow-y-auto">
+              {/* Scrollable Viewport with generous pb-28 clearance above fixed BottomNav */}
+              <main className="relative z-10 flex-1 pb-28">
                 <AnimatePresence mode="wait">
                   {activeTab === "studio" && (
                     <motion.div

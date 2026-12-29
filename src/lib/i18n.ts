@@ -70,6 +70,7 @@ export interface Translations {
       heading: string;
       subheading: string;
       generateBlueprint: string;
+      elseDifferentIdeas: string;
       backToConstraints: string;
       renderingPreview: string;
       wasteSaved: string;
@@ -216,7 +217,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         step2: "Step 2 • Tools & Goal",
         step3Concepts: "Step 3 • Smart Vision Analysis",
         step3Blueprint: "Preparing Technical Blueprint",
-        step4Concepts: "Step 3 • Choose From 5 Concepts",
+        step4Concepts: "Step 3 • Choose From 3 Concepts",
         step5Blueprint: "Step 4 • Technical Blueprint",
       },
       step1: {
@@ -230,21 +231,22 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       step2: {
         toolsTitle: "Available Tools",
         goalTitle: "Build Goal",
-        exploreIdeasBtn: "Explore 5 Ideas",
+        exploreIdeasBtn: "Explore 3 Ideas",
         backBtn: "Back",
       },
       loader: {
         analyzing: "Analyzing materials & scale…",
         safety: "Checking material safety…",
-        concepts: "Crafting 5 upcycling concepts…",
+        concepts: "Crafting 3 upcycling concepts…",
         manual: "Preparing your step-by-step guide…",
         subtitle: "Calibrating real-world dimensions & structural joins",
-        timeoutError: "Request timed out after 15s. Tap Retry to run again.",
+        timeoutError: "Request timed out after 35s. Tap Retry to try again.",
       },
       concepts: {
-        heading: "5 Tailored Concepts",
+        heading: "3 Tailored Concepts",
         subheading: "Swipe to compare styled previews, then generate your manual.",
         generateBlueprint: "Generate Blueprint",
+        elseDifferentIdeas: "Else — Show 3 Different Ideas",
         backToConstraints: "Adjust Tools",
         renderingPreview: "Styling concept preview…",
         wasteSaved: "waste saved",
@@ -392,7 +394,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         step2: "الخطوة ٢ • الأدوات والهدف",
         step3Concepts: "الخطوة ٣ • تحليل ذكي للمواد",
         step3Blueprint: "إعداد المخطط الهندسي",
-        step4Concepts: "الخطوة ٣ • اختر من ٥ أفكار",
+        step4Concepts: "الخطوة ٣ • اختر من ٣ أفكار",
         step5Blueprint: "الخطوة ٤ • المخطط التفصيلي",
       },
       step1: {
@@ -406,21 +408,22 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       step2: {
         toolsTitle: "الأدوات المتاحة",
         goalTitle: "هدف التصميم",
-        exploreIdeasBtn: "استكشف ٥ أفكار",
+        exploreIdeasBtn: "استكشف ٣ أفكار",
         backBtn: "رجوع",
       },
       loader: {
         analyzing: "جاري تحليل المواد والأبعاد…",
         safety: "جاري فحص معايير السلامة…",
-        concepts: "جاري ابتكار ٥ أفكار عملية…",
+        concepts: "جاري ابتكار ٣ أفكار عملية…",
         manual: "جاري إعداد دليل التركيب خطوة بخطوة…",
         subtitle: "معايرة المقاسات الواقعية ونقاط التثبيت",
-        timeoutError: "استغرق التحليل وقتاً طويلاً (١٥ ثانية). اضغط إعادة المحاولة.",
+        timeoutError: "انتهت مهلة الطلب (٣٥ ثانية). اضغط إعادة المحاولة.",
       },
       concepts: {
-        heading: "٥ أفكار مصممة لموادك",
+        heading: "٣ أفكار مصممة لموادك",
         subheading: "تصفح المعاينات المنسقة ثم أنشئ المخطط الكامل للفكرة المناسبة.",
         generateBlueprint: "إنشاء المخطط",
+        elseDifferentIdeas: "أخرى — اعرض ٣ أفكار مختلفة",
         backToConstraints: "تعديل الأدوات",
         renderingPreview: "جاري تنسيق صورة الفكرة…",
         wasteSaved: "مخلفات موفرة",

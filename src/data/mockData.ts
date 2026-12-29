@@ -54,12 +54,21 @@ export const GOAL_OPTIONS: GoalOption[] = [
 export function buildMockIdeas(
   sample: SampleItem,
   goal: GoalOption,
-  language: AppLanguage
+  language: AppLanguage,
+  excludeTitles: string[] = []
 ): {
   items_detected: DetectedWasteItem[];
   safety_status: { is_safe: boolean; badge: string; warning: string };
   ideas: ConceptIdea[];
 } {
+  const excludedSet = new Set(excludeTitles.map((t) => t.trim().toLowerCase()));
+  const pickThreeIdeas = (pool: ConceptIdea[]) => {
+    const fresh = pool.filter(
+      (idea) => !excludedSet.has(idea.title.trim().toLowerCase())
+    );
+    const chosen = fresh.length >= 3 ? fresh.slice(0, 3) : [...fresh, ...pool].slice(0, 3);
+    return chosen;
+  };
   const isAr = language === "ar";
   const isKraft = sample.id === "sample-cardboard";
   const isGlass = sample.id === "sample-glass";
@@ -82,7 +91,7 @@ export function buildMockIdeas(
           ? "الكرتون غير المعالج آمن تماماً. يُحفظ بعيداً عن الرطوبة المباشرة."
           : "Untreated corrugated kraft is non-toxic. Keep away from direct sink moisture.",
       },
-      ideas: [
+      ideas: pickThreeIdeas([
         {
           id: "idea-kraft-1",
           title: isAr ? "حامل تابلت وكتب مفرغ" : "Slotted Kraft Tablet Cradle",
@@ -153,7 +162,7 @@ export function buildMockIdeas(
             "Minimalist editorial photo of a sculptural matte terracotta-painted corrugated cardboard wall display frame holding dried botanicals",
           fallback_image: "/images/brands/dunes-kraft.jpg",
         },
-      ],
+      ]),
     };
   }
 
@@ -175,7 +184,7 @@ export function buildMockIdeas(
           ? "استخدم إضاءة LED باردة أو أعواد عطرية فقط ولا تستخدم لهباً مكشوفاً."
           : "Use cool 2700K LED lights or diffuser reeds only. Avoid open-flame candles.",
       },
-      ideas: [
+      ideas: pickThreeIdeas([
         {
           id: "idea-glass-1",
           title: isAr ? "مصباح طاولة بياقة نحاسية" : "Brushed Brass Bottle Lamp",
@@ -246,7 +255,7 @@ export function buildMockIdeas(
             "Minimalist studio photo of a sleek upcycled glass bottle hydration planter with terracotta pot and green basil plant on an off-white background",
           fallback_image: "/images/market-glass-vases.jpg",
         },
-      ],
+      ]),
     };
   }
 
@@ -267,7 +276,7 @@ export function buildMockIdeas(
         ? "البلاستيك PET #1 آمن للتنظيم الجاف. غلّف الحواف المقصوصة بورق كرافت أو شريط قماشي."
         : "PET #1 is safe for dry desk organization. Wrap cut rims with kraft paper or washi tape.",
     },
-    ideas: [
+    ideas: pickThreeIdeas([
       {
         id: "idea-pet-1",
         title: isAr ? "منظم مكتب وكابلات معياري" : "Kraft-Wrapped Desk Caddy",
@@ -338,7 +347,7 @@ export function buildMockIdeas(
           "Minimalist studio photo of a tiered cylindrical brush organizer wrapped in matte off-white textured paper with dark teal rim band",
         fallback_image: "/images/market-glass-vases.jpg",
       },
-    ],
+    ]),
   };
 }
 

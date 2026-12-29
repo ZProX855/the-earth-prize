@@ -87,7 +87,7 @@ function readFileAsDataUrl(file: File): Promise<UploadedPhotoData> {
       const rawDataUrl = String(reader.result);
       const img = new Image();
       img.onload = () => {
-        const maxDim = 1024;
+        const maxDim = 800;
         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
         const targetW = Math.max(1, Math.round(img.width * scale));
         const targetH = Math.max(1, Math.round(img.height * scale));
@@ -105,7 +105,7 @@ function readFileAsDataUrl(file: File): Promise<UploadedPhotoData> {
           return;
         }
         ctx.drawImage(img, 0, 0, targetW, targetH);
-        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+        const compressed = canvas.toDataURL("image/jpeg", 0.72);
         resolve({
           id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           previewUrl: compressed,
@@ -160,8 +160,10 @@ export function StudioTab({
   const [toolLevel, setToolLevel] = useState<ToolOption>("Scissors + Glue");
   const [goal, setGoal] = useState<GoalOption>("Auto");
 
-  // Stage 4: 5 Concepts state
+  // Stage 4: 3 Concepts state
   const [conceptIdeas, setConceptIdeas] = useState<ConceptIdea[]>([]);
+  const [shownIdeaTitles, setShownIdeaTitles] = useState<string[]>([]);
+  const [conceptsBatchKey, setConceptsBatchKey] = useState(0);
   const [detectedItems, setDetectedItems] = useState<DetectedWasteItem[]>([]);
   const [safetyBadge, setSafetyBadge] = useState("Safety Checked");
   const [chosenIdea, setChosenIdea] = useState<ConceptIdea | null>(null);
@@ -234,68 +236,96 @@ export function StudioTab({
     return [sampleImg];
   }, [uploadedPhotos, selectedSample]);
 
-  const handleExploreIdeas = useCallback(async () => {
-    setLoaderMode("ideas");
-    setStage(3);
-    setAnalysisError(null);
+  const fetchIdeasBatch = useCallback(
+    async (excludeList: string[]) => {
+      setLoaderMode("ideas");
+      setStage(3);
+      setAnalysisError(null);
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 35000);
 
-    try {
-      const images = await getPayloadImages();
-      const response = await fetch("/api/analyze-waste", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          mode: "ideas",
-          images,
-          tools: [toolLevel],
-          goal,
-          language: lang,
-        }),
-      });
+      try {
+        const images = await getPayloadImages();
+        const response = await fetch("/api/analyze-waste", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "ideas",
+            images,
+            tools: [toolLevel],
+            goal,
+            language: lang,
+            excludeTitles: excludeList,
+          }),
+        });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || "Vision analysis failed.");
-      }
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            data.error || `Vision analysis failed (HTTP ${response.status}).`
+          );
+        }
 
-      if (data.fallback) {
-        const mock = buildMockIdeas(selectedSample, goal, lang);
-        setDetectedItems(mock.items_detected);
-        setSafetyBadge(mock.safety_status.badge);
-        setConceptIdeas(mock.ideas);
+        if (data.fallback) {
+          const mock = buildMockIdeas(selectedSample, goal, lang, excludeList);
+          setDetectedItems(mock.items_detected);
+          setSafetyBadge(mock.safety_status.badge);
+          setConceptIdeas(mock.ideas);
+          setShownIdeaTitles((prev) =>
+            excludeList.length === 0
+              ? mock.ideas.map((i) => i.title)
+              : Array.from(new Set([...prev, ...mock.ideas.map((i) => i.title)]))
+          );
+          setConceptsBatchKey((k) => k + 1);
+          setStage(4);
+          return;
+        }
+
+        const nextIdeas: ConceptIdea[] = data.ideas ?? [];
+        setDetectedItems(data.items_detected ?? []);
+        setSafetyBadge(data.safety_status?.badge || "Safety Checked");
+        setConceptIdeas(nextIdeas);
+        setShownIdeaTitles((prev) =>
+          excludeList.length === 0
+            ? nextIdeas.map((i) => i.title)
+            : Array.from(new Set([...prev, ...nextIdeas.map((i) => i.title)]))
+        );
+        setConceptsBatchKey((k) => k + 1);
         setStage(4);
-        return;
+      } catch (err) {
+        console.error("[StudioTab] fetchIdeasBatch error:", err);
+        const isTimeout = err instanceof DOMException && err.name === "AbortError";
+        const msg = isTimeout
+          ? t.studio.loader.timeoutError
+          : err instanceof Error
+            ? err.message
+            : "Could not analyze photo(s). Please retry.";
+        setAnalysisError(msg);
+        onShowToast(msg);
+      } finally {
+        clearTimeout(timeoutId);
       }
+    },
+    [
+      getPayloadImages,
+      toolLevel,
+      goal,
+      lang,
+      selectedSample,
+      onShowToast,
+      t.studio.loader.timeoutError,
+    ]
+  );
 
-      setDetectedItems(data.items_detected ?? []);
-      setSafetyBadge(data.safety_status?.badge || "Safety Checked");
-      setConceptIdeas(data.ideas ?? []);
-      setStage(4);
-    } catch (err) {
-      const isTimeout = err instanceof DOMException && err.name === "AbortError";
-      const msg = isTimeout
-        ? t.studio.loader.timeoutError
-        : err instanceof Error
-          ? err.message
-          : "Could not analyze photo(s). Please retry.";
-      setAnalysisError(msg);
-      onShowToast(msg);
-    } finally {
-      clearTimeout(timeoutId);
-    }
-  }, [
-    getPayloadImages,
-    toolLevel,
-    goal,
-    lang,
-    selectedSample,
-    onShowToast,
-    t.studio.loader.timeoutError,
-  ]);
+  const handleExploreIdeas = useCallback(() => {
+    void fetchIdeasBatch([]);
+  }, [fetchIdeasBatch]);
+
+  const handleShowDifferentIdeas = useCallback(() => {
+    void fetchIdeasBatch(shownIdeaTitles);
+  }, [fetchIdeasBatch, shownIdeaTitles]);
 
   const handleGenerateBlueprintForIdea = useCallback(
     async (idea: ConceptIdea) => {
@@ -306,7 +336,7 @@ export function StudioTab({
       setBuiltConfirmed(false);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), 35000);
 
       try {
         const images = await getPayloadImages();
@@ -324,9 +354,11 @@ export function StudioTab({
           }),
         });
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(data.error || "Blueprint generation failed.");
+          throw new Error(
+            data.error || `Blueprint generation failed (HTTP ${response.status}).`
+          );
         }
 
         if (data.fallback) {
@@ -372,6 +404,7 @@ export function StudioTab({
         setActiveBlueprint(generatedPlan);
         setStage(5);
       } catch (err) {
+        console.error("[StudioTab] generateBlueprint error:", err);
         const isTimeout = err instanceof DOMException && err.name === "AbortError";
         const msg = isTimeout
           ? t.studio.loader.timeoutError
@@ -401,6 +434,7 @@ export function StudioTab({
     setUploadedPhotos([]);
     setActivePhotoIdx(0);
     setConceptIdeas([]);
+    setShownIdeaTitles([]);
     setChosenIdea(null);
     setAnalysisError(null);
     setBuiltConfirmed(false);
@@ -509,8 +543,8 @@ export function StudioTab({
                   </p>
                   <p className="mt-0.5 text-[#4A6068]">
                     {lang === "ar"
-                      ? "ارفع عدة صور للحصول على ٥ أفكار مخصصة."
-                      : "Upload multiple photos to unlock 5 tailored concepts."}
+                      ? "ارفع عدة صور للحصول على ٣ أفكار مخصصة."
+                      : "Upload multiple photos to unlock 3 tailored concepts."}
                   </p>
                 </div>
               </div>
@@ -1002,13 +1036,15 @@ export function StudioTab({
               </motion.div>
             )}
 
-            {/* STAGE 4: 5 Realistic Concept Cards */}
+            {/* STAGE 4: 3 Realistic Concept Cards */}
             {stage === 4 && (
               <ConceptCardsDeck
+                key={`concepts-batch-${conceptsBatchKey}`}
                 ideas={conceptIdeas}
                 itemsDetected={detectedItems}
                 safetyBadge={safetyBadge}
                 onSelectIdea={handleGenerateBlueprintForIdea}
+                onRefreshIdeas={handleShowDifferentIdeas}
                 onBack={() => setStage(2)}
                 t={t}
                 lang={lang}

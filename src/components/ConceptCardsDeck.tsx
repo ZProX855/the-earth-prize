@@ -9,6 +9,7 @@ import {
   Clock,
   Leaf,
   Palette,
+  RefreshCw,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SmartImage } from "@/components/SmartImage";
@@ -21,6 +22,8 @@ interface ConceptCardsDeckProps {
   itemsDetected: DetectedWasteItem[];
   safetyBadge: string;
   onSelectIdea: (idea: ConceptIdea) => void;
+  onRefreshIdeas: () => void;
+  isRefreshing?: boolean;
   onBack: () => void;
   t: Translations;
   lang: AppLanguage;
@@ -31,6 +34,8 @@ export function ConceptCardsDeck({
   itemsDetected,
   safetyBadge,
   onSelectIdea,
+  onRefreshIdeas,
+  isRefreshing = false,
   onBack,
   t,
   lang,
@@ -282,6 +287,21 @@ export function ConceptCardsDeck({
           </div>
         </div>
       </div>
+
+      {/* Prominent Secondary CTA: Else — Show 3 Different Ideas */}
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.97 }}
+        disabled={isRefreshing}
+        onClick={onRefreshIdeas}
+        className="flex w-full items-center justify-center gap-2 rounded-full border border-[#DCE6E4] bg-white px-5 py-3.5 text-xs font-bold text-[#114B5F] shadow-[0_6px_20px_rgba(17,75,95,0.06)] transition-colors hover:border-[#119DA4]/60 hover:bg-[#C9FFE2]/30 disabled:opacity-60"
+      >
+        <RefreshCw
+          size={14}
+          className={`text-[#119DA4] ${isRefreshing ? "animate-spin" : ""}`}
+        />
+        <span>{t.studio.concepts.elseDifferentIdeas}</span>
+      </motion.button>
     </motion.div>
   );
 }

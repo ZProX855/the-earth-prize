@@ -438,7 +438,7 @@ export function MarketTab({
         </motion.section>
       </motion.div>
 
-      {/* Floating "+" Button */}
+      {/* Floating "+" Button positioned cleanly above fixed BottomNav */}
       <motion.button
         type="button"
         whileTap={{ scale: 0.92 }}
@@ -446,7 +446,7 @@ export function MarketTab({
         transition={SPRING_UI}
         onClick={() => setShowCreateModal(true)}
         aria-label={t.market.listNewItem}
-        className="sticky bottom-5 float-end me-5 mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#49974E] text-white shadow-[0_12px_30px_rgba(73,151,78,0.38)]"
+        className="sticky bottom-24 z-30 ms-auto me-5 mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#49974E] text-white shadow-[0_12px_30px_rgba(73,151,78,0.38)]"
       >
         <Plus size={24} strokeWidth={2.3} />
       </motion.button>
