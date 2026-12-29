@@ -1,3 +1,4 @@
+import { InferenceClient } from "@huggingface/inference";
 import { NextResponse } from "next/server";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
@@ -22,7 +23,7 @@ function buildTailoredStudioPrompt(req: GenerateVisualRequest): string {
 
   switch (req.visualArchetype) {
     case "self_watering_planter":
-      return `Photorealistic studio product photo of "${title}": a DIY self-watering herb planter crafted from clear ribbed PET plastic bottle wrapped neatly in natural braided jute twine and matte linen ribbon, vibrant green basil herb growing in dark soil with white pebbles on top funnel, straw wick dipping straight through bottle cap into clear water reservoir below, soft diffused daylight on a clean cool off-white pedestal, ultra sharp, no text, no watermarks.`;
+      return `Photorealistic studio product photo of "${title}": a DIY self-watering herb planter crafted from a clear ribbed PET plastic bottle wrapped neatly in natural braided jute twine and matte linen ribbon, vibrant green basil herb growing in dark soil with white pebbles on top funnel, straw wick dipping straight through bottle cap into clear water reservoir below, soft diffused daylight on a clean cool off-white pedestal, ultra sharp, no text, no watermarks.`;
     case "desk_caddy":
       return `Photorealistic studio product photo of "${title}": a modular desktop stationery organizer crafted from cleanly trimmed ribbed PET bottles wrapped in matte kraft paper, muted teal washi trim and jute cord, nestled inside an upcycled kraft board tray holding pens and highlighters, soft diffused daylight on a clean neutral studio desk, no text.`;
     case "cap_mosaic":
@@ -59,53 +60,58 @@ export async function POST(req: Request) {
     }
 
     const prompt = buildTailoredStudioPrompt(body);
+    const client = new InferenceClient(hfToken);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 38000);
 
-    try {
-      const hfRes = await fetch(
-        "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${hfToken}`,
-            "Content-Type": "application/json",
-            Accept: "image/jpeg",
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            inputs: prompt,
-            parameters: {
-              width: 768,
-              height: 576,
-              num_inference_steps: 4,
-            },
-          }),
-        }
-      );
+    const candidates: Array<{ model: string; steps: number }> = [
+      { model: "black-forest-labs/FLUX.1-schnell", steps: 4 },
+      { model: "stabilityai/stable-diffusion-3-medium-diffusers", steps: 20 },
+    ];
 
-      if (!hfRes.ok) {
-        const errBody = await hfRes.text().catch(() => "");
-        return NextResponse.json(
-          {
-            fallback: true,
-            status: hfRes.status,
-            error: `Image model unavailable (HTTP ${hfRes.status})${errBody ? `: ${errBody.slice(0, 120)}` : ""}`,
-            visualArchetype: body.visualArchetype ?? "desk_caddy",
-          },
-          { status: 200 }
-        );
+    const errors: string[] = [];
+    try {
+      for (const candidate of candidates) {
+        try {
+          const dataUrl = await client.textToImage(
+            {
+              model: candidate.model,
+              inputs: prompt,
+              parameters: {
+                width: 768,
+                height: 576,
+                num_inference_steps: candidate.steps,
+              },
+            },
+            {
+              outputType: "dataUrl",
+              signal: controller.signal,
+            }
+          );
+
+          if (dataUrl && dataUrl.startsWith("data:")) {
+            return NextResponse.json({
+              fallback: false,
+              imageDataUrl: dataUrl,
+              modelUsed: candidate.model,
+              visualArchetype: body.visualArchetype ?? "desk_caddy",
+            });
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          errors.push(`${candidate.model}: ${msg}`);
+          console.warn(`[generate-visual] ${candidate.model} failed ->`, msg);
+        }
       }
 
-      const contentType = hfRes.headers.get("content-type") || "image/jpeg";
-      const arrBuf = await hfRes.arrayBuffer();
-      const base64 = Buffer.from(arrBuf).toString("base64");
-
-      return NextResponse.json({
-        fallback: false,
-        imageDataUrl: `data:${contentType};base64,${base64}`,
-        visualArchetype: body.visualArchetype ?? "desk_caddy",
-      });
+      return NextResponse.json(
+        {
+          fallback: true,
+          error: errors[0] || "Image generation rate-limited. Showing custom blueprint preview.",
+          visualArchetype: body.visualArchetype ?? "desk_caddy",
+        },
+        { status: 200 }
+      );
     } finally {
       clearTimeout(timer);
     }

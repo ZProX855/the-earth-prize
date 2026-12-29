@@ -94,9 +94,9 @@ export async function generateStructuredJsonWithFailover(params: {
   };
 
   const sequence: Array<{ model: string; capMs: number }> = [
-    { model: "gemini-4-hydrogen", capMs: 16000 },
-    { model: "gemini-3.8-flash", capMs: 10000 },
-    { model: "gemini-3.5-flash-lite", capMs: 10000 },
+    { model: "gemini-4-hydrogen", capMs: 10000 },
+    { model: "gemini-3.8-flash", capMs: 9000 },
+    { model: "gemini-3.5-flash-lite", capMs: 9000 },
   ];
 
   const errors: string[] = [];
