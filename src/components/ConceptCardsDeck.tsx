@@ -8,7 +8,9 @@ import {
   ChevronRight,
   Clock,
   Compass,
+  Download,
   Leaf,
+  Loader2,
   Palette,
   RefreshCw,
 } from "lucide-react";
@@ -47,6 +49,11 @@ export function ConceptCardsDeck({
   const [failedSketchSlugs, setFailedSketchSlugs] = useState<Set<string>>(
     () => new Set()
   );
+  const [generatedSketches, setGeneratedSketches] = useState<
+    Record<string, string>
+  >({});
+  const [generatingSlug, setGeneratingSlug] = useState<string | null>(null);
+  const [genError, setGenError] = useState<string | null>(null);
 
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
@@ -65,11 +72,53 @@ export function ConceptCardsDeck({
   if (!currentIdea) return null;
 
   const slugKey = currentIdea.slug?.trim().toLowerCase() || "";
-  const canRenderSketch =
+  const generatedSketchUrl = slugKey ? generatedSketches[slugKey] : undefined;
+  const hasLocalSketch =
     Boolean(slugKey) &&
     hasSketchAsset(slugKey) &&
     !failedSketchSlugs.has(slugKey) &&
     Boolean(currentIdea.sketchImage);
+  const activeSketchSrc = hasLocalSketch
+    ? currentIdea.sketchImage
+    : generatedSketchUrl;
+  const canRenderSketch = Boolean(activeSketchSrc);
+
+  const handleGenerateSketch = async () => {
+    if (!slugKey || generatingSlug) return;
+    setGeneratingSlug(slugKey);
+    setGenError(null);
+    try {
+      const res = await fetch("/api/generate-visual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: slugKey,
+          mode: "sketch",
+          projectTitle: currentIdea.title,
+          itemsDetected,
+          useStyleReference: true,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        imageUrl?: string;
+        imageDataUrl?: string;
+        error?: string;
+      };
+      const url = data.imageDataUrl || data.imageUrl;
+      if (!res.ok || !url) {
+        throw new Error(data.error || "Could not generate sketch right now.");
+      }
+      setGeneratedSketches((prev) => ({ ...prev, [slugKey]: url }));
+    } catch (err) {
+      setGenError(
+        err instanceof Error
+          ? err.message
+          : "Could not generate sketch right now."
+      );
+    } finally {
+      setGeneratingSlug(null);
+    }
+  };
 
   const formatMaterialTag = (tag: string) =>
     tag
@@ -186,28 +235,38 @@ export function ConceptCardsDeck({
               onDragEnd={handleDragEnd}
               className="cursor-grab space-y-3.5 active:cursor-grabbing"
             >
-              {/* Dual-Visual Step 3: Catalog Sketch .webp or Sleek Architectural Fallback */}
+              {/* Dual-Visual Step 3: Local Catalog Sketch .webp (zero API) or On-Demand Drafting Card */}
               <div
                 data-concept-preview="true"
                 className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] shadow-[0_8px_24px_rgba(17,75,95,0.06)]"
               >
-                {canRenderSketch ? (
-                  <img
-                    key={currentIdea.sketchImage}
-                    src={currentIdea.sketchImage}
-                    alt={currentIdea.title}
-                    loading="eager"
-                    decoding="async"
-                    onError={() => {
-                      if (!slugKey) return;
-                      setFailedSketchSlugs((prev) => {
-                        const next = new Set(prev);
-                        next.add(slugKey);
-                        return next;
-                      });
-                    }}
-                    className="h-full w-full rounded-2xl object-cover"
-                  />
+                {canRenderSketch && activeSketchSrc ? (
+                  <>
+                    <img
+                      key={activeSketchSrc}
+                      src={activeSketchSrc}
+                      alt={currentIdea.title}
+                      loading="eager"
+                      decoding="async"
+                      onError={() => {
+                        if (!slugKey || !hasLocalSketch) return;
+                        setFailedSketchSlugs((prev) => {
+                          const next = new Set(prev);
+                          next.add(slugKey);
+                          return next;
+                        });
+                      }}
+                      className="h-full w-full rounded-2xl object-cover"
+                    />
+                    <a
+                      href={activeSketchSrc}
+                      download={`${slugKey || "concept"}-sketch.${activeSketchSrc.startsWith("data:image/png") ? "png" : "webp"}`}
+                      aria-label="Download sketch preview"
+                      className="absolute bottom-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE6E4] bg-white/95 text-[#114B5F] shadow-sm transition-transform hover:scale-105"
+                    >
+                      <Download size={14} />
+                    </a>
+                  </>
                 ) : (
                   <div
                     data-architectural-fallback="true"
@@ -234,15 +293,40 @@ export function ConceptCardsDeck({
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {materialTags.slice(0, 3).map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border border-[#DCE6E4] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {materialTags.slice(0, 2).map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-[#DCE6E4] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
+                          >
+                            {formatMaterialTag(tag)}
+                          </span>
+                        ))}
+                      </div>
+                      {slugKey && (
+                        <button
+                          type="button"
+                          disabled={generatingSlug === slugKey}
+                          onClick={handleGenerateSketch}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3 py-1.5 text-[10px] font-bold text-[#C9FFE2] shadow-sm transition-opacity disabled:opacity-60"
                         >
-                          {formatMaterialTag(tag)}
-                        </span>
-                      ))}
+                          {generatingSlug === slugKey ? (
+                            <Loader2 size={11} className="animate-spin" />
+                          ) : (
+                            <Palette size={11} />
+                          )}
+                          <span>
+                            {generatingSlug === slugKey
+                              ? lang === "ar"
+                                ? "جاري الرسم…"
+                                : "Sketching…"
+                              : lang === "ar"
+                                ? "إنشاء رسم"
+                                : "Generate Sketch"}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -255,6 +339,12 @@ export function ConceptCardsDeck({
                   {currentIdea.estimated_time_min} min
                 </span>
               </div>
+
+              {genError && !canRenderSketch && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
+                  {genError}
+                </p>
+              )}
 
               <div>
                 <h3 className="font-serif text-xl font-semibold leading-snug text-[#114B5F]">

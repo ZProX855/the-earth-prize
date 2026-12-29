@@ -8,10 +8,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   Droplets,
   Hammer,
+  ImagePlus,
   Layers,
   Leaf,
+  Loader2,
   MessageSquarePlus,
   Palette,
   Ruler,
@@ -61,6 +64,15 @@ export function BlueprintCarousel({
   const [failedFinishImages, setFailedFinishImages] = useState<Set<string>>(
     () => new Set()
   );
+  const [generatedPreviews, setGeneratedPreviews] = useState<{
+    sketch?: string;
+    realistic?: string;
+  }>({});
+  const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [showEditPanel, setShowEditPanel] = useState(false);
+  const [editPrompt, setEditPrompt] = useState("");
+  const [editFile, setEditFile] = useState<File | null>(null);
   const [rating, setRating] = useState(5);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [refineNote, setRefineNote] = useState("");
@@ -594,12 +606,15 @@ export function BlueprintCarousel({
           ))}
         </ul>
 
-        {/* Dual-Visual Finishing Toggle: Catalog Sketch ↔ Realistic Finish */}
+        {/* Dual-Visual Finishing Toggle: Local-First Catalog Sketch ↔ Realistic Finish + Download + Edit */}
         <div className="mt-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-1">
             <button
               type="button"
-              onClick={() => setFinishView("sketch")}
+              onClick={() => {
+                setFinishView("sketch");
+                setPreviewError(null);
+              }}
               className={`flex-1 rounded-full py-1.5 text-[11px] font-bold transition-colors ${
                 finishView === "sketch"
                   ? "bg-white text-[#114B5F] shadow-sm"
@@ -610,7 +625,10 @@ export function BlueprintCarousel({
             </button>
             <button
               type="button"
-              onClick={() => setFinishView("realistic")}
+              onClick={() => {
+                setFinishView("realistic");
+                setPreviewError(null);
+              }}
               className={`flex-1 rounded-full py-1.5 text-[11px] font-bold transition-colors ${
                 finishView === "realistic"
                   ? "bg-[#C9FFE2] text-[#114B5F] shadow-sm"
@@ -621,127 +639,310 @@ export function BlueprintCarousel({
             </button>
           </div>
 
-          <div className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-[#114B5F]">
-                {finishView === "realistic"
-                  ? lang === "ar"
-                    ? "معاينة واقعية للتشطيب"
-                    : "Realistic Finish Preview"
-                  : t.studio.blueprint.bestFinishTitle}
-              </span>
-              <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                {blueprint.difficulty}
-              </span>
-            </div>
+          {(() => {
+            const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
+            const localSketchSrc =
+              hasSketchAsset(bpSlug) && !failedFinishImages.has(`/images/concepts/sketch/${bpSlug}.webp`)
+                ? blueprint.sketchImage || `/images/concepts/sketch/${bpSlug}.webp`
+                : "";
+            const localRealisticSrc =
+              hasRealisticAsset(bpSlug) && !failedFinishImages.has(`/images/concepts/realistic/${bpSlug}.webp`)
+                ? blueprint.realisticImage || `/images/concepts/realistic/${bpSlug}.webp`
+                : "";
 
-            {(() => {
-              const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
-              const sketchSrc =
-                blueprint.sketchImage ||
-                (bpSlug ? `/images/concepts/sketch/${bpSlug}.webp` : "");
-              const realisticSrc =
-                blueprint.realisticImage ||
-                (bpSlug ? `/images/concepts/realistic/${bpSlug}.webp` : "");
+            const activePreviewSrc =
+              finishView === "realistic"
+                ? generatedPreviews.realistic || localRealisticSrc
+                : generatedPreviews.sketch || localSketchSrc;
 
-              if (
-                finishView === "realistic" &&
-                hasRealisticAsset(bpSlug) &&
-                realisticSrc &&
-                !failedFinishImages.has(realisticSrc)
-              ) {
-                return (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white">
-                    <img
-                      src={realisticSrc}
-                      alt={`${blueprint.project_title} realistic finish`}
-                      className="h-full w-full object-cover"
-                      onError={() =>
-                        setFailedFinishImages((prev) => {
-                          const next = new Set(prev);
-                          next.add(realisticSrc);
-                          return next;
-                        })
-                      }
-                    />
-                  </div>
+            const downloadExt = activePreviewSrc.startsWith("data:image/png")
+              ? "png"
+              : activePreviewSrc.startsWith("data:image/jpeg")
+                ? "jpg"
+                : "webp";
+            const downloadFilename = `${bpSlug || "blueprint"}-${finishView}.${downloadExt}`;
+
+            const handleGeneratePreview = async (targetMode: "sketch" | "realistic") => {
+              if (isGeneratingPreview) return;
+              setIsGeneratingPreview(true);
+              setPreviewError(null);
+              try {
+                const res = await fetch("/api/generate-visual", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    slug: bpSlug,
+                    mode: targetMode,
+                    projectTitle: blueprint.project_title,
+                    itemsDetected: blueprint.items_detected,
+                    useStyleReference: true,
+                  }),
+                });
+                const data = (await res.json().catch(() => ({}))) as {
+                  imageUrl?: string;
+                  imageDataUrl?: string;
+                  error?: string;
+                };
+                const url = data.imageDataUrl || data.imageUrl;
+                if (!res.ok || !url) {
+                  throw new Error(
+                    data.error || "Visual generation could not complete right now."
+                  );
+                }
+                setGeneratedPreviews((prev) => ({
+                  ...prev,
+                  [targetMode]: url,
+                }));
+              } catch (err) {
+                setPreviewError(
+                  err instanceof Error
+                    ? err.message
+                    : "Visual generation could not complete right now."
                 );
+              } finally {
+                setIsGeneratingPreview(false);
               }
+            };
 
-              if (
-                finishView === "sketch" &&
-                hasSketchAsset(bpSlug) &&
-                sketchSrc &&
-                !failedFinishImages.has(sketchSrc)
-              ) {
-                return (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white">
-                    <img
-                      src={sketchSrc}
-                      alt={`${blueprint.project_title} catalog sketch`}
-                      className="h-full w-full object-cover"
-                      onError={() =>
-                        setFailedFinishImages((prev) => {
-                          const next = new Set(prev);
-                          next.add(sketchSrc);
-                          return next;
-                        })
-                      }
-                    />
-                  </div>
+            const handleEditVisual = async (e: React.FormEvent) => {
+              e.preventDefault();
+              if (!editPrompt.trim() || isGeneratingPreview) return;
+              setIsGeneratingPreview(true);
+              setPreviewError(null);
+              try {
+                const form = new FormData();
+                form.append("slug", bpSlug);
+                form.append("mode", finishView);
+                form.append("prompt", editPrompt.trim());
+
+                if (editFile) {
+                  form.append("input_image_0", editFile);
+                } else if (activePreviewSrc) {
+                  const blobRes = await fetch(activePreviewSrc);
+                  const blob = await blobRes.blob();
+                  form.append(
+                    "input_image_0",
+                    blob,
+                    `${bpSlug || "preview"}.${downloadExt}`
+                  );
+                }
+
+                const res = await fetch("/api/generate-visual", {
+                  method: "POST",
+                  body: form,
+                });
+                const data = (await res.json().catch(() => ({}))) as {
+                  imageUrl?: string;
+                  imageDataUrl?: string;
+                  error?: string;
+                };
+                const url = data.imageDataUrl || data.imageUrl;
+                if (!res.ok || !url) {
+                  throw new Error(data.error || "Visual edit could not complete.");
+                }
+                setGeneratedPreviews((prev) => ({
+                  ...prev,
+                  [finishView]: url,
+                }));
+                setEditPrompt("");
+                setEditFile(null);
+                setShowEditPanel(false);
+              } catch (err) {
+                setPreviewError(
+                  err instanceof Error
+                    ? err.message
+                    : "Visual edit could not complete."
                 );
+              } finally {
+                setIsGeneratingPreview(false);
               }
+            };
 
-              if (finishView === "realistic") {
-                return (
-                  <div
-                    className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE6E4] bg-[#F4F8F7] px-5 text-center"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(to right, rgba(17,75,95,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.04) 1px, transparent 1px)",
-                      backgroundSize: "24px 24px",
-                    }}
+            return (
+              <>
+                <div className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[#114B5F]">
+                      {finishView === "realistic"
+                        ? lang === "ar"
+                          ? "معاينة واقعية للتشطيب"
+                          : "Realistic Finish Preview"
+                        : t.studio.blueprint.bestFinishTitle}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {activePreviewSrc && (
+                        <a
+                          href={activePreviewSrc}
+                          download={downloadFilename}
+                          aria-label="Download finish visual"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F] hover:border-[#119DA4]"
+                        >
+                          <Download size={11} className="text-[#119DA4]" />
+                          <span>{lang === "ar" ? "تحميل" : "Save"}</span>
+                        </a>
+                      )}
+                      <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
+                        {blueprint.difficulty}
+                      </span>
+                    </div>
+                  </div>
+
+                  {activePreviewSrc ? (
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white">
+                      <img
+                        src={activePreviewSrc}
+                        alt={`${blueprint.project_title} ${finishView}`}
+                        className="h-full w-full object-cover"
+                        onError={() =>
+                          setFailedFinishImages((prev) => {
+                            const next = new Set(prev);
+                            next.add(activePreviewSrc);
+                            return next;
+                          })
+                        }
+                      />
+                    </div>
+                  ) : finishView === "realistic" ? (
+                    <div
+                      className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE6E4] bg-[#F4F8F7] px-5 text-center"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(to right, rgba(17,75,95,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.04) 1px, transparent 1px)",
+                        backgroundSize: "24px 24px",
+                      }}
+                    >
+                      <Palette size={22} className="mb-2 text-[#119DA4]" />
+                      <p className="font-serif text-sm font-semibold text-[#114B5F]">
+                        {blueprint.project_title}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={isGeneratingPreview}
+                        onClick={() => handleGeneratePreview("realistic")}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-4 py-2 text-xs font-bold text-[#C9FFE2] shadow-sm disabled:opacity-60"
+                      >
+                        {isGeneratingPreview ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <Palette size={13} />
+                        )}
+                        <span>
+                          {isGeneratingPreview
+                            ? lang === "ar"
+                              ? "جاري الإنشاء…"
+                              : "Generating…"
+                            : lang === "ar"
+                              ? "إنشاء الشكل الواقعي"
+                              : "Generate Realistic Finish"}
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    <BlueprintCanvas
+                      mode="final"
+                      visualArchetype={blueprint.visual_archetype}
+                      itemsDetected={blueprint.items_detected}
+                      title={blueprint.project_title}
+                    />
+                  )}
+                </div>
+
+                {previewError && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
+                    {previewError}
+                  </p>
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFinishView((v) =>
+                        v === "realistic" ? "sketch" : "realistic"
+                      )
+                    }
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#119DA4]/40 bg-white py-2.5 text-xs font-bold text-[#114B5F] transition-colors hover:bg-[#C9FFE2]/40"
                   >
-                    <Palette size={22} className="mb-2 text-[#119DA4]" />
-                    <p className="font-serif text-sm font-semibold text-[#114B5F]">
-                      {blueprint.project_title}
-                    </p>
-                    <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-[#4A6068]">
-                      {lang === "ar"
-                        ? "الصورة الواقعية لهذا التصميم قيد التجهيز في مكتبة الأصول."
-                        : "Studio finish photography for this concept slug is queued in the local catalog."}
-                    </p>
-                  </div>
-                );
-              }
+                    <Palette size={14} className="text-[#119DA4]" />
+                    <span>
+                      {finishView === "realistic"
+                        ? lang === "ar"
+                          ? "عرض رسم الكتالوج"
+                          : "Show Catalog Sketch"
+                        : t.studio.blueprint.bestFinishBtn}
+                    </span>
+                  </button>
 
-              return (
-                <BlueprintCanvas
-                  mode="final"
-                  visualArchetype={blueprint.visual_archetype}
-                  itemsDetected={blueprint.items_detected}
-                  title={blueprint.project_title}
-                />
-              );
-            })()}
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPanel((v) => !v)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3.5 py-2.5 text-xs font-bold text-[#114B5F]"
+                  >
+                    <ImagePlus size={14} className="text-[#119DA4]" />
+                    <span>{lang === "ar" ? "تعديل" : "Edit"}</span>
+                  </button>
+                </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              setFinishView((v) => (v === "realistic" ? "sketch" : "realistic"))
-            }
-            className="flex w-full items-center justify-center gap-2 rounded-full border border-[#119DA4]/40 bg-white py-2.5 text-xs font-bold text-[#114B5F] transition-colors hover:bg-[#C9FFE2]/40"
-          >
-            <Palette size={14} className="text-[#119DA4]" />
-            <span>
-              {finishView === "realistic"
-                ? lang === "ar"
-                  ? "عرض رسم الكتالوج"
-                  : "Show Catalog Sketch"
-                : t.studio.blueprint.bestFinishBtn}
-            </span>
-          </button>
+                <AnimatePresence>
+                  {showEditPanel && (
+                    <motion.form
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      onSubmit={handleEditVisual}
+                      className="overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7] p-3"
+                    >
+                      <p className="mb-1.5 text-[11px] font-bold text-[#114B5F]">
+                        {lang === "ar"
+                          ? "تعديل الصورة بوصف نصي"
+                          : "Edit Visual with Prompt"}
+                      </p>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) =>
+                          setEditFile(e.target.files?.[0] ?? null)
+                        }
+                        className="mb-2 block w-full text-[11px] text-[#4A6068] file:mr-2 file:rounded-full file:border-0 file:bg-white file:px-3 file:py-1 file:text-[10px] file:font-bold file:text-[#114B5F]"
+                      />
+                      <textarea
+                        rows={2}
+                        value={editPrompt}
+                        onChange={(e) => setEditPrompt(e.target.value)}
+                        placeholder={
+                          lang === "ar"
+                            ? "مثال: غلف السطح بورق كرافت غير لامع وحافة خضراء هادئة"
+                            : "e.g. Wrap base in matte sage linen tape with warm daylight"
+                        }
+                        className="w-full rounded-xl border border-[#DCE6E4] bg-white p-2.5 text-xs text-[#114B5F] focus:border-[#119DA4] focus:outline-none"
+                      />
+                      <div className="mt-2 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowEditPanel(false)}
+                          className="rounded-full px-3 py-1 text-xs font-semibold text-[#4A6068]"
+                        >
+                          {t.studio.blueprint.cancel}
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isGeneratingPreview || !editPrompt.trim()}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-xs font-bold text-[#C9FFE2] disabled:opacity-50"
+                        >
+                          {isGeneratingPreview && (
+                            <Loader2 size={12} className="animate-spin" />
+                          )}
+                          <span>
+                            {lang === "ar" ? "تطبيق التعديل" : "Apply Edit"}
+                          </span>
+                        </button>
+                      </div>
+                    </motion.form>
+                  )}
+                </AnimatePresence>
+              </>
+            );
+          })()}
         </div>
       </div>
 
