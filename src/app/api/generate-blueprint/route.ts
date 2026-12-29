@@ -96,10 +96,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
+    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+    if (!geminiKey && !openRouterKey) {
       return NextResponse.json(
-        { fallback: true, message: "Vision API key not configured." },
+        { fallback: true, message: "Vision API keys not configured." },
         { status: 200 }
       );
     }
@@ -192,10 +193,10 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
   "best_finish_prompt": string
 }`;
 
+    const userPromptText = `Tools: ${tools.join(", ")}. Concept: ${body.selectedIdea?.title || "Auto"} (archetype: ${resolvedArchetype}). Language: ${language}. Generate complete atomic micro-steps JSON with exact cm values.`;
+
     const parts = [
-      {
-        text: `Tools: ${tools.join(", ")}. Concept: ${body.selectedIdea?.title || "Auto"} (archetype: ${resolvedArchetype}). Language: ${language}. Generate complete atomic micro-steps JSON with exact cm values.`,
-      },
+      { text: userPromptText },
       ...images.map((img) => ({
         inlineData: {
           mimeType: img.mimeType || "image/jpeg",
@@ -204,9 +205,12 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
       })),
     ];
 
-    const { text, modelUsed } = await generateStructuredJsonWithFailover({
-      apiKey,
+    const { text } = await generateStructuredJsonWithFailover({
+      geminiKey,
+      openRouterKey,
       systemInstruction,
+      userText: userPromptText,
+      images,
       parts,
       maxOutputTokens: 3800,
     });
@@ -355,7 +359,6 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
 
     return NextResponse.json({
       fallback: false,
-      modelUsed,
       blueprint: {
         project_title: projectTitle,
         visual_archetype: projectArchetype,

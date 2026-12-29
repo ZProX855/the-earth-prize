@@ -67,10 +67,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
+    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+    if (!geminiKey && !openRouterKey) {
       return NextResponse.json(
-        { fallback: true, message: "Vision API key not configured." },
+        { fallback: true, message: "Vision API keys not configured." },
         { status: 200 }
       );
     }
@@ -128,10 +129,10 @@ Return STRICT COMPACT JSON ONLY:
   ]
 }`;
 
+    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) with exact counts, colors, profiles, and return 3 concepts with 3 distinct visual_archetype values.`;
+
     const parts = [
-      {
-        text: `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) with exact counts, colors, profiles, and return 3 concepts with 3 distinct visual_archetype values.`,
-      },
+      { text: userPromptText },
       ...images.map((img) => ({
         inlineData: {
           mimeType: img.mimeType || "image/jpeg",
@@ -141,8 +142,11 @@ Return STRICT COMPACT JSON ONLY:
     ];
 
     const { text } = await generateStructuredJsonWithFailover({
-      apiKey,
+      geminiKey,
+      openRouterKey,
       systemInstruction,
+      userText: userPromptText,
+      images,
       parts,
       maxOutputTokens: 2400,
     });

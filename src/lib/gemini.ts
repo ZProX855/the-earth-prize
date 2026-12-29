@@ -24,7 +24,18 @@ export function parseModelJson<T>(rawText: string): T {
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
     .trim();
-  return JSON.parse(withoutFence) as T;
+
+  try {
+    return JSON.parse(withoutFence) as T;
+  } catch {
+    // Extract first top-level JSON object if provider wrapped prose around it
+    const firstBrace = withoutFence.indexOf("{");
+    const lastBrace = withoutFence.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return JSON.parse(withoutFence.slice(firstBrace, lastBrace + 1)) as T;
+    }
+    throw new Error("Vision model returned malformed JSON.");
+  }
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
@@ -45,112 +56,194 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 
 function formatFriendlyApiMessage(raw: string): string {
   const trimmed = raw.trim();
-  // Parse embedded Gemini JSON error strings cleanly so raw JSON never leaks to UI
   const jsonStart = trimmed.indexOf("{");
   if (jsonStart !== -1) {
     try {
       const parsed = JSON.parse(trimmed.slice(jsonStart)) as {
-        error?: { code?: number; message?: string; status?: string };
+        error?: { code?: number; message?: string };
         message?: string;
       };
       const code = parsed.error?.code;
       const innerMsg = parsed.error?.message || parsed.message;
       if (code === 429) {
-        return "Daily vision request limit reached. Please try again shortly.";
+        return "Vision service is temporarily busy. Please tap Retry in a moment.";
       }
       if (code === 503 || code === 504) {
-        return "The vision service is temporarily busy. Please tap Retry in a few seconds.";
+        return "Vision service is temporarily unavailable. Please tap Retry shortly.";
       }
       if (innerMsg) {
         return innerMsg.split(".")[0].trim() + ".";
       }
     } catch {
-      // Not valid JSON; continue to pattern checks
+      // Ignore JSON parse fallback
     }
   }
 
-  if (/429|quota|rate limit/i.test(trimmed)) {
-    return "Daily vision request limit reached. Please try again shortly.";
-  }
-  if (/503|high demand|unavailable|overloaded/i.test(trimmed)) {
-    return "The vision service is temporarily busy. Please tap Retry in a few seconds.";
+  if (/429|quota|rate limit|high demand|503|unavailable|overloaded/i.test(trimmed)) {
+    return "Vision service is temporarily busy. Please tap Retry in a moment.";
   }
   if (/timed out|deadline|504|aborted/i.test(trimmed)) {
     return "The vision request took too long to respond. Please tap Retry.";
   }
-  return trimmed.replace(/^gemini-[\w.-]+:\s*/i, "");
+  return "Vision analysis could not complete right now. Please tap Retry.";
 }
 
-function extractReadableError(err: unknown): string {
-  if (err instanceof Error) {
-    if (
-      err.name === "AggregateError" &&
-      "errors" in err &&
-      Array.isArray((err as AggregateError).errors)
-    ) {
-      const inner = (err as AggregateError).errors[0];
-      if (inner instanceof Error) return formatFriendlyApiMessage(inner.message);
+async function callOpenRouterQwenVision(params: {
+  openRouterKey: string;
+  model: string;
+  systemInstruction: string;
+  userText: string;
+  images: ImageInput[];
+  maxOutputTokens: number;
+  timeoutMs: number;
+}): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs);
+
+  const userContent: Array<
+    | { type: "text"; text: string }
+    | { type: "image_url"; image_url: { url: string } }
+  > = [
+    { type: "text", text: params.userText },
+    ...params.images.map((img) => ({
+      type: "image_url" as const,
+      image_url: {
+        url: `data:${img.mimeType || "image/jpeg"};base64,${cleanBase64(img.base64)}`,
+      },
+    })),
+  ];
+
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${params.openRouterKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://the-earth-prize-cyan.vercel.app",
+        "X-Title": "Circular Blueprint Studio",
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: params.model,
+        messages: [
+          {
+            role: "system",
+            content: `${params.systemInstruction}\n\nReturn ONLY a single valid JSON object matching the exact schema. No markdown fences or extra prose.`,
+          },
+          {
+            role: "user",
+            content: userContent,
+          },
+        ],
+        max_tokens: params.maxOutputTokens,
+        temperature: 0.2,
+      }),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      throw new Error(`OpenRouter HTTP ${res.status}: ${errBody.slice(0, 140)}`);
     }
-    return formatFriendlyApiMessage(err.message);
+
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+      error?: { message?: string };
+    };
+    const content = data.choices?.[0]?.message?.content?.trim();
+    if (!content) {
+      throw new Error(data.error?.message || "Empty OpenRouter response.");
+    }
+    return content;
+  } finally {
+    clearTimeout(timer);
   }
-  return formatFriendlyApiMessage(String(err || "Vision analysis could not complete."));
 }
 
 /**
- * Generates structured JSON using gemini-3.8-flash as the sole primary model
- * (no gemini-4-hydrogen), with fast-lite backup only if 3.8-flash fails.
+ * Silent multi-provider vision failover chain:
+ * 1) Gemini (`gemini-3.8-flash`)
+ * 2) OpenRouter Qwen Vision (`qwen/qwen2.5-vl-72b-instruct:free`)
+ * 3) OpenRouter Qwen Vision fallback (`qwen/qwen2.5-vl-32b-instruct:free`)
+ * Validates parsed JSON on every attempt so invalid JSON silently triggers the next provider.
  */
 export async function generateStructuredJsonWithFailover(params: {
-  apiKey: string;
+  geminiKey?: string;
+  openRouterKey?: string;
   systemInstruction: string;
+  userText: string;
+  images: ImageInput[];
   parts: Part[];
   maxOutputTokens?: number;
-}): Promise<{ text: string; modelUsed: string }> {
-  const ai = new GoogleGenAI({
-    apiKey: params.apiKey,
-    httpOptions: { timeout: 18000 },
-  });
+}): Promise<{ text: string }> {
+  const maxTokens = params.maxOutputTokens ?? 3800;
+  const failures: string[] = [];
 
-  const callModel = async (
-    model: string,
-    capMs: number
-  ): Promise<{ text: string; modelUsed: string }> => {
-    const res = await withTimeout(
-      ai.models.generateContent({
-        model,
-        contents: [{ role: "user", parts: params.parts }],
-        config: {
-          systemInstruction: params.systemInstruction,
-          responseMimeType: "application/json",
-          maxOutputTokens: params.maxOutputTokens ?? 3800,
-        },
-      }),
-      capMs,
-      model
-    );
-    if (!res.text?.trim()) {
-      throw new Error(`${model} returned an empty response.`);
-    }
-    return { text: res.text, modelUsed: model };
-  };
-
-  const sequence: Array<{ model: string; capMs: number }> = [
-    { model: "gemini-3.8-flash", capMs: 18000 },
-    { model: "gemini-3.5-flash-lite", capMs: 12000 },
-  ];
-
-  const errors: string[] = [];
-  for (const candidate of sequence) {
+  // Provider 1: Gemini (gemini-3.8-flash)
+  if (params.geminiKey) {
     try {
-      return await callModel(candidate.model, candidate.capMs);
+      const ai = new GoogleGenAI({
+        apiKey: params.geminiKey,
+        httpOptions: { timeout: 14000 },
+      });
+      const res = await withTimeout(
+        ai.models.generateContent({
+          model: "gemini-3.8-flash",
+          contents: [{ role: "user", parts: params.parts }],
+          config: {
+            systemInstruction: params.systemInstruction,
+            responseMimeType: "application/json",
+            maxOutputTokens: maxTokens,
+          },
+        }),
+        14000,
+        "gemini-3.8-flash"
+      );
+      if (!res.text?.trim()) {
+        throw new Error("Empty Gemini response.");
+      }
+      // Verify valid JSON before accepting
+      parseModelJson<Record<string, unknown>>(res.text);
+      return { text: res.text };
     } catch (err) {
-      const readable = extractReadableError(err);
-      errors.push(readable);
-      console.warn(`[gemini] ${candidate.model} failed ->`, readable);
+      const msg = err instanceof Error ? err.message : String(err);
+      failures.push(msg);
+      console.warn("[vision-failover] Primary Gemini failed, switching silently to OpenRouter Qwen:", msg.slice(0, 140));
     }
   }
 
-  throw new Error(errors[0] || "Vision service is temporarily unavailable. Please retry.");
+  // Provider 2: OpenRouter Qwen Vision (72B free -> 32B free)
+  if (params.openRouterKey) {
+    const qwenModels = [
+      "qwen/qwen2.5-vl-72b-instruct:free",
+      "qwen/qwen2.5-vl-32b-instruct:free",
+    ];
+    for (const model of qwenModels) {
+      try {
+        const rawText = await callOpenRouterQwenVision({
+          openRouterKey: params.openRouterKey,
+          model,
+          systemInstruction: params.systemInstruction,
+          userText: params.userText,
+          images: params.images,
+          maxOutputTokens: maxTokens,
+          timeoutMs: 18000,
+        });
+        // Verify valid JSON and return cleanly normalized JSON text
+        const parsed = parseModelJson<Record<string, unknown>>(rawText);
+        return { text: JSON.stringify(parsed) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        failures.push(msg);
+        console.warn(`[vision-failover] ${model} failed:`, msg.slice(0, 140));
+      }
+    }
+  }
+
+  throw new Error(
+    formatFriendlyApiMessage(
+      failures[failures.length - 1] || "Vision service unavailable."
+    )
+  );
 }
 
 export const ALL_ARCHETYPES: VisualArchetype[] = [
