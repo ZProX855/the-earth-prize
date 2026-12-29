@@ -238,17 +238,20 @@ Return STRICT COMPACT JSON ONLY:
     const chosenCandidates = [] as typeof topCompatible;
     const usedSlugs = new Set<string>();
     const usedArchetypes = new Set<VisualArchetype>();
+    const usedCategories = new Set<string>();
     const localizedTextBySlug = new Map<string, { title?: string; description?: string }>();
 
-    // First honor valid, physically compatible, non-excluded slugs returned by the AI
+    // First honor valid, high-impact, physically compatible, distinct-category slugs returned by the AI
     for (const rawIdea of parsed.ideas ?? []) {
       const slug = rawIdea.slug?.trim().toLowerCase();
       if (!slug) continue;
       const verified = getCatalogEntryBySlug(slug);
       const scored = compatibleBySlug.get(slug);
       if (!verified || !scored) continue;
+      const catKey = verified.category.toLowerCase();
       if (usedSlugs.has(slug) || excludeSet.has(slug)) continue;
       if (usedArchetypes.has(verified.archetype)) continue;
+      if (usedCategories.has(catKey)) continue;
 
       localizedTextBySlug.set(slug, {
         title: rawIdea.title?.trim(),
@@ -257,10 +260,24 @@ Return STRICT COMPACT JSON ONLY:
       chosenCandidates.push(scored);
       usedSlugs.add(slug);
       usedArchetypes.add(verified.archetype);
+      usedCategories.add(catKey);
       if (chosenCandidates.length >= 3) break;
     }
 
-    // Fill any remaining slots with highest-scoring verified catalog candidates (bonus for multi-quantity & hybrid combos)
+    // Pass 2: fill remaining slots with highest-scoring distinct-category verified catalog candidates
+    for (const candidate of topCompatible) {
+      if (chosenCandidates.length >= 3) break;
+      const catKey = candidate.entry.category.toLowerCase();
+      if (usedSlugs.has(candidate.entry.slug)) continue;
+      if (usedArchetypes.has(candidate.entry.archetype)) continue;
+      if (usedCategories.has(catKey)) continue;
+      chosenCandidates.push(candidate);
+      usedSlugs.add(candidate.entry.slug);
+      usedArchetypes.add(candidate.entry.archetype);
+      usedCategories.add(catKey);
+    }
+
+    // Pass 3: fill remaining slots with highest-scoring distinct archetypes
     for (const candidate of topCompatible) {
       if (chosenCandidates.length >= 3) break;
       if (usedSlugs.has(candidate.entry.slug)) continue;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T22:27:26.155Z",
+  "generatedAt": "2026-12-29T22:51:36.743Z",
   "totalIdeas": 108,
   "counts": {
     "sketchExisting": 32,
@@ -565,8 +565,8 @@
       "archetype": "cable_spool",
       "sketchPath": "public/images/concepts/sketch/cap-cable-winder-clip.webp",
       "realisticPath": "public/images/concepts/realistic/cap-cable-winder-clip.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two side-notched blue plastic caps clipping a coiled USB cable neatly, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of clean notched blue bottle caps neatly anchoring two white charging cables on a pale desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two round blue threaded plastic bottle caps cut with small U-shaped side slots holding a thin charging cord pinched inside each cap rim on a pale desk, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of two matte blue recycled plastic bottle caps with neat side cord notches clamping white USB charging cables flat on a clean desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "cap-wall-hooks-mini",
@@ -1015,8 +1015,8 @@
       "archetype": "desk_caddy",
       "sketchPath": "public/images/concepts/sketch/combo-twin-bottle-desk-station.webp",
       "realisticPath": "public/images/concepts/realistic/combo-twin-bottle-desk-station.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two clear trimmed PET bottle cups seated snugly inside a folded kraft cardboard tray base, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of two kraft-banded PET bottle cups nested inside a tailored corrugated kraft desk tray holding pens, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two clear transparent ribbed PET plastic bottle bottom-halves cut open at 11 cm height standing side by side inside a shallow folded corrugated kraft cardboard tray base with neat pens inside, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of two clear trimmed ribbed PET bottle cups wrapped with thin kraft bands nested snugly inside a folded corrugated kraft desk tray holding minimalist pens, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-triple-bottle-wall-rack",
@@ -1025,8 +1025,8 @@
       "archetype": "vertical_planter",
       "sketchPath": "public/images/concepts/sketch/combo-triple-bottle-wall-rack.webp",
       "realisticPath": "public/images/concepts/realistic/combo-triple-bottle-wall-rack.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of three staggered clear PET bottle pockets mounted cleanly on a crisp kraft backing sheet, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of three matching clear trimmed PET organizer pods mounted neatly on a sage-trimmed kraft board, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a flat upright corrugated kraft cardboard wall backing panel with three clear transparent ribbed PET plastic bottle lower-halves cut open at the top like pockets mounted in staggered rows with pencils and small scissors visible inside, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of three clear trimmed open-top ribbed PET bottle wall pockets mounted neatly in staggered alignment on a crisp kraft cardboard backing board holding studio stationery, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-bottle-straw-cap-bird-feeder",
@@ -1035,8 +1035,8 @@
       "archetype": "bird_feeder",
       "sketchPath": "public/images/concepts/sketch/combo-bottle-straw-cap-bird-feeder.webp",
       "realisticPath": "public/images/concepts/realistic/combo-bottle-straw-cap-bird-feeder.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clear ribbed PET bottle gravity bird feeder with blue cap and horizontal straw perch, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a minimalist outdoor PET bird feeder featuring a teal cord hanger, blue cap, and neat perch, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of one clear transparent ribbed PET plastic bottle hanging upright by thin cord at its neck with a blue threaded cap on top, filled halfway with small seeds, a horizontal turquoise drinking straw pushed straight through the lower wall as a perch above tiny side seed cutouts, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean transparent ribbed PET plastic bottle bird feeder hung with jute cord, blue threaded cap, visible birdseed inside, and a horizontal recycled straw perch, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-bottle-straw-herb-planter",
@@ -1045,8 +1045,8 @@
       "archetype": "self_watering_planter",
       "sketchPath": "public/images/concepts/sketch/combo-bottle-straw-herb-planter.webp",
       "realisticPath": "public/images/concepts/realistic/combo-bottle-straw-herb-planter.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway ribbed PET bottle herb planter with cap hole and trimmed straw wick into water, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a clean clear ribbed PET bottle self-watering herb pod with blue cap and straw wick into water, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway clear transparent ribbed PET plastic bottle self-watering planter where the inverted ribbed upper bottle funnel with its blue threaded plastic cap rests cleanly inside a clear lower bottle water reservoir, with one narrow straight turquoise drinking straw passing straight through a hole in the blue cap down into pale blue water below and dark soil with small green basil leaves in the funnel above, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crystal-clear ribbed PET plastic bottle self-watering herb planter showing the inverted top funnel with blue cap nested inside a clear lower water reservoir, a visible slender straw wick passing through the cap into clean water, and lush green basil growing in soil above, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-cardboard-paper-frame",
@@ -1055,8 +1055,8 @@
       "archetype": "cardboard_mail_pocket",
       "sketchPath": "public/images/concepts/sketch/combo-cardboard-paper-frame.webp",
       "realisticPath": "public/images/concepts/realistic/combo-cardboard-paper-frame.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a stepped kraft shadow frame filled with layered crisp folded paper triangles, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a minimalist framed paper-and-kraft geometric relief art piece in soft studio sidelight, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a square stepped corrugated kraft cardboard shadow-box frame containing crisp layered geometric folded white paper triangles arranged in subtle 3D relief, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist framed architectural relief art piece combining a corrugated kraft box frame with folded matte white paper geometric triangles, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-cardboard-paper-drawer-liner",
@@ -1065,8 +1065,8 @@
       "archetype": "cardboard_desk_tray",
       "sketchPath": "public/images/concepts/sketch/combo-cardboard-paper-drawer-liner.webp",
       "realisticPath": "public/images/concepts/realistic/combo-cardboard-paper-drawer-liner.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cross-divided kraft drawer organizer wrapped cleanly in soft pale matte paper, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a boutique matte-paper-lined corrugated kraft drawer organizer sorting desk essentials, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a shallow rectangular corrugated kraft cardboard drawer organizer box with intersecting slotted grid walls neatly lined inside with crisp pale mint and white matte paper, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a boutique matte-paper-lined corrugated kraft cardboard drawer organizer with crisp grid cells holding minimalist stationery, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-cardboard-cap-mosaic-tray",
@@ -1075,8 +1075,8 @@
       "archetype": "cap_mosaic",
       "sketchPath": "public/images/concepts/sketch/combo-cardboard-cap-mosaic-tray.webp",
       "realisticPath": "public/images/concepts/realistic/combo-cardboard-cap-mosaic-tray.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a square kraft valet tray lined cleanly with colorful geometric plastic bottle caps, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a crisp kraft-bordered desk valet tray inlaid with cobalt, teal, and white bottle caps, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a shallow square corrugated kraft cardboard tray with folded rim walls holding six or more round blue, teal, and mint plastic bottle caps arranged cleanly in a geometric flat mosaic grid on the tray floor, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp kraft-bordered desk valet tray whose interior base is neatly inlaid with a flat geometric pattern of blue, teal, and white plastic bottle caps, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-cardboard-cap-tic-tac-toe",
@@ -1085,8 +1085,8 @@
       "archetype": "cap_mosaic",
       "sketchPath": "public/images/concepts/sketch/combo-cardboard-cap-tic-tac-toe.webp",
       "realisticPath": "public/images/concepts/realistic/combo-cardboard-cap-tic-tac-toe.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a folded kraft cardboard tic-tac-toe board with blue and white plastic bottle caps, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a minimalist flat kraft cardboard tic-tac-toe board paired with ten cobalt and white caps, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a flat square corrugated kraft cardboard game board drawn with a clean 3x3 notched grid holding alternating round blue and white plastic bottle cap tokens placed neatly inside the grid cells, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist flat kraft cardboard tic-tac-toe game board accompanied by neat round cobalt blue and matte white plastic bottle cap playing pieces, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     }
   ]
 }

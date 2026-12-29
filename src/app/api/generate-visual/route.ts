@@ -51,11 +51,12 @@ function parseDataUrlToBytes(
 
 async function readCanonicalReference(
   mode: VisualMode,
-  hintText: string
+  hintText: string,
+  originUrl?: string
 ): Promise<InputImageBlob | null> {
+  const relPath = pickCanonicalReferencePath(mode, hintText);
+  const filename = path.basename(relPath);
   try {
-    const relPath = pickCanonicalReferencePath(mode, hintText);
-    const filename = path.basename(relPath);
     const absPath = path.join(
       /*turbopackIgnore: true*/ process.cwd(),
       "public",
@@ -71,7 +72,21 @@ async function readCanonicalReference(
       filename,
     };
   } catch {
-    return null;
+    // Fallback over HTTP on Vercel Serverless when public/ assets are served from CDN
+    if (!originUrl) return null;
+    try {
+      const publicUrl = new URL(`/images/concepts/${mode}/${filename}`, originUrl);
+      const res = await fetch(publicUrl.toString());
+      if (!res.ok) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      return {
+        data: new Uint8Array(buf),
+        mimeType: "image/webp",
+        filename,
+      };
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -85,9 +100,9 @@ export async function POST(req: Request) {
     let itemsDetected: DetectedWasteItem[] = [];
     let width = 1024;
     let height = 768;
-    let guidance: number | undefined;
+    let guidance: number = 5.0;
     let seed: number | undefined;
-    let useStyleReference = false;
+    let useStyleReference = true;
     let bypassLocalCache = false;
     const inputImages: InputImageBlob[] = [];
 
@@ -108,7 +123,7 @@ export async function POST(req: Request) {
       if (Number.isFinite(g) && g > 0) guidance = g;
       const s = Number(form.get("seed"));
       if (Number.isFinite(s)) seed = Math.round(s);
-      useStyleReference = form.get("useStyleReference") === "true";
+      useStyleReference = form.get("useStyleReference") !== "false";
       bypassLocalCache = form.get("bypassLocalCache") === "true";
 
       for (let i = 0; i < 4; i++) {
@@ -150,7 +165,7 @@ export async function POST(req: Request) {
       if (typeof body.seed === "number" && Number.isFinite(body.seed)) {
         seed = Math.round(body.seed);
       }
-      useStyleReference = Boolean(body.useStyleReference);
+      useStyleReference = body.useStyleReference !== false;
       bypassLocalCache = Boolean(body.bypassLocalCache);
 
       if (Array.isArray(body.inputImages)) {
@@ -221,13 +236,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3. Optionally attach a canonical local style reference when text-to-image requests it
+    // 3. Always attach canonical local material-family reference as input_image_0 for style fidelity
     const finalInputImages: InputImageBlob[] = [...inputImages];
     if (!isEditMode && useStyleReference && finalInputImages.length === 0) {
-      const refBlob = await readCanonicalReference(
-        mode,
-        `${slug} ${projectTitle} ${finalPrompt}`
-      );
+      const materialHint = [
+        catalogEntry?.group || "",
+        slug,
+        projectTitle,
+        ...itemsDetected.map((i) => `${i.material} ${i.label}`),
+      ].join(" ");
+      const refBlob = await readCanonicalReference(mode, materialHint, req.url);
       if (refBlob) finalInputImages.push(refBlob);
     }
 

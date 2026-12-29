@@ -114,7 +114,7 @@ export function createCloudflareFlux2Provider(options?: {
 
       const width = input.width ?? 1024;
       const height = input.height ?? 768;
-      const timeoutMs = input.timeoutMs ?? 45000;
+      const timeoutMs = input.timeoutMs ?? 52000;
       const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${CLOUDFLARE_FLUX2_MODEL_ID}`;
 
       const formData = new FormData();
@@ -122,9 +122,12 @@ export function createCloudflareFlux2Provider(options?: {
       formData.append("width", String(width));
       formData.append("height", String(height));
 
-      if (typeof input.guidance === "number" && Number.isFinite(input.guidance)) {
-        formData.append("guidance", String(input.guidance));
-      }
+      const guidanceVal =
+        typeof input.guidance === "number" && Number.isFinite(input.guidance)
+          ? input.guidance
+          : 5.0;
+      formData.append("guidance", String(guidanceVal));
+
       if (typeof input.seed === "number" && Number.isFinite(input.seed)) {
         formData.append("seed", String(Math.round(input.seed)));
       }

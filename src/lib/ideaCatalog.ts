@@ -168,7 +168,7 @@ const CAP_SPECS: RawIdeaSpec[] = [
   ["cap-fridge-magnets", "Color-Dot Fridge Magnets", "Smooth matte caps fitted with tiny adhesive magnets clipping notes stylishly.", "Kitchen", "cap_mosaic", { plastic_cap: 4 }, [], "easy", 12, 25, "four neatly spaced blue, teal, and white round plastic caps as minimal fridge magnets", "minimalist recycled bottle cap magnets neatly pinning cream paper notes on a matte fridge"],
   ["cap-checker-game-set", "Pocket Checkers Token Set", "Matched alternating-color caps sorted cleanly for portable tabletop checkers.", "Games", "cap_mosaic", { plastic_cap: 12 }, ["cardboard"], "easy", 15, 55, "two neat rows of contrasting colored plastic bottle cap game pieces", "a clean handmade game set of cobalt and white bottle caps arranged on a kraft grid board"],
   ["cap-tic-tac-toe-board", "Nine-Cell Travel Tic-Tac-Toe", "Six contrasting bottle caps paired with a compact scored grid board.", "Games", "cap_mosaic", { plastic_cap: 6 }, ["cardboard"], "easy", 15, 45, "a compact 3x3 kraft grid holding alternating blue and mint plastic cap tokens", "a charming minimal tic-tac-toe board made of kraft card and crisp blue and mint bottle caps"],
-  ["cap-cable-winder-clip", "Slotted Mini Cable Clip", "Notched plastic cap pairs clamping loose charging cords flush against desk edges.", "Tech Desk", "cable_spool", { plastic_cap: 2 }, [], "easy", 10, 15, "two side-notched blue plastic caps clipping a coiled USB cable neatly", "clean notched blue bottle caps neatly anchoring two white charging cables on a pale desk"],
+  ["cap-cable-winder-clip", "Slotted Mini Cable Clip", "Notched plastic cap pairs clamping loose charging cords flush against desk edges.", "Tech Desk", "cable_spool", { plastic_cap: 2 }, [], "easy", 10, 15, "two round blue threaded plastic bottle caps cut with small U-shaped side slots holding a thin charging cord pinched inside each cap rim on a pale desk", "two matte blue recycled plastic bottle caps with neat side cord notches clamping white USB charging cables flat on a clean desk"],
   ["cap-wall-hooks-mini", "Micro-Peg Wall Hooks", "Sturdy caps anchored flat for lightweight lanyards, hair ties, and mask loops.", "Wall Storage", "cap_mosaic", { plastic_cap: 3 }, [], "easy", 14, 20, "three aligned round plastic bottle caps mounted horizontally as sleek micro wall pegs", "three minimalist matte blue bottle caps arranged evenly on a white wall holding thin cords"],
   ["cap-toothpick-holder", "Twin-Cap Capsule Holder", "Tall rimmed cap cylinder nesting travel pins, cotton swabs, or toothpicks dry.", "Travel", "cable_spool", { plastic_cap: 2 }, [], "easy", 10, 15, "two plastic bottle caps joined face-to-face into a miniature pocket capsule", "a tidy miniature blue cap capsule resting open beside wooden toothpicks on linen"],
   ["cap-pill-organizer-mini", "Daily Micro-Tray Organizer", "Row of labeled clean caps aligned flat to sort tiny beads or daily vitamins.", "Daily Utility", "cap_mosaic", { plastic_cap: 5 }, ["cardboard"], "easy", 12, 35, "five aligned plastic bottle caps mounted on a slim flat strip as a compartment sorter", "a crisp row of five white and teal bottle caps mounted on a clean kraft strip"],
@@ -229,14 +229,14 @@ const JAR_SPECS: RawIdeaSpec[] = [
 
 // 8 Multi-Quantity & Hybrid Combo ideas (bringing total to 108 unique verified ideas!)
 const HYBRID_SPECS: RawIdeaSpec[] = [
-  ["combo-twin-bottle-desk-station", "Twin-Bottle Cardboard Desk Station", "Two trimmed bottle cups anchored snugly inside a notched folded kraft tray base.", "Home Office", "desk_caddy", { pet_bottle: 2, cardboard: 1 }, ["paper"], "easy", 22, 280, "two clear trimmed PET bottle cups seated snugly inside a folded kraft cardboard tray base", "two kraft-banded PET bottle cups nested inside a tailored corrugated kraft desk tray holding pens"],
-  ["combo-triple-bottle-wall-rack", "Triple-Pod Modular Storage Wall", "Three staggered bottle compartments framed against a reinforced kraft backing board.", "Wall Storage", "vertical_planter", { pet_bottle: 3, cardboard: 1 }, ["plastic_cap"], "medium", 32, 390, "three staggered clear PET bottle pockets mounted cleanly on a crisp kraft backing sheet", "three matching clear trimmed PET organizer pods mounted neatly on a sage-trimmed kraft board"],
-  ["combo-bottle-straw-cap-bird-feeder", "Straw-Perch Gravity Bird Feeder", "Inverted seed hopper with capped neck and bent-straw perch crossing cleanly through.", "Outdoor", "bird_feeder", { pet_bottle: 1, straw: 1, plastic_cap: 1 }, [], "medium", 24, 150, "a clear ribbed PET bottle gravity bird feeder with blue cap and horizontal straw perch", "a minimalist outdoor PET bird feeder featuring a teal cord hanger, blue cap, and neat perch"],
-  ["combo-bottle-straw-herb-planter", "Self-Watering Straw-Wick Herb Pod", "Twin bottle halves paired with a trimmed straw wick passing straight through the cap.", "Gardening", "self_watering_planter", { pet_bottle: 2, straw: 1, plastic_cap: 1 }, [], "easy", 22, 220, "a cutaway ribbed PET bottle herb planter with cap hole and trimmed straw wick into water", "a clean clear ribbed PET bottle self-watering herb pod with blue cap and straw wick into water"],
-  ["combo-cardboard-paper-frame", "Layered Architectural Relief Frame", "Stepped kraft backing overlaid with crisp folded white paper geometric reliefs.", "Decor", "cardboard_mail_pocket", { cardboard: 1, paper: 1 }, [], "easy", 25, 130, "a stepped kraft shadow frame filled with layered crisp folded paper triangles", "a minimalist framed paper-and-kraft geometric relief art piece in soft studio sidelight"],
-  ["combo-cardboard-paper-drawer-liner", "Paper-Lined Drawer Grid Organizer", "Sturdy slotted kraft box panels wrapped neatly in smooth matte paper lining.", "Closet & Desk", "cardboard_desk_tray", { cardboard: 1, paper: 1 }, [], "easy", 24, 175, "a cross-divided kraft drawer organizer wrapped cleanly in soft pale matte paper", "a boutique matte-paper-lined corrugated kraft drawer organizer sorting desk essentials"],
-  ["combo-cardboard-cap-mosaic-tray", "Cap-Mosaic Framed Valet Tray", "Shallow folded kraft border tray showcasing a neat patterned cap inlay base.", "Decor", "cap_mosaic", { cardboard: 1, plastic_cap: 6 }, ["paper"], "medium", 28, 145, "a square kraft valet tray lined cleanly with colorful geometric plastic bottle caps", "a crisp kraft-bordered desk valet tray inlaid with cobalt, teal, and white bottle caps"],
-  ["combo-cardboard-cap-tic-tac-toe", "Portable Cap Tic-Tac-Toe Board", "Folded kraft game grid board storing contrasting blue and white cap tokens flat.", "Games", "cap_mosaic", { cardboard: 1, plastic_cap: 10 }, ["paper"], "easy", 18, 125, "a folded kraft cardboard tic-tac-toe board with blue and white plastic bottle caps", "a minimalist flat kraft cardboard tic-tac-toe board paired with ten cobalt and white caps"],
+  ["combo-twin-bottle-desk-station", "Twin-Bottle Cardboard Desk Station", "Two trimmed bottle cups anchored snugly inside a notched folded kraft tray base.", "Home Office", "desk_caddy", { pet_bottle: 2, cardboard: 1 }, ["paper"], "easy", 22, 280, "two clear transparent ribbed PET plastic bottle bottom-halves cut open at 11 cm height standing side by side inside a shallow folded corrugated kraft cardboard tray base with neat pens inside", "two clear trimmed ribbed PET bottle cups wrapped with thin kraft bands nested snugly inside a folded corrugated kraft desk tray holding minimalist pens"],
+  ["combo-triple-bottle-wall-rack", "Triple-Pod Modular Storage Wall", "Three staggered bottle compartments framed against a reinforced kraft backing board.", "Wall Storage", "vertical_planter", { pet_bottle: 3, cardboard: 1 }, ["plastic_cap"], "medium", 32, 390, "a flat upright corrugated kraft cardboard wall backing panel with three clear transparent ribbed PET plastic bottle lower-halves cut open at the top like pockets mounted in staggered rows with pencils and small scissors visible inside", "three clear trimmed open-top ribbed PET bottle wall pockets mounted neatly in staggered alignment on a crisp kraft cardboard backing board holding studio stationery"],
+  ["combo-bottle-straw-cap-bird-feeder", "Straw-Perch Gravity Bird Feeder", "Inverted seed hopper with capped neck and bent-straw perch crossing cleanly through.", "Outdoor", "bird_feeder", { pet_bottle: 1, straw: 1, plastic_cap: 1 }, [], "medium", 24, 150, "one clear transparent ribbed PET plastic bottle hanging upright by thin cord at its neck with a blue threaded cap on top, filled halfway with small seeds, a horizontal turquoise drinking straw pushed straight through the lower wall as a perch above tiny side seed cutouts", "a clean transparent ribbed PET plastic bottle bird feeder hung with jute cord, blue threaded cap, visible birdseed inside, and a horizontal recycled straw perch"],
+  ["combo-bottle-straw-herb-planter", "Self-Watering Straw-Wick Herb Pod", "Twin bottle halves paired with a trimmed straw wick passing straight through the cap.", "Gardening", "self_watering_planter", { pet_bottle: 2, straw: 1, plastic_cap: 1 }, [], "easy", 22, 220, "a cutaway clear transparent ribbed PET plastic bottle self-watering planter where the inverted ribbed upper bottle funnel with its blue threaded plastic cap rests cleanly inside a clear lower bottle water reservoir, with one narrow straight turquoise drinking straw passing straight through a hole in the blue cap down into pale blue water below and dark soil with small green basil leaves in the funnel above", "a crystal-clear ribbed PET plastic bottle self-watering herb planter showing the inverted top funnel with blue cap nested inside a clear lower water reservoir, a visible slender straw wick passing through the cap into clean water, and lush green basil growing in soil above"],
+  ["combo-cardboard-paper-frame", "Layered Architectural Relief Frame", "Stepped kraft backing overlaid with crisp folded white paper geometric reliefs.", "Decor", "cardboard_mail_pocket", { cardboard: 1, paper: 1 }, [], "easy", 25, 130, "a square stepped corrugated kraft cardboard shadow-box frame containing crisp layered geometric folded white paper triangles arranged in subtle 3D relief", "a minimalist framed architectural relief art piece combining a corrugated kraft box frame with folded matte white paper geometric triangles"],
+  ["combo-cardboard-paper-drawer-liner", "Paper-Lined Drawer Grid Organizer", "Sturdy slotted kraft box panels wrapped neatly in smooth matte paper lining.", "Closet & Desk", "cardboard_desk_tray", { cardboard: 1, paper: 1 }, [], "easy", 24, 175, "a shallow rectangular corrugated kraft cardboard drawer organizer box with intersecting slotted grid walls neatly lined inside with crisp pale mint and white matte paper", "a boutique matte-paper-lined corrugated kraft cardboard drawer organizer with crisp grid cells holding minimalist stationery"],
+  ["combo-cardboard-cap-mosaic-tray", "Cap-Mosaic Framed Valet Tray", "Shallow folded kraft border tray showcasing a neat patterned cap inlay base.", "Decor", "cap_mosaic", { cardboard: 1, plastic_cap: 6 }, ["paper"], "medium", 28, 145, "a shallow square corrugated kraft cardboard tray with folded rim walls holding six or more round blue, teal, and mint plastic bottle caps arranged cleanly in a geometric flat mosaic grid on the tray floor", "a crisp kraft-bordered desk valet tray whose interior base is neatly inlaid with a flat geometric pattern of blue, teal, and white plastic bottle caps"],
+  ["combo-cardboard-cap-tic-tac-toe", "Portable Cap Tic-Tac-Toe Board", "Folded kraft game grid board storing contrasting blue and white cap tokens flat.", "Games", "cap_mosaic", { cardboard: 1, plastic_cap: 10 }, ["paper"], "easy", 18, 125, "a flat square corrugated kraft cardboard game board drawn with a clean 3x3 notched grid holding alternating round blue and white plastic bottle cap tokens placed neatly inside the grid cells", "a minimalist flat kraft cardboard tic-tac-toe game board accompanied by neat round cobalt blue and matte white plastic bottle cap playing pieces"],
 ];
 
 export const IDEA_CATALOG: CatalogIdeaEntry[] = [
@@ -366,22 +366,56 @@ export function evaluateCatalogCompatibility(
     if (rem > 0) leftoverMaterials[matKey] = rem;
   }
 
-  // Score: heavily reward ideas using MORE detected items/types/quantities
+  const totalDetectedQty = keysPresent.reduce(
+    (sum, k) => sum + (detectedCounts[k] ?? 0),
+    0
+  );
+  const totalUsedQty = (Object.values(usedMaterials) as number[]).reduce(
+    (sum, q) => sum + (q || 0),
+    0
+  );
+  const utilizationRatio = totalDetectedQty > 0 ? totalUsedQty / totalDetectedQty : 1;
+
+  // Hard Disqualifier 3: When 5+ total items are uploaded, ban trivial tiny ideas (e.g., 2x Cap clip)
+  const isTinySingleGroupIdea =
+    (entry.group === "plastic_cap" || entry.group === "straw") && totalMinUsed <= 2;
+  if (totalDetectedQty >= 5 && isTinySingleGroupIdea && utilizationRatio < 0.35) {
+    return null;
+  }
+
+  // Score: heavily reward high-yield, multi-material, functionally rich concepts
   let score = 20;
-  score += totalMinUsed * 14;
-  score += Object.keys(entry.minMaterials).length * 22;
-  score += optionalMatched * 8;
-  if (entry.group === "hybrid") score += 18;
+  score += totalMinUsed * 16;
+  score += totalUsedQty * 8;
+  score += Object.keys(entry.minMaterials).length * 28;
+  score += optionalMatched * 10;
+  if (entry.group === "hybrid") score += 32;
+
+  // Strong utilization threshold bonus/penalty when user uploads larger hauls (5+ items)
+  if (totalDetectedQty >= 5) {
+    if (utilizationRatio >= 0.5) {
+      score += 65;
+    } else if (utilizationRatio >= 0.4) {
+      score += 40;
+    } else if (utilizationRatio < 0.3) {
+      score -= 90;
+    } else {
+      score -= 40;
+    }
+    if (totalUsedQty <= 2) {
+      score -= 80;
+    }
+  }
 
   // Reward matching detected multi-quantity (e.g., if user has 3 bottles, prefer 2x/3x builds)
   if ((detectedCounts.pet_bottle ?? 0) >= 2 && (entry.minMaterials.pet_bottle ?? 0) >= 2) {
-    score += 20;
+    score += 24;
   }
   if ((detectedCounts.cardboard ?? 0) >= 2 && (entry.minMaterials.cardboard ?? 0) >= 2) {
-    score += 18;
+    score += 20;
   }
   if ((detectedCounts.plastic_cap ?? 0) >= 4 && (entry.minMaterials.plastic_cap ?? 0) >= 4) {
-    score += 22;
+    score += 24;
   }
 
   // Light goal alignment bonus
@@ -395,8 +429,8 @@ export function evaluateCatalogCompatibility(
     score += 14;
   }
 
-  // Small freshness jitter so repeated scans feel fresh without ignoring compatibility
-  score += Math.random() * 16;
+  // Small freshness jitter so repeated scans feel fresh without overriding high-impact builds
+  score += Math.random() * 10;
 
   // Heavy penalty for previously excluded titles/slugs (only used as fallback if pool exhausted)
   if (
@@ -439,8 +473,22 @@ export function selectTopCatalogCandidates(
   const picked: ScoredCatalogCandidate[] = [];
   const usedSlugs = new Set<string>();
   const usedArchetypes = new Set<VisualArchetype>();
+  const usedCategories = new Set<string>();
 
-  // Pass 1: maximize unique archetypes
+  // Pass 1: maximize distinct functional categories AND unique archetypes
+  for (const candidate of scored) {
+    if (picked.length >= limit) break;
+    const catKey = candidate.entry.category.toLowerCase();
+    if (usedSlugs.has(candidate.entry.slug)) continue;
+    if (usedArchetypes.has(candidate.entry.archetype)) continue;
+    if (usedCategories.has(catKey)) continue;
+    picked.push(candidate);
+    usedSlugs.add(candidate.entry.slug);
+    usedArchetypes.add(candidate.entry.archetype);
+    usedCategories.add(catKey);
+  }
+
+  // Pass 2: unique archetypes if fewer than 3 distinct categories exist
   for (const candidate of scored) {
     if (picked.length >= limit) break;
     if (usedSlugs.has(candidate.entry.slug)) continue;
@@ -450,7 +498,7 @@ export function selectTopCatalogCandidates(
     usedArchetypes.add(candidate.entry.archetype);
   }
 
-  // Pass 2: fill remaining slots with unique slugs if fewer than 3 archetypes exist
+  // Pass 3: fill remaining slots with unique slugs if fewer than 3 archetypes exist
   for (const candidate of scored) {
     if (picked.length >= limit) break;
     if (usedSlugs.has(candidate.entry.slug)) continue;

@@ -81,6 +81,68 @@ export function BlueprintCarousel({
   const totalSteps = blueprint.steps.length;
   const currentStep = blueprint.steps[activeIndex] ?? blueprint.steps[0];
   const pillRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const requestedRealisticRef = useRef<Set<string>>(new Set());
+
+  // Automatically load missing Realistic Finish via Cloudflare Flux-2 when user selects Realistic Finish tab
+  useEffect(() => {
+    if (finishView !== "realistic") return;
+    const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
+    if (!bpSlug) return;
+    if (hasRealisticAsset(bpSlug) || generatedPreviews.realistic) return;
+    if (requestedRealisticRef.current.has(bpSlug)) return;
+
+    requestedRealisticRef.current.add(bpSlug);
+    let cancelled = false;
+    setIsGeneratingPreview(true);
+    setPreviewError(null);
+
+    fetch("/api/generate-visual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        slug: bpSlug,
+        mode: "realistic",
+        projectTitle: blueprint.project_title,
+        itemsDetected: blueprint.items_detected,
+        guidance: 5.0,
+        useStyleReference: true,
+      }),
+    })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => ({}))) as {
+          imageUrl?: string;
+          imageDataUrl?: string;
+          error?: string;
+        };
+        const url = data.imageDataUrl || data.imageUrl;
+        if (!res.ok || !url) {
+          throw new Error(
+            data.error || "Visual generation could not complete right now."
+          );
+        }
+        if (!cancelled) {
+          setGeneratedPreviews((prev) => ({ ...prev, realistic: url }));
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPreviewError(
+            err instanceof Error
+              ? err.message
+              : "Visual generation could not complete right now."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsGeneratingPreview(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [finishView, blueprint.slug, blueprint.project_title, blueprint.items_detected, generatedPreviews.realistic]);
 
   useEffect(() => {
     const activePill = pillRefs.current[activeIndex];
@@ -662,48 +724,6 @@ export function BlueprintCarousel({
                 : "webp";
             const downloadFilename = `${bpSlug || "blueprint"}-${finishView}.${downloadExt}`;
 
-            const handleGeneratePreview = async (targetMode: "sketch" | "realistic") => {
-              if (isGeneratingPreview) return;
-              setIsGeneratingPreview(true);
-              setPreviewError(null);
-              try {
-                const res = await fetch("/api/generate-visual", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    slug: bpSlug,
-                    mode: targetMode,
-                    projectTitle: blueprint.project_title,
-                    itemsDetected: blueprint.items_detected,
-                    useStyleReference: true,
-                  }),
-                });
-                const data = (await res.json().catch(() => ({}))) as {
-                  imageUrl?: string;
-                  imageDataUrl?: string;
-                  error?: string;
-                };
-                const url = data.imageDataUrl || data.imageUrl;
-                if (!res.ok || !url) {
-                  throw new Error(
-                    data.error || "Visual generation could not complete right now."
-                  );
-                }
-                setGeneratedPreviews((prev) => ({
-                  ...prev,
-                  [targetMode]: url,
-                }));
-              } catch (err) {
-                setPreviewError(
-                  err instanceof Error
-                    ? err.message
-                    : "Visual generation could not complete right now."
-                );
-              } finally {
-                setIsGeneratingPreview(false);
-              }
-            };
-
             const handleEditVisual = async (e: React.FormEvent) => {
               e.preventDefault();
               if (!editPrompt.trim() || isGeneratingPreview) return;
@@ -804,7 +824,7 @@ export function BlueprintCarousel({
                     </div>
                   ) : finishView === "realistic" ? (
                     <div
-                      className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE6E4] bg-[#F4F8F7] px-5 text-center"
+                      className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] px-5 text-center"
                       style={{
                         backgroundImage:
                           "linear-gradient(to right, rgba(17,75,95,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.04) 1px, transparent 1px)",
@@ -815,27 +835,26 @@ export function BlueprintCarousel({
                       <p className="font-serif text-sm font-semibold text-[#114B5F]">
                         {blueprint.project_title}
                       </p>
-                      <button
-                        type="button"
-                        disabled={isGeneratingPreview}
-                        onClick={() => handleGeneratePreview("realistic")}
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-4 py-2 text-xs font-bold text-[#C9FFE2] shadow-sm disabled:opacity-60"
-                      >
+                      <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/80 px-3 py-1 text-[11px] font-bold text-[#114B5F]">
                         {isGeneratingPreview ? (
-                          <Loader2 size={13} className="animate-spin" />
+                          <>
+                            <span className="h-1.5 w-1.5 animate-ping rounded-full bg-[#119DA4]" />
+                            {lang === "ar"
+                              ? "جاري تجهيز الشكل الواقعي…"
+                              : "Rendering realistic finish…"}
+                          </>
+                        ) : lang === "ar" ? (
+                          "المعاينة الواقعية غير متوفرة حالياً"
                         ) : (
-                          <Palette size={13} />
+                          "Realistic finish unavailable right now"
                         )}
-                        <span>
-                          {isGeneratingPreview
-                            ? lang === "ar"
-                              ? "جاري الإنشاء…"
-                              : "Generating…"
-                            : lang === "ar"
-                              ? "إنشاء الشكل الواقعي"
-                              : "Generate Realistic Finish"}
-                        </span>
-                      </button>
+                      </p>
+                      {isGeneratingPreview && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#C9FFE2]/28 to-transparent"
+                        />
+                      )}
                     </div>
                   ) : (
                     <BlueprintCanvas

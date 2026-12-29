@@ -16,11 +16,11 @@ export const CANONICAL_STYLE_REFERENCES: Record<
   readonly string[]
 > = {
   sketch: [
-    "public/images/concepts/sketch/cardboard-cable-box.webp",
+    "public/images/concepts/sketch/cardboard-tool-caddy.webp",
     "public/images/concepts/sketch/pet-self-watering-planter.webp",
   ],
   realistic: [
-    "public/images/concepts/realistic/cardboard-cable-box.webp",
+    "public/images/concepts/realistic/cardboard-tool-caddy.webp",
     "public/images/concepts/realistic/pet-self-watering-planter.webp",
   ],
 };
@@ -51,7 +51,8 @@ export function pickCanonicalReferencePath(
   hintText = ""
 ): string {
   const refs = CANONICAL_STYLE_REFERENCES[mode];
-  if (/bottle|pet|planter|herb|jar|cup|straw|cap/i.test(hintText)) {
+  // PET, hybrid multi-material, cap, straw, jar, and planter concepts reference the PET planter DNA
+  if (/bottle|pet|planter|herb|jar|cup|straw|cap|tin|hybrid|combo|feeder|spinner|lantern/i.test(hintText)) {
     return refs[1] ?? refs[0];
   }
   return refs[0];

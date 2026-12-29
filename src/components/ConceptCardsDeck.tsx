@@ -10,11 +10,10 @@ import {
   Compass,
   Download,
   Leaf,
-  Loader2,
   Palette,
   RefreshCw,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hasSketchAsset } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
@@ -52,22 +51,99 @@ export function ConceptCardsDeck({
   const [generatedSketches, setGeneratedSketches] = useState<
     Record<string, string>
   >({});
-  const [generatingSlug, setGeneratingSlug] = useState<string | null>(null);
-  const [genError, setGenError] = useState<string | null>(null);
+  const [pendingSlugs, setPendingSlugs] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [genErrors, setGenErrors] = useState<Record<string, string>>({});
+  const requestedSlugsRef = useRef<Set<string>>(new Set());
 
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
 
-  // Preload any existing editorial catalog sketches for instant swiping
+  // Preload local catalog sketches AND automatically fire parallel Flux-2 requests for missing ones
   useEffect(() => {
     if (typeof window === "undefined") return;
-    ideas.forEach((idea) => {
-      if (idea.slug && hasSketchAsset(idea.slug) && idea.sketchImage) {
+    let cancelled = false;
+
+    const toGenerate: ConceptIdea[] = [];
+    for (const idea of ideas) {
+      const slug = idea.slug?.trim().toLowerCase() || "";
+      if (!slug) continue;
+      if (hasSketchAsset(slug) && idea.sketchImage) {
         const preload = new window.Image();
         preload.src = idea.sketchImage;
+        continue;
       }
+      if (!requestedSlugsRef.current.has(slug)) {
+        requestedSlugsRef.current.add(slug);
+        toGenerate.push(idea);
+      }
+    }
+
+    if (toGenerate.length === 0) return;
+
+    setPendingSlugs((prev) => {
+      const next = new Set(prev);
+      toGenerate.forEach((i) => {
+        if (i.slug) next.add(i.slug.trim().toLowerCase());
+      });
+      return next;
     });
-  }, [ideas]);
+
+    void Promise.all(
+      toGenerate.map(async (idea) => {
+        const slug = idea.slug!.trim().toLowerCase();
+        try {
+          const res = await fetch("/api/generate-visual", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              slug,
+              mode: "sketch",
+              projectTitle: idea.title,
+              itemsDetected,
+              guidance: 5.0,
+              useStyleReference: true,
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            imageUrl?: string;
+            imageDataUrl?: string;
+            error?: string;
+          };
+          const url = data.imageDataUrl || data.imageUrl;
+          if (!res.ok || !url) {
+            throw new Error(data.error || "Could not generate sketch.");
+          }
+          if (!cancelled) {
+            setGeneratedSketches((prev) => ({ ...prev, [slug]: url }));
+          }
+        } catch (err) {
+          if (!cancelled) {
+            setGenErrors((prev) => ({
+              ...prev,
+              [slug]:
+                err instanceof Error
+                  ? err.message
+                  : "Could not generate sketch right now.",
+            }));
+          }
+        } finally {
+          if (!cancelled) {
+            setPendingSlugs((prev) => {
+              const next = new Set(prev);
+              next.delete(slug);
+              return next;
+            });
+          }
+        }
+      })
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [ideas, itemsDetected]);
 
   if (!currentIdea) return null;
 
@@ -82,43 +158,8 @@ export function ConceptCardsDeck({
     ? currentIdea.sketchImage
     : generatedSketchUrl;
   const canRenderSketch = Boolean(activeSketchSrc);
-
-  const handleGenerateSketch = async () => {
-    if (!slugKey || generatingSlug) return;
-    setGeneratingSlug(slugKey);
-    setGenError(null);
-    try {
-      const res = await fetch("/api/generate-visual", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slug: slugKey,
-          mode: "sketch",
-          projectTitle: currentIdea.title,
-          itemsDetected,
-          useStyleReference: true,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        imageUrl?: string;
-        imageDataUrl?: string;
-        error?: string;
-      };
-      const url = data.imageDataUrl || data.imageUrl;
-      if (!res.ok || !url) {
-        throw new Error(data.error || "Could not generate sketch right now.");
-      }
-      setGeneratedSketches((prev) => ({ ...prev, [slugKey]: url }));
-    } catch (err) {
-      setGenError(
-        err instanceof Error
-          ? err.message
-          : "Could not generate sketch right now."
-      );
-    } finally {
-      setGeneratingSlug(null);
-    }
-  };
+  const isGeneratingCurrent = Boolean(slugKey && pendingSlugs.has(slugKey));
+  const currentError = slugKey ? genErrors[slugKey] : undefined;
 
   const formatMaterialTag = (tag: string) =>
     tag
@@ -295,7 +336,7 @@ export function ConceptCardsDeck({
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-1.5">
-                        {materialTags.slice(0, 2).map((tag) => (
+                        {materialTags.slice(0, 3).map((tag) => (
                           <span
                             key={tag}
                             className="rounded-full border border-[#DCE6E4] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
@@ -304,30 +345,23 @@ export function ConceptCardsDeck({
                           </span>
                         ))}
                       </div>
-                      {slugKey && (
-                        <button
-                          type="button"
-                          disabled={generatingSlug === slugKey}
-                          onClick={handleGenerateSketch}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3 py-1.5 text-[10px] font-bold text-[#C9FFE2] shadow-sm transition-opacity disabled:opacity-60"
+                      {isGeneratingCurrent && (
+                        <span
+                          data-drafting-shimmer="true"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/85 px-3 py-1 text-[10px] font-bold text-[#114B5F]"
                         >
-                          {generatingSlug === slugKey ? (
-                            <Loader2 size={11} className="animate-spin" />
-                          ) : (
-                            <Palette size={11} />
-                          )}
-                          <span>
-                            {generatingSlug === slugKey
-                              ? lang === "ar"
-                                ? "جاري الرسم…"
-                                : "Sketching…"
-                              : lang === "ar"
-                                ? "إنشاء رسم"
-                                : "Generate Sketch"}
-                          </span>
-                        </button>
+                          <span className="h-1.5 w-1.5 animate-ping rounded-full bg-[#119DA4]" />
+                          {lang === "ar" ? "جاري إعداد الرسم…" : "Drafting illustration…"}
+                        </span>
                       )}
                     </div>
+
+                    {isGeneratingCurrent && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#C9FFE2]/28 to-transparent"
+                      />
+                    )}
                   </div>
                 )}
 
@@ -340,9 +374,9 @@ export function ConceptCardsDeck({
                 </span>
               </div>
 
-              {genError && !canRenderSketch && (
+              {currentError && !canRenderSketch && !isGeneratingCurrent && (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
-                  {genError}
+                  {currentError}
                 </p>
               )}
 
