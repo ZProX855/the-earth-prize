@@ -56,26 +56,33 @@ async function main() {
   };
 
   try {
-    await page.goto(TARGET_URL, { waitUntil: "networkidle", timeout: 45000 });
+    await page.goto(TARGET_URL, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForTimeout(800);
 
-    const clickIfVisible = async (locator, timeout = 6000) => {
+    const clickIfVisible = async (locator, timeout = 10000) => {
       const appeared = await locator
         .waitFor({ state: "visible", timeout })
         .then(() => true)
         .catch(() => false);
       if (appeared) {
+        await page.waitForTimeout(300);
         await locator.scrollIntoViewIfNeeded().catch(() => {});
         await locator.click();
-        await page.waitForTimeout(350);
+        await page.waitForTimeout(450);
       }
       return appeared;
     };
 
-    // Dismiss onboarding if present
-    await clickIfVisible(page.getByRole("button", { name: /Get Started/i }), 6000);
+    // Dismiss onboarding if present (retry once in case motion entrance settles slowly)
+    const getStarted = page.getByRole("button", { name: /Get Started/i });
+    await clickIfVisible(getStarted, 10000);
+    if (await getStarted.isVisible().catch(() => false)) {
+      await getStarted.click();
+      await page.waitForTimeout(450);
+    }
 
     // Dismiss auth gate as Guest if present
-    await clickIfVisible(page.getByRole("button", { name: /Continue as Guest/i }), 6000);
+    await clickIfVisible(page.getByRole("button", { name: /Continue as Guest/i }), 8000);
 
     // Wait for Step 1 to appear, optionally select QA_SAMPLE (e.g. "Kraft Box"), then move to Step 2
     const toToolsBtn = page.getByRole("button", { name: /Tools & Build Goal/i });
