@@ -22,6 +22,10 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BlueprintCanvas } from "@/components/BlueprintCanvas";
+import {
+  hasRealisticAsset,
+  hasSketchAsset,
+} from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -53,6 +57,10 @@ export function BlueprintCarousel({
 
   // Feedback & Rating Memory state
   const [showFeedbackBox, setShowFeedbackBox] = useState(false);
+  const [finishView, setFinishView] = useState<"sketch" | "realistic">("sketch");
+  const [failedFinishImages, setFailedFinishImages] = useState<Set<string>>(
+    () => new Set()
+  );
   const [rating, setRating] = useState(5);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [refineNote, setRefineNote] = useState("");
@@ -586,33 +594,153 @@ export function BlueprintCarousel({
           ))}
         </ul>
 
-        {/* Bespoke StyledFinishPreview SVG + Upcoming Photorealistic Mode Pill */}
+        {/* Dual-Visual Finishing Toggle: Catalog Sketch ↔ Realistic Finish */}
         <div className="mt-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-1">
+            <button
+              type="button"
+              onClick={() => setFinishView("sketch")}
+              className={`flex-1 rounded-full py-1.5 text-[11px] font-bold transition-colors ${
+                finishView === "sketch"
+                  ? "bg-white text-[#114B5F] shadow-sm"
+                  : "text-[#4A6068]"
+              }`}
+            >
+              {lang === "ar" ? "رسم الكتالوج" : "Catalog Sketch"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFinishView("realistic")}
+              className={`flex-1 rounded-full py-1.5 text-[11px] font-bold transition-colors ${
+                finishView === "realistic"
+                  ? "bg-[#C9FFE2] text-[#114B5F] shadow-sm"
+                  : "text-[#4A6068]"
+              }`}
+            >
+              {lang === "ar" ? "الشكل الواقعي" : "Realistic Finish"}
+            </button>
+          </div>
+
           <div className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[#114B5F]">
-                {t.studio.blueprint.bestFinishTitle}
+                {finishView === "realistic"
+                  ? lang === "ar"
+                    ? "معاينة واقعية للتشطيب"
+                    : "Realistic Finish Preview"
+                  : t.studio.blueprint.bestFinishTitle}
               </span>
               <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
                 {blueprint.difficulty}
               </span>
             </div>
-            <BlueprintCanvas
-              mode="final"
-              visualArchetype={blueprint.visual_archetype}
-              itemsDetected={blueprint.items_detected}
-              title={blueprint.project_title}
-            />
+
+            {(() => {
+              const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
+              const sketchSrc =
+                blueprint.sketchImage ||
+                (bpSlug ? `/images/concepts/sketch/${bpSlug}.webp` : "");
+              const realisticSrc =
+                blueprint.realisticImage ||
+                (bpSlug ? `/images/concepts/realistic/${bpSlug}.webp` : "");
+
+              if (
+                finishView === "realistic" &&
+                hasRealisticAsset(bpSlug) &&
+                realisticSrc &&
+                !failedFinishImages.has(realisticSrc)
+              ) {
+                return (
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white">
+                    <img
+                      src={realisticSrc}
+                      alt={`${blueprint.project_title} realistic finish`}
+                      className="h-full w-full object-cover"
+                      onError={() =>
+                        setFailedFinishImages((prev) => {
+                          const next = new Set(prev);
+                          next.add(realisticSrc);
+                          return next;
+                        })
+                      }
+                    />
+                  </div>
+                );
+              }
+
+              if (
+                finishView === "sketch" &&
+                hasSketchAsset(bpSlug) &&
+                sketchSrc &&
+                !failedFinishImages.has(sketchSrc)
+              ) {
+                return (
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white">
+                    <img
+                      src={sketchSrc}
+                      alt={`${blueprint.project_title} catalog sketch`}
+                      className="h-full w-full object-cover"
+                      onError={() =>
+                        setFailedFinishImages((prev) => {
+                          const next = new Set(prev);
+                          next.add(sketchSrc);
+                          return next;
+                        })
+                      }
+                    />
+                  </div>
+                );
+              }
+
+              if (finishView === "realistic") {
+                return (
+                  <div
+                    className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE6E4] bg-[#F4F8F7] px-5 text-center"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(to right, rgba(17,75,95,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.04) 1px, transparent 1px)",
+                      backgroundSize: "24px 24px",
+                    }}
+                  >
+                    <Palette size={22} className="mb-2 text-[#119DA4]" />
+                    <p className="font-serif text-sm font-semibold text-[#114B5F]">
+                      {blueprint.project_title}
+                    </p>
+                    <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-[#4A6068]">
+                      {lang === "ar"
+                        ? "الصورة الواقعية لهذا التصميم قيد التجهيز في مكتبة الأصول."
+                        : "Studio finish photography for this concept slug is queued in the local catalog."}
+                    </p>
+                  </div>
+                );
+              }
+
+              return (
+                <BlueprintCanvas
+                  mode="final"
+                  visualArchetype={blueprint.visual_archetype}
+                  itemsDetected={blueprint.items_detected}
+                  title={blueprint.project_title}
+                />
+              );
+            })()}
           </div>
 
           <button
             type="button"
-            disabled
-            aria-disabled="true"
-            className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] py-2.5 text-xs font-semibold text-[#4A6068]"
+            onClick={() =>
+              setFinishView((v) => (v === "realistic" ? "sketch" : "realistic"))
+            }
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-[#119DA4]/40 bg-white py-2.5 text-xs font-bold text-[#114B5F] transition-colors hover:bg-[#C9FFE2]/40"
           >
             <Palette size={14} className="text-[#119DA4]" />
-            <span>{t.studio.blueprint.bestFinishBtn}</span>
+            <span>
+              {finishView === "realistic"
+                ? lang === "ar"
+                  ? "عرض رسم الكتالوج"
+                  : "Show Catalog Sketch"
+                : t.studio.blueprint.bestFinishBtn}
+            </span>
           </button>
         </div>
       </div>

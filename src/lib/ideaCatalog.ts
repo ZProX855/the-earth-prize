@@ -1,0 +1,462 @@
+import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
+
+export type CatalogMaterialKey =
+  | "cardboard"
+  | "pet_bottle"
+  | "plastic_cap"
+  | "straw"
+  | "paper"
+  | "tin_can"
+  | "glass_jar";
+
+export type CatalogGroup =
+  | "cardboard"
+  | "pet_bottle"
+  | "plastic_cap"
+  | "straw"
+  | "tin_can"
+  | "glass_jar"
+  | "hybrid";
+
+export interface CatalogIdeaEntry {
+  slug: string;
+  title: string;
+  shortDescription: string;
+  group: CatalogGroup;
+  category: string;
+  archetype: VisualArchetype;
+  minMaterials: Partial<Record<CatalogMaterialKey, number>>;
+  optionalMaterials: CatalogMaterialKey[];
+  forbidsLiquids: boolean;
+  maxComplexity: "easy" | "medium" | "hard";
+  estimatedMinutes: number;
+  wasteDivertedG: number;
+  co2PreventedG: number;
+  sketchImage: string;
+  realisticImage: string;
+  sketchPrompt: string;
+  realisticPrompt: string;
+}
+
+export interface ScoredCatalogCandidate {
+  entry: CatalogIdeaEntry;
+  score: number;
+  usedSummary: string;
+  leftoverSummary: string;
+  usedMaterials: Partial<Record<CatalogMaterialKey, number>>;
+  leftoverMaterials: Partial<Record<CatalogMaterialKey, number>>;
+}
+
+type RawIdeaSpec = [
+  slug: string,
+  title: string,
+  shortDescription: string,
+  category: string,
+  archetype: VisualArchetype,
+  minMaterials: Partial<Record<CatalogMaterialKey, number>>,
+  optionalMaterials: CatalogMaterialKey[],
+  maxComplexity: "easy" | "medium" | "hard",
+  estimatedMinutes: number,
+  wasteDivertedG: number,
+  sketchSubject: string,
+  realisticSubject: string,
+];
+
+function buildEntry(
+  group: CatalogGroup,
+  forbidsLiquids: boolean,
+  spec: RawIdeaSpec
+): CatalogIdeaEntry {
+  const [
+    slug,
+    title,
+    shortDescription,
+    category,
+    archetype,
+    minMaterials,
+    optionalMaterials,
+    maxComplexity,
+    estimatedMinutes,
+    wasteDivertedG,
+    sketchSubject,
+    realisticSubject,
+  ] = spec;
+
+  return {
+    slug,
+    title,
+    shortDescription,
+    group,
+    category,
+    archetype,
+    minMaterials,
+    optionalMaterials,
+    forbidsLiquids,
+    maxComplexity,
+    estimatedMinutes,
+    wasteDivertedG,
+    co2PreventedG: Math.round(wasteDivertedG * 2.4),
+    sketchImage: `/images/concepts/sketch/${slug}.webp`,
+    realisticImage: `/images/concepts/realistic/${slug}.webp`,
+    sketchPrompt: `Minimalist editorial catalog line-art illustration of ${sketchSubject}, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.`,
+    realisticPrompt: `Minimalist studio product photography of ${realisticSubject}, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition.`,
+  };
+}
+
+// 25 Cardboard ideas — STRICTLY dry builds (no water, soil, liquids, or planters)
+const CARDBOARD_SPECS: RawIdeaSpec[] = [
+  ["cardboard-cable-box", "Lidded Cable Management Box", "Hides power strips and adapters inside a lidded kraft box with twin U-shaped side cord slots.", "Tech Desk", "cardboard_cable_box", { cardboard: 1 }, ["paper"], "easy", 20, 140, "a lidded corrugated kraft cable organizer box with twin U-shaped side cord slots and tidy braided cables", "a neatly crafted corrugated kraft cardboard cable management box with a matte sage lid and two tidy braided cords exiting side slots"],
+  ["cardboard-mail-pocket", "Wall-Mounted Mail Pocket", "Folded kraft entryway pocket holding envelopes, bills, and keys cleanly off the counter.", "Wall Storage", "cardboard_mail_pocket", { cardboard: 1 }, ["paper"], "easy", 15, 110, "a folded corrugated kraft wall mail pocket with beveled front lip and envelopes", "a clean wall-mounted corrugated kraft cardboard mail pocket with sage linen edge trim holding cream envelopes on a plaster wall"],
+  ["cardboard-magazine-holder", "Diagonal Magazine File Holder", "Upright slanted organizer built from scored box panels for notebooks and binders.", "Home Office", "cardboard_magazine_holder", { cardboard: 1 }, ["paper"], "easy", 20, 160, "an upright diagonal-cut kraft cardboard magazine file holder with notebooks inside", "an upright diagonal-cut corrugated kraft cardboard magazine holder with frosted-mint spine tape holding linen notebooks"],
+  ["cardboard-phone-stand", "Slotted A-Frame Phone Stand", "Pocket-sized interlocking triangular stand holding smartphones at an ergonomic desk angle.", "Tech Desk", "cardboard_phone_stand", { cardboard: 1 }, [], "easy", 10, 65, "a precision-slotted interlocking A-frame kraft cardboard smartphone stand holding a phone", "a minimalist slotted corrugated kraft cardboard A-frame smartphone stand holding a sleek smartphone on a pale desk"],
+  ["cardboard-tablet-stand", "Wide-Base Tablet Easel", "Reinforced double-ply kraft easel tilted for recipes, sketches, or video calls.", "Tech Desk", "cardboard_phone_stand", { cardboard: 1 }, ["paper"], "medium", 25, 130, "a sturdy double-ply kraft cardboard tablet easel stand holding a tablet", "a reinforced double-ply kraft cardboard tablet stand holding a sleek tablet in soft daylight"],
+  ["cardboard-laptop-riser", "Ventilated Laptop Riser", "Interlocking X-frame wedge lifting laptops 10 cm for ergonomic screen height and airflow.", "Tech Desk", "cardboard_phone_stand", { cardboard: 2 }, ["paper"], "hard", 35, 320, "an interlocking corrugated kraft laptop riser with cooling cut-outs", "an architectural corrugated kraft cardboard laptop riser elevating a slim laptop on a minimalist desk"],
+  ["cardboard-drawer-divider", "Modular Drawer Grid Divider", "Notched cross-slotted strips subdividing cluttered drawers into neat custom cells.", "Closet & Desk", "cardboard_desk_tray", { cardboard: 1 }, ["paper"], "easy", 15, 120, "cross-notched kraft cardboard drawer divider strips creating tidy grid compartments", "interlocking notched kraft cardboard drawer dividers neatly separating desk accessories inside a clean tray"],
+  ["cardboard-pen-tray", "Low Slanted Pen Valet", "Compact horizontal desk tray keeping daily pens, markers, and rulers aligned.", "Home Office", "cardboard_desk_tray", { cardboard: 1 }, ["paper"], "easy", 12, 80, "a low folded kraft cardboard horizontal pen tray with two narrow slots", "a refined low corrugated kraft pen tray with wrapped edges holding matte pens and a wooden ruler"],
+  ["cardboard-desk-organizer", "Multi-Slot Desk Organizer", "Interlocked stepped tray separating stationery, sticky notes, clips, and small tools.", "Home Office", "cardboard_desk_tray", { cardboard: 1 }, ["paper"], "medium", 25, 180, "a stepped multi-compartment corrugated kraft desk organizer tray", "a shallow corrugated kraft multi-compartment desk organizer holding pens, notes, and brass clips"],
+  ["cardboard-monitor-shelf", "Compact Monitor Top Shelf", "Cantilevered dry-storage bridge for tiny notebooks and adapters beneath a screen.", "Tech Desk", "cardboard_desk_tray", { cardboard: 2 }, ["paper"], "hard", 35, 290, "a reinforced corrugated kraft monitor bridge shelf with two folded leg columns", "a clean corrugated kraft monitor riser shelf supporting tiny stationery boxes underneath"],
+  ["cardboard-notebook-rack", "Accordion Notebook Rack", "Three-tier sloped pocket rack keeping journals, pads, and folders visibly stacked.", "Home Office", "cardboard_magazine_holder", { cardboard: 1 }, ["paper"], "medium", 25, 175, "a three-tier sloped kraft cardboard notebook rack", "a tidy three-tier folded kraft cardboard notebook rack lined with neutral paper tape holding sketchbooks"],
+  ["cardboard-receipt-box", "Tabbed Receipt Archive Box", "Small hinged desktop filing box with folded divider tabs for bills and warranties.", "Home Office", "cardboard_cable_box", { cardboard: 1 }, ["paper"], "easy", 18, 130, "a compact hinged kraft receipt archive box with stepped divider tabs", "a minimalist hinged kraft cardboard archive box containing cream index tabs and receipts"],
+  ["cardboard-key-holder", "Entryway Key Peg Panel", "Layered kraft backing board with reinforced dowel-cut slots for daily keys.", "Wall Storage", "cardboard_mail_pocket", { cardboard: 1 }, ["paper"], "easy", 15, 95, "a layered kraft cardboard wall key panel with angled key hooks", "a neat laminated kraft wall key board holding minimal brass key rings"],
+  ["cardboard-coin-bank", "Slot-Top Savings Coin Bank", "Glued cube bank with a precision reinforced coin slot and bottom clean-out flap.", "Daily Utility", "cardboard_cable_box", { cardboard: 1 }, ["paper"], "easy", 18, 115, "a minimalist glued kraft cube savings bank with a slim top coin slot", "a crisp kraft cardboard savings cube bank with matte mint top trim and brass coins beside it"],
+  ["cardboard-jewelry-tray", "Lined Jewelry Valet Tray", "Shallow partitioned tray keeping rings, watches, and studs sorted scratch-free.", "Bedroom", "cardboard_desk_tray", { cardboard: 1 }, ["paper"], "easy", 20, 90, "a shallow kraft jewelry valet tray with paper-lined ring ridges", "a refined shallow kraft cardboard valet tray holding minimalist rings and earrings on soft linen"],
+  ["cardboard-shadow-frame", "Deep Gallery Shadow Frame", "Stepped miter-folded wall frame showcasing pressed botanicals, sketches, or postcards.", "Decor", "cardboard_mail_pocket", { cardboard: 1 }, ["paper"], "medium", 30, 150, "a deep stepped kraft cardboard shadow-box picture frame with minimalist art inside", "a sculptural stepped kraft shadow-box wall frame displaying a simple botanical print"],
+  ["cardboard-geometric-trivet", "Hex Corrugated Hot-Pad", "Coiled and layered kraft hexagon resting pad protecting desks from dry warm mugs.", "Kitchen Dry", "cardboard_desk_tray", { cardboard: 1 }, [], "medium", 22, 100, "a tightly layered geometric hexagonal corrugated kraft trivet pad", "a clean hexagonal stacked corrugated kraft trivet resting on a pale stone surface"],
+  ["cardboard-coaster-set", "Four-Piece Edge-Bound Coasters", "Stacked double-ply square coasters with matte-taped moisture-resistant outer edges.", "Kitchen Dry", "cardboard_desk_tray", { cardboard: 1 }, ["paper"], "easy", 15, 75, "a neat stack of four square kraft cardboard coasters with clean taped borders", "a tidy stack of four minimalist corrugated kraft coasters edged in matte sage tape"],
+  ["cardboard-bookends", "Weighted L-Brace Bookends", "Pair of double-gusset triangular bookends keeping paperbacks upright on open shelves.", "Library", "cardboard_magazine_holder", { cardboard: 2 }, ["paper"], "medium", 25, 220, "a matching pair of triangular gusseted kraft cardboard bookends holding two books", "a crisp pair of folded kraft cardboard triangular bookends stabilizing neutral linen-bound books"],
+  ["cardboard-headphone-stand", "Cantilever Headphone Stand", "Triangulated upright pedestal resting over-ear headphones safely off your desk.", "Tech Desk", "cardboard_phone_stand", { cardboard: 1 }, ["paper"], "medium", 28, 170, "a triangular folded kraft cardboard upright headphone stand with wide saddle", "a sculpted corrugated kraft cardboard stand cradling minimalist over-ear headphones"],
+  ["cardboard-acoustic-amplifier", "Passive Acoustic Horn Dock", "Hollow flared kraft sound chamber projecting smartphone speakers naturally without power.", "Audio", "cardboard_acoustic_amplifier", { cardboard: 1 }, [], "medium", 25, 145, "a faceted hollow kraft cardboard acoustic phone amplifier horn with top dock slot", "a sculptural folded kraft cardboard passive smartphone acoustic horn amplifier with sound dock"],
+  ["cardboard-watch-stand", "T-Bar Watch Display Stand", "Compact rolled-spine T-stand holding wristwatches or bracelets neatly upright.", "Bedroom", "cardboard_phone_stand", { cardboard: 1 }, ["paper"], "easy", 16, 70, "a compact kraft T-bar wristwatch display stand on a square base", "a sleek minimal kraft cardboard T-bar stand holding a leather-strap wristwatch"],
+  ["cardboard-tool-caddy", "Double-Bay Craft Tool Caddy", "Sturdy handled kraft tote carrying dry scissors, rulers, tape, and pencils neatly.", "Workshop", "cardboard_desk_tray", { cardboard: 2 }, ["paper"], "medium", 30, 260, "a two-bay kraft cardboard craft caddy with central bridge handle", "a sturdy handled corrugated kraft craft caddy holding scissors, ruler, and colored pencils"],
+  ["cardboard-gift-box", "Origami Ribbon Gift Box", "Precision-scored clamshell presentation box folded cleanly with zero excess tape.", "Gifting", "cardboard_cable_box", { cardboard: 1 }, ["paper"], "easy", 15, 95, "a precision-folded kraft clamshell gift box tied with minimal twine", "a refined origami-folded kraft cardboard gift box wrapped neatly in thin natural jute cord"],
+  ["cardboard-wall-shelf-mini", "Tri-Bracket Mini Wall Shelf", "Lightweight display ledge for tiny dry figurines, notes, or sunglasses.", "Wall Storage", "cardboard_mail_pocket", { cardboard: 2 }, ["paper"], "hard", 35, 240, "a lightweight geometric mini kraft wall shelf supported by folded triangular gussets", "a clean minimalist kraft cardboard mini display ledge mounted on a bright plaster wall"],
+];
+
+// 25 PET Bottle ideas
+const PET_SPECS: RawIdeaSpec[] = [
+  ["pet-self-watering-planter", "Self-Watering Herb Planter", "Inverted ribbed funnel nested above a clear water reservoir fed by a capillary wick.", "Gardening", "self_watering_planter", { pet_bottle: 1 }, ["plastic_cap", "straw"], "easy", 18, 120, "a cutaway clear ribbed PET bottle self-watering herb planter with inverted funnel and wick", "a clear ribbed PET bottle self-watering basil planter with jute base band, blue cap, wick, and green herb"],
+  ["pet-vertical-herb-pod", "Tiered Vertical Herb Pod", "Side-cut hanging bottle pods chained vertically for balcony mint and herbs.", "Gardening", "vertical_planter", { pet_bottle: 2 }, ["plastic_cap"], "medium", 28, 210, "two stacked horizontal PET bottle planter pods suspended on vertical cords", "two tiered horizontal clear PET bottle herb pods hung with natural jute cord on a white wall"],
+  ["pet-hanging-planter", "Minimalist Hanging Planter", "Trimmed ribbed bottle base suspended on three balanced cords for trailing greenery.", "Gardening", "vertical_planter", { pet_bottle: 1 }, [], "easy", 15, 90, "a trimmed clear PET bottle base hanging planter suspended by three cords", "a trimmed clear PET bottle hanging planter wrapped in sage cord with trailing green pothos"],
+  ["pet-seed-starter-tray", "Vented Seed Starter Mini-Dome", "Bottom potting cup paired with the clear dome top as a humid germination cover.", "Gardening", "self_watering_planter", { pet_bottle: 2 }, ["plastic_cap"], "easy", 18, 170, "two clear PET bottle mini-greenhouse seed starter cups with vented dome lids", "clean trimmed clear PET bottle seed starters holding sprouts under clear humidity domes"],
+  ["pet-desk-pen-cup", "Weighted Desk Pen Cup", "Smoothly trimmed bottle base banded with kraft paper for pens and brushes.", "Home Office", "desk_caddy", { pet_bottle: 1 }, ["paper"], "easy", 10, 60, "a trimmed PET bottle pen cup wrapped cleanly in a kraft paper band holding pens", "staggered clear PET bottle cups wrapped in kraft bands and teal cord inside a low tray holding pens"],
+  ["pet-makeup-brush-holder", "Tall Brush Vanity Cup", "Tapered high-cut cylinder storing tall makeup brushes upright and visible.", "Vanity", "desk_caddy", { pet_bottle: 1 }, ["paper"], "easy", 12, 65, "a tall trimmed clear PET cylinder holding neatly fanned cosmetic brushes", "a crystal-clean trimmed PET brush cylinder accented with soft sage tape on a pale stone vanity"],
+  ["pet-toothbrush-cup", "Draining Toothbrush Tumbler", "Two-part cup featuring drainage pinholes at the inner cup floor above a drip catch.", "Bathroom", "desk_caddy", { pet_bottle: 1 }, [], "easy", 14, 70, "a clear PET toothbrush tumbler with inner drainage holes and removable catch base", "a minimalist clear PET bathroom tumbler neatly holding two bamboo toothbrushes"],
+  ["pet-cutlery-drainer", "Twin Cutlery Drying Stand", "Side-by-side vented bottle bases linked cleanly to drip-dry washed utensils.", "Kitchen", "desk_caddy", { pet_bottle: 2 }, [], "easy", 18, 145, "two joined vented PET bottle bases draining forks and spoons upright", "twin joined trimmed clear PET cylinders neatly wrapped in teal cord draining wooden utensils"],
+  ["pet-scoop-shovel", "Ergonomic Dry-Goods Scoop", "Diagonal cut near the bottle neck turns the grip and cap into a sturdy scoop.", "Utility", "desk_caddy", { pet_bottle: 1 }, ["plastic_cap"], "easy", 10, 55, "a diagonally cut PET bottle transformed into an ergonomic scoop using its capped neck", "a clean clear PET bottle scoop beside a ceramic bowl of dry grains on linen"],
+  ["pet-funnel-pourer", "Precision Pouring Funnel", "Cleanly inverted bottle neck funneling dry pantry grains, rice, or soil without spills.", "Kitchen", "desk_caddy", { pet_bottle: 1 }, [], "easy", 8, 45, "a trimmed inverted PET bottle upper cone acting as a clean wide funnel", "a crisp trimmed PET bottle pouring funnel resting neatly over a glass pantry jar"],
+  ["pet-bag-seal-clip", "Screw-Cap Bag Seal Pourer", "Threaded bottle neck threaded through open snack bags for airtight re-sealable pouring.", "Kitchen", "cable_spool", { pet_bottle: 1 }, ["plastic_cap"], "easy", 8, 40, "a threaded PET bottle neck and cap sealing a folded dry-food pouch", "a neat pantry bag fitted with a recycled PET bottle screw-neck spout and blue cap"],
+  ["pet-cable-spool", "Dual-Flange Cable Spool", "Two trimmed bottle rims fused back-to-back winding chargers tangle-free for travel.", "Travel", "cable_spool", { pet_bottle: 1 }, [], "medium", 16, 75, "a compact bobbin spool made of two PET bottle collars wound with a USB cord", "a compact travel cable spool crafted from clear bottle rings holding a coiled braided teal USB cord"],
+  ["pet-zipper-pencil-case", "Clear Snap Stationery Tube", "Interlocking twin bottle bases nested snugly like a transparent capsule case.", "School", "desk_caddy", { pet_bottle: 2 }, [], "easy", 18, 130, "two nested PET bottle bases forming a closed capsule pencil case", "a clear nested PET bottle capsule case filled neatly with minimalist pencils and erasers"],
+  ["pet-snack-canister", "Airtight Dry Canister", "Nested ribbed bottle halves storing dry stationery, screws, or craft beads visibly.", "Storage", "desk_caddy", { pet_bottle: 2 }, [], "easy", 15, 125, "two tightly nested clear PET bottle bases forming a transparent storage canister", "a clean clear PET capsule canister holding wooden craft beads on a warm-white shelf"],
+  ["pet-watering-can-head", "Soft-Shower Watering Head", "Pin-pricked bottle cap converting any filled bottle into a gentle seedling shower.", "Gardening", "self_watering_planter", { pet_bottle: 1 }, ["plastic_cap"], "easy", 8, 45, "a PET bottle cap pierced with neat showerhead pinholes watering sprouts gently", "a clean clear PET bottle pouring a gentle mist onto fresh green basil seedlings"],
+  ["pet-drip-irrigator", "Slow-Release Drip Spike", "Adjustable pinhole cap buried beside pot roots releasing water over 3 days.", "Gardening", "self_watering_planter", { pet_bottle: 1 }, ["plastic_cap"], "easy", 10, 55, "an inverted PET bottle drip irrigator inserted beside a potted herb plant", "a minimalist clear PET bottle slowly hydrating a terracotta herb pot in sunlight"],
+  ["pet-bird-feeder", "Gravity Seed Bird Feeder", "Horizontal perch slots below a capped bottle dispensing dry seed cleanly outdoors.", "Outdoor", "bird_feeder", { pet_bottle: 1 }, ["plastic_cap", "straw"], "medium", 22, 135, "a hanging clear PET bottle gravity bird feeder with dowel perch and seed notches", "an architectural clear PET bird feeder wrapped in teal cord holding clean birdseed outdoors"],
+  ["pet-garden-spinner", "Helical Wind Spinner", "Angled spiral vanes carved from the bottle wall spinning freely in gentle breezes.", "Garden Art", "garden_spinner", { pet_bottle: 1 }, ["plastic_cap", "straw"], "medium", 24, 95, "a hanging spiraled clear PET wind spinner with angled vanes and central axle", "a sculptural clear PET plastic wind spinner hanging in sunlight with teal accent vane tips"],
+  ["pet-lantern-diffuser-led", "Faceted LED Lantern Diffuser", "Scored translucent petals refracting light over a safe low-heat battery LED puck.", "Lighting", "lamp_diffuser", { pet_bottle: 1 }, [], "medium", 25, 110, "a faceted sculptural translucent PET petal lantern over a small LED puck base", "a warm-glowing translucent faceted table lantern shade over a safe battery LED puck on stone"],
+  ["pet-soap-dish-drain", "Slotted Sink Soap Tray", "Shallow fluted bottle base contoured to lift bar soap dry above runoff water.", "Bathroom", "desk_caddy", { pet_bottle: 1 }, [], "easy", 12, 50, "a shallow ribbed PET soap tray draining water underneath a natural soap bar", "a neat clear scalloped PET dish holding a pale artisanal bar of soap beside a sink"],
+  ["pet-cotton-pad-dispenser", "Stacking Cotton Pad Tower", "Front-notched cylinder dispensing round pads smoothly from the bottom slot.", "Vanity", "desk_caddy", { pet_bottle: 1 }, [], "easy", 14, 65, "an upright clear PET tube with a clean bottom thumb-slot holding stacked cotton pads", "a spotless clear PET cylinder neatly displaying stacked white cotton pads on pale stone"],
+  ["pet-hair-tie-holder", "Tapered Scrunchie Pillar", "Capped narrow bottle top storing hair ties and bangles neatly in one vertical stack.", "Vanity", "desk_caddy", { pet_bottle: 1 }, ["plastic_cap"], "easy", 10, 55, "a sleek capped PET upper cylinder holding neatly stacked elastic hair bands", "a minimal clear upright stand neatly displaying neutral linen hair ties on a vanity"],
+  ["pet-spice-shaker", "Dry-Craft Glitter/Seed Shaker", "Small perforated cap bottle dispensing grass seed, sand, or craft powders evenly.", "Craft", "desk_caddy", { pet_bottle: 1 }, ["plastic_cap"], "easy", 12, 60, "a small capped PET shaker jar with even micro-perforations in its cap", "a tidy clear mini PET shaker filled with fine crafting sand on a clean studio desk"],
+  ["pet-paint-water-cup", "Spill-Safe Brush Rinse Cup", "Wide-base cut bottle fitted with notched lip rests keeping paintbrushes clean.", "Art Studio", "desk_caddy", { pet_bottle: 1 }, [], "easy", 10, 65, "a clear PET rinse cup with notched rim resting two angled paintbrushes", "a clean transparent PET paint rinse jar holding two wooden artist brushes cleanly"],
+  ["pet-charging-wall-pocket", "Bedside Charger Wall Pocket", "Curved rear hang tab cradles a phone beside its wall plug while cords stay tucked.", "Tech Utility", "cable_spool", { pet_bottle: 1 }, [], "easy", 15, 70, "a trimmed PET bottle pocket mounted cleanly beside a wall socket holding a phone", "a minimalist trimmed PET charging caddy mounted beside a crisp white socket holding a phone"],
+];
+
+// 15 Plastic Cap ideas
+const CAP_SPECS: RawIdeaSpec[] = [
+  ["cap-mosaic-coaster", "Honeycomb Cap Coaster", "Tightly packed color-sorted caps bonded into a heat-safe geometric coaster mat.", "Decor", "cap_mosaic", { plastic_cap: 7 }, ["cardboard"], "easy", 20, 45, "a honeycomb arrangement of cobalt, teal, and mint plastic caps forming a coaster", "an overhead studio shot of a neat cobalt, teal, and white plastic bottle cap mosaic coaster on kraft"],
+  ["cap-trinket-tray", "Rimmed Cap Trinket Dish", "Flat mosaic ring bordered with upturned caps holding keys, rings, or ear studs.", "Bedroom", "cap_mosaic", { plastic_cap: 10 }, ["cardboard"], "medium", 25, 65, "a shallow circular mosaic dish of sorted plastic bottle caps", "a crisp patterned plastic cap trinket dish holding small brass rings on a pale table"],
+  ["cap-fridge-magnets", "Color-Dot Fridge Magnets", "Smooth matte caps fitted with tiny adhesive magnets clipping notes stylishly.", "Kitchen", "cap_mosaic", { plastic_cap: 4 }, [], "easy", 12, 25, "four neatly spaced blue, teal, and white round plastic caps as minimal fridge magnets", "minimalist recycled bottle cap magnets neatly pinning cream paper notes on a matte fridge"],
+  ["cap-checker-game-set", "Pocket Checkers Token Set", "Matched alternating-color caps sorted cleanly for portable tabletop checkers.", "Games", "cap_mosaic", { plastic_cap: 12 }, ["cardboard"], "easy", 15, 55, "two neat rows of contrasting colored plastic bottle cap game pieces", "a clean handmade game set of cobalt and white bottle caps arranged on a kraft grid board"],
+  ["cap-tic-tac-toe-board", "Nine-Cell Travel Tic-Tac-Toe", "Six contrasting bottle caps paired with a compact scored grid board.", "Games", "cap_mosaic", { plastic_cap: 6 }, ["cardboard"], "easy", 15, 45, "a compact 3x3 kraft grid holding alternating blue and mint plastic cap tokens", "a charming minimal tic-tac-toe board made of kraft card and crisp blue and mint bottle caps"],
+  ["cap-cable-winder-clip", "Slotted Mini Cable Clip", "Notched plastic cap pairs clamping loose charging cords flush against desk edges.", "Tech Desk", "cable_spool", { plastic_cap: 2 }, [], "easy", 10, 15, "two side-notched blue plastic caps clipping a coiled USB cable neatly", "clean notched blue bottle caps neatly anchoring two white charging cables on a pale desk"],
+  ["cap-wall-hooks-mini", "Micro-Peg Wall Hooks", "Sturdy caps anchored flat for lightweight lanyards, hair ties, and mask loops.", "Wall Storage", "cap_mosaic", { plastic_cap: 3 }, [], "easy", 14, 20, "three aligned round plastic bottle caps mounted horizontally as sleek micro wall pegs", "three minimalist matte blue bottle caps arranged evenly on a white wall holding thin cords"],
+  ["cap-toothpick-holder", "Twin-Cap Capsule Holder", "Tall rimmed cap cylinder nesting travel pins, cotton swabs, or toothpicks dry.", "Travel", "cable_spool", { plastic_cap: 2 }, [], "easy", 10, 15, "two plastic bottle caps joined face-to-face into a miniature pocket capsule", "a tidy miniature blue cap capsule resting open beside wooden toothpicks on linen"],
+  ["cap-pill-organizer-mini", "Daily Micro-Tray Organizer", "Row of labeled clean caps aligned flat to sort tiny beads or daily vitamins.", "Daily Utility", "cap_mosaic", { plastic_cap: 5 }, ["cardboard"], "easy", 12, 35, "five aligned plastic bottle caps mounted on a slim flat strip as a compartment sorter", "a crisp row of five white and teal bottle caps mounted on a clean kraft strip"],
+  ["cap-bead-sorter-tray", "Maker Bead & Screw Sorter", "Multi-color grid tray sorting tiny craft beads, pins, and electronic washers.", "Craft", "cap_mosaic", { plastic_cap: 8 }, ["cardboard"], "easy", 18, 50, "an orderly matrix of open-side-up plastic caps holding colorful beads and brass screws", "a tidy maker sorting tray built from lined-up bottle caps filled with tiny brass fasteners"],
+  ["cap-phone-grip-stand", "Compact Twin-Cap Dock", "Notched bottle caps spaced evenly to prop a phone horizontally on airplanes.", "Travel", "cardboard_phone_stand", { plastic_cap: 2 }, [], "easy", 8, 15, "two parallel slotted blue plastic caps supporting the base edge of a smartphone", "two clean slotted blue plastic caps acting as a pocket smartphone kickstand on pale stone"],
+  ["cap-door-bumper-pad", "Quiet Door-Stop Bumpers", "Inverted cushioned caps protecting plaster walls behind swinging cabinet doors.", "Home Fix", "cap_mosaic", { plastic_cap: 2 }, [], "easy", 6, 12, "a clean round inverted plastic cap mounted subtly as a wall bumper stop", "a neat discreet recycled cap buffer mounted cleanly along a white baseboard corner"],
+  ["cap-drawer-knob-set", "Minimalist Cabinet Knobs", "Clean flat-faced caps paired with washers offering a crisp pop of accent color.", "Furniture", "cap_mosaic", { plastic_cap: 4 }, [], "medium", 20, 28, "four aligned matte bottle caps framed as sleek circular drawer pulls", "a minimal white drawer chest upgraded with clean cobalt recycled cap pull knobs"],
+  ["cap-paint-palette-mini", "Artist Micro Paint Palette", "Clustered upturned caps mixing gouache or watercolor pigments cleanly.", "Art Studio", "cap_mosaic", { plastic_cap: 6 }, ["cardboard"], "easy", 10, 30, "a flower-cluster palette of upturned white bottle caps holding dots of teal and green paint", "an artist palette of upturned clean bottle caps dotted with sage, teal, and ochre watercolor"],
+  ["cap-mosaic-wall-tile", "Framed Geometric Wall Tile", "Architectural grid of tonal caps framed cleanly as modern recycled wall art.", "Decor", "cap_mosaic", { plastic_cap: 12 }, ["cardboard"], "medium", 32, 95, "a framed square wall mosaic tile of alternating teal, blue, and white plastic caps", "a crisp studio square wall art mosaic of blue, teal, mint, and white caps framed on kraft"],
+];
+
+// 10 Straw ideas
+const STRAW_SPECS: RawIdeaSpec[] = [
+  ["straw-cable-spiral-wrap", "Spiral Cable Strain Wrap", "Helically slit drinking straws coiled cleanly around frayed charger ends.", "Tech Fix", "cable_spool", { straw: 2 }, [], "easy", 10, 12, "a spiral-slit drinking straw wrapped neatly around a white charging cable end", "a neat white charging cable reinforced cleanly with a spiral-wrapped teal drinking straw"],
+  ["straw-travel-spice-tubes", "Sealed Travel Micro-Tubes", "Crimped straight straw segments packing single-use salt, pepper, or craft glitter.", "Travel", "desk_caddy", { straw: 3 }, [], "easy", 12, 14, "three short straight sealed straw tubes holding dry seasoning grains", "three clean minimal travel spice tubes crafted from crimped clear and teal straws"],
+  ["straw-geometric-star-decor", "Himmeli Geometric Ornament", "Cut equal-length straw segments threaded into a crisp Nordic octahedral pendant.", "Decor", "kinetic_mobile", { straw: 4 }, [], "medium", 28, 18, "a crisp geometric Nordic himmeli octahedron sculpture assembled from straight straw tubes", "a minimalist geometric hanging himmeli prism ornament crafted from sleek matte straws"],
+  ["straw-pencil-grip-sleeve", "Cushioned Pencil Sleeve", "Slit straw shaft slipped along narrow pencils or stylus barrels for easy tagging.", "School", "desk_caddy", { straw: 1 }, [], "easy", 5, 8, "a clean trimmed straw sleeve slid neatly along a minimalist wooden pencil", "a sleek matte pencil fitted with a color-coded recycled straw collar sleeve"],
+  ["straw-cord-label-clips", "Color-Coded Cord Clips", "Short notched rings identifying power, audio, and monitor cables in seconds.", "Tech Desk", "cable_spool", { straw: 2 }, [], "easy", 8, 8, "short slit straw ring labels snapped cleanly around three parallel cables", "clean color-coded recycled straw clips labeling braided desk charging cables"],
+  ["straw-mini-plant-trellis", "Tiny Potted Herb Trellis", "Cross-tied straight straw poles propping up delicate basil or trailing indoor stems.", "Gardening", "vertical_planter", { straw: 3 }, [], "easy", 14, 15, "a delicate mini ladder trellis made of crossed straight straws supporting a small plant", "a minimal tiny straw trellis propping up a lush green potted herb in soft daylight"],
+  ["straw-jewelry-display-bar", "Compact Earring Display Bar", "Stepped horizontal straw bar organizing studs and lightweight hoops visibly.", "Vanity", "desk_caddy", { straw: 2 }, ["cardboard"], "easy", 16, 16, "a slim horizontal straw bar framed cleanly between folded cardboard legs holding earrings", "a crisp minimal jewelry stand with a neat horizontal recycled bar holding gold studs"],
+  ["straw-air-vent-brush-ext", "Keyboard Vent Micro-Nozzle", "Tapered straw tip bundled neatly to guide airflow or dust into narrow keyboard gaps.", "Tech Care", "cable_spool", { straw: 2 }, [], "easy", 10, 10, "a trimmed angled straw micro-nozzle detailing fine keyboard crevices", "a sleek minimalist desk cleaning nozzle crafted from bundled trimmed recycled straws"],
+  ["straw-kinetic-mobile", "Balanced Kinetic Straw Mobile", "Stepped horizontal balance arms dancing gracefully from fine thread in indoor drafts.", "Art Decor", "kinetic_mobile", { straw: 4 }, ["plastic_cap"], "medium", 30, 26, "a minimalist balanced mobile built from suspended angled straw bars and counterweights", "a delicate architectural hanging mobile crafted from matte straws and subtle geometric accents"],
+  ["straw-desk-name-frame", "Minimalist Card Stand Frame", "Triangular prism straw frame holding business cards or daily reminder notes upright.", "Home Office", "cardboard_phone_stand", { straw: 3 }, ["paper"], "easy", 15, 16, "a slim triangular straw tripod frame holding a clean cream desk note card", "a refined minimalist triangular recycled frame propping up a cream printed card on a desk"],
+];
+
+// 10 Tin Can ideas
+const TIN_SPECS: RawIdeaSpec[] = [
+  ["tin-utensil-caddy", "Wrapped Kitchen Utensil Tin", "Jute-wrapped clean tin canister keeping wooden spoons and whisks tidy by the stove.", "Kitchen", "desk_caddy", { tin_can: 1 }, ["paper"], "easy", 16, 140, "a clean steel tin can wrapped in natural kraft and twine holding wooden kitchen spoons", "a sleek jute-wrapped upcycled tin canister holding wooden kitchen utensils on pale stone"],
+  ["tin-herb-planter", "Drain-Hole Herb Planter Tin", "Matte-painted tin cylinder with base drainage dots showcasing rosemary or basil.", "Gardening", "self_watering_planter", { tin_can: 1 }, [], "easy", 18, 130, "a matte sage tin can herb planter showing clean base drainage perforations", "a chic matte-painted recycled tin can planter with thriving green basil on a bright windowsill"],
+  ["tin-desk-organizer-tier", "Stepped Triple-Tin Desk Tower", "Three banded cans locked in a triangle cluster sorting pens, scissors, and markers.", "Home Office", "desk_caddy", { tin_can: 3 }, ["paper"], "medium", 26, 360, "three joined tin cans wrapped in matching kraft sleeves in a triangular cluster", "a crisp trio of matte-wrapped recycled tin cans holding minimalist stationery on a pale desk"],
+  ["tin-wine-rack-mini", "Stacked Twin-End Bottle Rack", "Double-open banded steel sleeves cradling rolled towels or bottles horizontally.", "Kitchen", "desk_caddy", { tin_can: 3 }, [], "hard", 35, 390, "three stacked open-ended tin cans bound cleanly into a hexagonal tabletop rack", "a sculptural triangular tabletop rack of clean matte-banded recycled cylinders"],
+  ["tin-tea-light-lantern", "Pinhole Glow Tin Lantern", "Geometric pin-punched constellation pattern casting warm light over a safe LED tea light.", "Lighting", "lamp_diffuser", { tin_can: 1 }, [], "medium", 25, 135, "a pin-punched geometric tin lantern glowing warmly with a safe LED candle inside", "a refined perforated tin lantern casting delicate starlight shadows on a neutral wall"],
+  ["tin-brush-dryer-stand", "Wide-Mouth Brush Caddy", "Smoothly rolled-rim metal cup organizing artist brushes and palettes upright.", "Art Studio", "desk_caddy", { tin_can: 1 }, [], "easy", 12, 125, "a clean wide tin can holding fanned paintbrushes upright", "a matte-teal wrapped recycled metal brush cup neatly displaying wooden artist brushes"],
+  ["tin-ribbon-dispenser", "Side-Slot Ribbon Dispenser", "Notched side lip feeds spools of twine, craft ribbon, or masking tape smoothly.", "Craft", "cable_spool", { tin_can: 1 }, [], "medium", 20, 130, "a tin can fitted with a clean vertical feed slot dispensing a roll of natural twine", "a tidy matte tin canister feeding crisp natural jute twine cleanly through a front lip slot"],
+  ["tin-screw-storage-wall", "Horizontal Wall Fastener Bins", "Mounted angled tins sorting screws, bolts, and washers right above a workbench.", "Workshop", "vertical_planter", { tin_can: 2 }, [], "medium", 28, 250, "two horizontally mounted tin cans arranged neatly on a workshop panel holding hardware", "clean matte-labeled recycled tin bins mounted tidily on a pale workshop wall"],
+  ["tin-napkin-holder", "Trimmed Arch Napkin Caddy", "Shallow smooth-edged cylinder holding rolled linen table napkins crisply.", "Dining", "desk_caddy", { tin_can: 1 }, [], "easy", 15, 120, "a low smooth-edged wrapped tin holder framing neatly rolled linen napkins", "a minimal wrapped tin table holder displaying soft cream linen napkins in natural daylight"],
+  ["tin-makeup-organizer", "Vanity Dual-Tin Brush Duo", "Paired tall and short cans keeping makeup brushes and cotton swabs neatly grouped.", "Vanity", "desk_caddy", { tin_can: 2 }, ["paper"], "easy", 18, 240, "a paired tall and short tin can vanity organizer wrapped cleanly in linen bands", "a serene pair of matte-wrapped recycled tin canisters holding vanity brushes cleanly"],
+];
+
+// 15 Glass Jar ideas
+const JAR_SPECS: RawIdeaSpec[] = [
+  ["jar-pantry-storage-set", "Labelled Pantry Dry Jars", "Cleaned wide-mouth jars storing lentils, rice, tea, and nuts airtight.", "Kitchen", "desk_caddy", { glass_jar: 2 }, [], "easy", 12, 420, "two matching clear glass jars filled neatly with grains and wooden lids", "two gleaming recycled glass pantry jars filled with oats and tea beside neutral linen"],
+  ["jar-night-lamp-led", "Frosted LED Night Lantern", "Soft parchment-lined jar housing a safe rechargeable LED puck light.", "Lighting", "lamp_diffuser", { glass_jar: 1 }, ["paper"], "easy", 15, 220, "a frosted glass jar table lantern glowing softly over a minimal LED puck base", "a warm-lit frosted recycled glass jar night lamp resting cleanly on a pale bedside table"],
+  ["jar-terrarium-ecosystem", "Mini Glass Terrarium Dome", "Layered pebbles, charcoal, soil, and moss living inside a clean recycled jar.", "Gardening", "self_watering_planter", { glass_jar: 1 }, [], "medium", 25, 260, "a cutaway clear glass jar terrarium layered with pebbles, soil, and small moss", "a lush minimalist recycled glass jar moss terrarium glowing in soft morning window light"],
+  ["jar-herb-window-vase", "Minimalist Stem Propagation Vase", "Twine-collared jar rooting fresh mint, rosemary, or pothos cuttings cleanly in water.", "Gardening", "self_watering_planter", { glass_jar: 1 }, [], "easy", 10, 210, "a clear glass jar wrapped at the neck with twine holding leafy green stem cuttings", "a sunlit recycled glass jar rooting vibrant green basil stems wrapped in subtle jute cord"],
+  ["jar-cotton-swab-holder", "Clean Vanity Swab Apothecary", "Sparkling clear jar organizing cotton swabs, rounds, or bath salts tidily.", "Bathroom", "desk_caddy", { glass_jar: 1 }, [], "easy", 10, 195, "a crystal-clear glass apothecary jar neatly holding white cotton swabs", "a calm minimalist recycled glass jar displaying white cotton swabs on pale stone"],
+  ["jar-desk-lamp-base", "Architectural Filled Lamp Base", "Weighted clear glass cylinder supporting a safe low-heat clip-on LED diffuser.", "Lighting", "lamp_diffuser", { glass_jar: 1 }, ["plastic_cap"], "medium", 28, 280, "a minimalist glass jar lamp base holding decorative pebbles below a clean LED shade", "a studio-grade upcycled glass jar lamp base topped by a crisp frosted paper diffuser"],
+  ["jar-spice-rack-magnetic", "Matched Spice Jar Trio", "Cleaned compact jars displaying colorful ground spices with uniform matte lids.", "Kitchen", "desk_caddy", { glass_jar: 3 }, [], "easy", 18, 480, "three matching compact glass spice jars aligned neatly in a row", "three clean uniform recycled glass spice jars filled with warm ochre and green herbs"],
+  ["jar-salad-lunch-pod", "Layered Lunch Jar Pod", "Tall food-safe rinsed glass jar stacking crisp greens, grains, and dressing cleanly.", "Kitchen", "self_watering_planter", { glass_jar: 1 }, [], "easy", 8, 250, "a tall clear glass jar showing crisp layered salad ingredients", "a sunlit clean glass jar packed with fresh greens, seeds, and colorful vegetables"],
+  ["jar-candle-holder-frosted", "Ribbed Tea-Light Glass Holder", "Twine-trimmed glass vessel framing a safe LED tea light for ambient evening glow.", "Decor", "lamp_diffuser", { glass_jar: 1 }, [], "easy", 12, 210, "a clear glass jar wrapped in soft twine framing an inner glowing tea light", "a serene frosted recycled glass candle vessel glowing softly on a pale linen table"],
+  ["jar-bathroom-caddy", "Mounted Bathroom Jar Duo", "Twin wide-mouth jars holding brushes, tweezers, and toothpaste neatly off wet counters.", "Bathroom", "vertical_planter", { glass_jar: 2 }, [], "medium", 24, 390, "two clear glass bathroom jars anchored neatly to a slim vertical wooden strip", "two crisp wall-mounted recycled glass jars storing bathroom brushes neatly on white tile"],
+  ["jar-oil-vinegar-cruet", "Refillable Pantry Pour Jar", "Narrow-neck clean glass vessel refilled for bulk kitchen oils or dry dressings.", "Kitchen", "desk_caddy", { glass_jar: 1 }, [], "easy", 10, 270, "a tall slender glass bottle vessel displaying clean golden olive oil", "a minimalist sunlit recycled glass pantry cruet standing neatly on pale stone"],
+  ["jar-sewing-kit-lid", "Pincushion-Lid Sewing Jar", "Compact glass jar storing thread spools inside with a padded fabric pincushion lid.", "Craft", "desk_caddy", { glass_jar: 1 }, ["paper"], "medium", 22, 240, "a clear glass jar filled with colorful thread spools topped by a neat domed pincushion lid", "a charming minimalist recycled glass sewing jar topped with a sage linen pincushion lid"],
+  ["jar-button-jar-display", "Atelier Button Display Jar", "Transparent storage showcasing sorted buttons, ribbons, or antique fasteners.", "Craft", "desk_caddy", { glass_jar: 1 }, [], "easy", 8, 200, "a clean clear glass jar displaying neatly layered wooden and pearl buttons", "a crisp recycled glass atelier jar filled with warm wooden buttons on a white shelf"],
+  ["jar-fairy-light-lantern", "Ambient Wire-Light Jar", "Clear glass vessel softly diffusing warm battery copper-wire micro LEDs.", "Lighting", "lamp_diffuser", { glass_jar: 1 }, [], "easy", 10, 220, "a glowing glass jar filled with delicate warm micro-LED points of light", "a dreamy minimal recycled glass jar diffusing warm micro-LED string lights on stone"],
+  ["jar-brush-rinse-jar", "Heavy-Base Studio Rinse Jar", "Tip-resistant glass jar soaking watercolor brushes clearly without clouding fast.", "Art Studio", "desk_caddy", { glass_jar: 1 }, [], "easy", 8, 240, "a sturdy wide-base clear glass jar holding wooden artist paintbrushes", "a clean heavy-base recycled glass rinse jar holding minimal wooden brushes on a studio desk"],
+];
+
+// 8 Multi-Quantity & Hybrid Combo ideas (bringing total to 108 unique verified ideas!)
+const HYBRID_SPECS: RawIdeaSpec[] = [
+  ["combo-twin-bottle-desk-station", "Twin-Bottle Cardboard Desk Station", "Two trimmed bottle cups anchored snugly inside a notched folded kraft tray base.", "Home Office", "desk_caddy", { pet_bottle: 2, cardboard: 1 }, ["paper"], "easy", 22, 280, "two clear trimmed PET bottle cups seated snugly inside a folded kraft cardboard tray base", "two kraft-banded PET bottle cups nested inside a tailored corrugated kraft desk tray holding pens"],
+  ["combo-triple-bottle-wall-rack", "Triple-Pod Modular Storage Wall", "Three staggered bottle compartments framed against a reinforced kraft backing board.", "Wall Storage", "vertical_planter", { pet_bottle: 3, cardboard: 1 }, ["plastic_cap"], "medium", 32, 390, "three staggered clear PET bottle pockets mounted cleanly on a crisp kraft backing sheet", "three matching clear trimmed PET organizer pods mounted neatly on a sage-trimmed kraft board"],
+  ["combo-bottle-straw-cap-bird-feeder", "Straw-Perch Gravity Bird Feeder", "Inverted seed hopper with capped neck and bent-straw perch crossing cleanly through.", "Outdoor", "bird_feeder", { pet_bottle: 1, straw: 1, plastic_cap: 1 }, [], "medium", 24, 150, "a clear ribbed PET bottle gravity bird feeder with blue cap and horizontal straw perch", "a minimalist outdoor PET bird feeder featuring a teal cord hanger, blue cap, and neat perch"],
+  ["combo-bottle-straw-herb-planter", "Self-Watering Straw-Wick Herb Pod", "Twin bottle halves paired with a trimmed straw wick passing straight through the cap.", "Gardening", "self_watering_planter", { pet_bottle: 2, straw: 1, plastic_cap: 1 }, [], "easy", 22, 220, "a cutaway ribbed PET bottle herb planter with cap hole and trimmed straw wick into water", "a clean clear ribbed PET bottle self-watering herb pod with blue cap and straw wick into water"],
+  ["combo-cardboard-paper-frame", "Layered Architectural Relief Frame", "Stepped kraft backing overlaid with crisp folded white paper geometric reliefs.", "Decor", "cardboard_mail_pocket", { cardboard: 1, paper: 1 }, [], "easy", 25, 130, "a stepped kraft shadow frame filled with layered crisp folded paper triangles", "a minimalist framed paper-and-kraft geometric relief art piece in soft studio sidelight"],
+  ["combo-cardboard-paper-drawer-liner", "Paper-Lined Drawer Grid Organizer", "Sturdy slotted kraft box panels wrapped neatly in smooth matte paper lining.", "Closet & Desk", "cardboard_desk_tray", { cardboard: 1, paper: 1 }, [], "easy", 24, 175, "a cross-divided kraft drawer organizer wrapped cleanly in soft pale matte paper", "a boutique matte-paper-lined corrugated kraft drawer organizer sorting desk essentials"],
+  ["combo-cardboard-cap-mosaic-tray", "Cap-Mosaic Framed Valet Tray", "Shallow folded kraft border tray showcasing a neat patterned cap inlay base.", "Decor", "cap_mosaic", { cardboard: 1, plastic_cap: 6 }, ["paper"], "medium", 28, 145, "a square kraft valet tray lined cleanly with colorful geometric plastic bottle caps", "a crisp kraft-bordered desk valet tray inlaid with cobalt, teal, and white bottle caps"],
+  ["combo-cardboard-cap-tic-tac-toe", "Portable Cap Tic-Tac-Toe Board", "Folded kraft game grid board storing contrasting blue and white cap tokens flat.", "Games", "cap_mosaic", { cardboard: 1, plastic_cap: 10 }, ["paper"], "easy", 18, 125, "a folded kraft cardboard tic-tac-toe board with blue and white plastic bottle caps", "a minimalist flat kraft cardboard tic-tac-toe board paired with ten cobalt and white caps"],
+];
+
+export const IDEA_CATALOG: CatalogIdeaEntry[] = [
+  ...CARDBOARD_SPECS.map((s) => buildEntry("cardboard", true, s)),
+  ...PET_SPECS.map((s) => buildEntry("pet_bottle", false, s)),
+  ...CAP_SPECS.map((s) => buildEntry("plastic_cap", false, s)),
+  ...STRAW_SPECS.map((s) => buildEntry("straw", false, s)),
+  ...TIN_SPECS.map((s) => buildEntry("tin_can", false, s)),
+  ...JAR_SPECS.map((s) => buildEntry("glass_jar", false, s)),
+  ...HYBRID_SPECS.map((s) =>
+    buildEntry(
+      "hybrid",
+      !s[5].pet_bottle && !s[5].tin_can && !s[5].glass_jar,
+      s
+    )
+  ),
+];
+
+export const IDEA_CATALOG_BY_SLUG = new Map<string, CatalogIdeaEntry>(
+  IDEA_CATALOG.map((entry) => [entry.slug, entry])
+);
+
+export function getCatalogEntryBySlug(slug?: string): CatalogIdeaEntry | undefined {
+  if (!slug) return undefined;
+  return IDEA_CATALOG_BY_SLUG.get(slug.trim().toLowerCase());
+}
+
+const MATERIAL_HUMAN_NAMES: Record<CatalogMaterialKey, string> = {
+  cardboard: "Cardboard",
+  pet_bottle: "PET Bottle",
+  plastic_cap: "Cap",
+  straw: "Straw",
+  paper: "Paper",
+  tin_can: "Tin Can",
+  glass_jar: "Glass Jar",
+};
+
+export function classifyDetectedMaterialKey(item: DetectedWasteItem): CatalogMaterialKey | null {
+  const blob = `${item.visual_profile ?? ""} ${item.label} ${item.material}`.toLowerCase();
+  if (/calibration|\bcoin\b|pound\s*coin|credit\s*card|بطاقة|عملة/.test(blob)) {
+    return null;
+  }
+  if (/straw|شفاط/.test(blob)) return "straw";
+  if (/plastic_cap|\bcap\b|\blid\b|غطاء/.test(blob)) return "plastic_cap";
+  if (/tin\s*can|metal\s*can|aluminum\s*can|علبة\s*معدن/.test(blob)) return "tin_can";
+  if (/glass\s*jar|wide_jar|\bjar\b|glass\s*bottle|برطمان|زجاج/.test(blob)) return "glass_jar";
+  if (/bottle|pet|ribbed_pet_bottle|smooth_bottle|cut_ring|بلاستيك|زجاجة/.test(blob)) {
+    return "pet_bottle";
+  }
+  if (/cardboard|kraft|carton|corrugated|open_folded_box|closed_box|\bbox\b|كرتون|صندوق/.test(blob)) {
+    return "cardboard";
+  }
+  if (/paper|sheet|newspaper|flat_sheet|ورق/.test(blob)) return "paper";
+  return null;
+}
+
+export function normalizeMaterialCounts(
+  items: DetectedWasteItem[]
+): Partial<Record<CatalogMaterialKey, number>> {
+  const counts: Partial<Record<CatalogMaterialKey, number>> = {};
+  for (const item of items) {
+    const key = classifyDetectedMaterialKey(item);
+    if (!key) continue;
+    const qty = Math.max(1, Math.round(Number(item.quantity) || 1));
+    counts[key] = (counts[key] ?? 0) + qty;
+  }
+  return counts;
+}
+
+function formatMaterialSummary(
+  counts: Partial<Record<CatalogMaterialKey, number>>
+): string {
+  const entries = (Object.entries(counts) as Array<[CatalogMaterialKey, number]>).filter(
+    ([, qty]) => qty > 0
+  );
+  if (entries.length === 0) return "";
+  return entries
+    .map(([key, qty]) => `${qty}× ${MATERIAL_HUMAN_NAMES[key]}`)
+    .join(", ");
+}
+
+export function evaluateCatalogCompatibility(
+  entry: CatalogIdeaEntry,
+  detectedCounts: Partial<Record<CatalogMaterialKey, number>>,
+  options: { goal?: string; excludeSet?: Set<string> } = {}
+): ScoredCatalogCandidate | null {
+  const keysPresent = (Object.keys(detectedCounts) as CatalogMaterialKey[]).filter(
+    (k) => (detectedCounts[k] ?? 0) > 0
+  );
+  if (keysPresent.length === 0) return null;
+
+  const isDryPaperOnly = keysPresent.every((k) => k === "cardboard" || k === "paper");
+  const liquidPlanterRegex =
+    /\b(water|liquid|hydro|planter|soil|basin|reservoir|terrarium|herb|vase|irrigator|sprinkler|rinse)\b/i;
+
+  // Hard Disqualifier 1: No water/soil/planter ideas when only cardboard/paper detected
+  if (isDryPaperOnly && (!entry.forbidsLiquids || liquidPlanterRegex.test(`${entry.title} ${entry.shortDescription}`))) {
+    return null;
+  }
+
+  // Hard Disqualifier 2: Never exceed detected quantities or require absent materials
+  const usedMaterials: Partial<Record<CatalogMaterialKey, number>> = {};
+  let totalMinUsed = 0;
+  for (const [matKey, minQty] of Object.entries(entry.minMaterials) as Array<
+    [CatalogMaterialKey, number]
+  >) {
+    const have = detectedCounts[matKey] ?? 0;
+    if (have < minQty) return null;
+    usedMaterials[matKey] = minQty;
+    totalMinUsed += minQty;
+  }
+
+  // Allow optional materials present in photo to participate cleanly in the combo
+  let optionalMatched = 0;
+  for (const optKey of entry.optionalMaterials) {
+    const have = detectedCounts[optKey] ?? 0;
+    const alreadyUsed = usedMaterials[optKey] ?? 0;
+    if (have > alreadyUsed) {
+      usedMaterials[optKey] = alreadyUsed + 1;
+      optionalMatched += 1;
+    }
+  }
+
+  const leftoverMaterials: Partial<Record<CatalogMaterialKey, number>> = {};
+  for (const matKey of keysPresent) {
+    const rem = (detectedCounts[matKey] ?? 0) - (usedMaterials[matKey] ?? 0);
+    if (rem > 0) leftoverMaterials[matKey] = rem;
+  }
+
+  // Score: heavily reward ideas using MORE detected items/types/quantities
+  let score = 20;
+  score += totalMinUsed * 14;
+  score += Object.keys(entry.minMaterials).length * 22;
+  score += optionalMatched * 8;
+  if (entry.group === "hybrid") score += 18;
+
+  // Reward matching detected multi-quantity (e.g., if user has 3 bottles, prefer 2x/3x builds)
+  if ((detectedCounts.pet_bottle ?? 0) >= 2 && (entry.minMaterials.pet_bottle ?? 0) >= 2) {
+    score += 20;
+  }
+  if ((detectedCounts.cardboard ?? 0) >= 2 && (entry.minMaterials.cardboard ?? 0) >= 2) {
+    score += 18;
+  }
+  if ((detectedCounts.plastic_cap ?? 0) >= 4 && (entry.minMaterials.plastic_cap ?? 0) >= 4) {
+    score += 22;
+  }
+
+  // Light goal alignment bonus
+  const goal = (options.goal || "").toLowerCase();
+  const textBlob = `${entry.category} ${entry.title} ${entry.shortDescription}`.toLowerCase();
+  if (goal.includes("organizer") && /organ|desk|tray|rack|divider|caddy|storage/.test(textBlob)) {
+    score += 14;
+  } else if (goal.includes("decor") && /decor|frame|mosaic|lamp|lantern|spinner|mobile/.test(textBlob)) {
+    score += 14;
+  } else if (goal.includes("quick") && entry.maxComplexity === "easy") {
+    score += 14;
+  }
+
+  // Small freshness jitter so repeated scans feel fresh without ignoring compatibility
+  score += Math.random() * 16;
+
+  // Heavy penalty for previously excluded titles/slugs (only used as fallback if pool exhausted)
+  if (
+    options.excludeSet &&
+    (options.excludeSet.has(entry.slug.toLowerCase()) ||
+      options.excludeSet.has(entry.title.toLowerCase()))
+  ) {
+    score -= 120;
+  }
+
+  return {
+    entry,
+    score,
+    usedSummary: formatMaterialSummary(usedMaterials) || "Detected items",
+    leftoverSummary: formatMaterialSummary(leftoverMaterials) || "None",
+    usedMaterials,
+    leftoverMaterials,
+  };
+}
+
+export function selectTopCatalogCandidates(
+  items: DetectedWasteItem[],
+  options: { goal?: string; excludeTitles?: string[]; limit?: number } = {}
+): ScoredCatalogCandidate[] {
+  const counts = normalizeMaterialCounts(items);
+  const excludeSet = new Set(
+    (options.excludeTitles ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean)
+  );
+  const limit = options.limit ?? 3;
+
+  const scored = IDEA_CATALOG.map((entry) =>
+    evaluateCatalogCompatibility(entry, counts, {
+      goal: options.goal,
+      excludeSet,
+    })
+  )
+    .filter((c): c is ScoredCatalogCandidate => c !== null)
+    .sort((a, b) => b.score - a.score);
+
+  const picked: ScoredCatalogCandidate[] = [];
+  const usedSlugs = new Set<string>();
+  const usedArchetypes = new Set<VisualArchetype>();
+
+  // Pass 1: maximize unique archetypes
+  for (const candidate of scored) {
+    if (picked.length >= limit) break;
+    if (usedSlugs.has(candidate.entry.slug)) continue;
+    if (usedArchetypes.has(candidate.entry.archetype)) continue;
+    picked.push(candidate);
+    usedSlugs.add(candidate.entry.slug);
+    usedArchetypes.add(candidate.entry.archetype);
+  }
+
+  // Pass 2: fill remaining slots with unique slugs if fewer than 3 archetypes exist
+  for (const candidate of scored) {
+    if (picked.length >= limit) break;
+    if (usedSlugs.has(candidate.entry.slug)) continue;
+    picked.push(candidate);
+    usedSlugs.add(candidate.entry.slug);
+  }
+
+  return picked;
+}

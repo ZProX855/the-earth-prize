@@ -104,10 +104,10 @@ async function main() {
     await genBlueprintBtn.waitFor({ state: "visible", timeout: 65000 });
     await page.waitForTimeout(450);
 
-    // Inspect all 3 concepts
+    // Inspect all 3 concepts (either loaded sketch .webp OR sleek architectural fallback card)
     for (let cIdx = 0; cIdx < 3; cIdx++) {
       await page
-        .locator('[data-concept-preview="true"] img')
+        .locator('[data-concept-preview="true"]')
         .first()
         .waitFor({ state: "visible", timeout: 5000 })
         .catch(() => {});
@@ -115,19 +115,22 @@ async function main() {
 
       const cardMeta = await page.evaluate(() => {
         const heading = document.querySelector("h3");
-        const img = document.querySelector('[data-concept-preview="true"] img');
+        const box = document.querySelector('[data-concept-preview="true"]');
+        const img = box?.querySelector("img");
+        const fallback = box?.querySelector('[data-architectural-fallback="true"]');
         const nav = document.querySelector('nav[aria-label="Primary navigation"]');
         const imgRect = img?.getBoundingClientRect();
+        const fallbackRect = fallback?.getBoundingClientRect();
+        const hasLoadedImg = Boolean(
+          img && img.complete && img.naturalWidth > 100 && imgRect && imgRect.height > 100
+        );
+        const hasBrokenImg = Boolean(img && (!img.complete || img.naturalWidth === 0));
+        const hasFallback = Boolean(fallback && fallbackRect && fallbackRect.height > 100);
         return {
           title: heading?.textContent?.trim() || "",
-          hasDiagram: Boolean(
-            img &&
-              img.complete &&
-              img.naturalWidth > 100 &&
-              imgRect &&
-              imgRect.height > 100
-          ),
-          diagramSrc: img?.getAttribute("src") || "",
+          hasDiagram: hasLoadedImg || hasFallback,
+          hasBrokenImg,
+          diagramSrc: img?.getAttribute("src") || (hasFallback ? "architectural-card" : ""),
           overflowX: document.documentElement.scrollWidth > window.innerWidth + 2,
           hasNav: Boolean(nav),
         };
@@ -139,9 +142,14 @@ async function main() {
         fullPage: false,
       });
 
+      if (cardMeta.hasBrokenImg) {
+        report.issues.push(
+          `Concept ${cIdx + 1}: broken image (${cardMeta.diagramSrc}).`
+        );
+      }
       if (!cardMeta.hasDiagram) {
         report.issues.push(
-          `Concept ${cIdx + 1}: missing or unloaded preview photo (${cardMeta.diagramSrc}).`
+          `Concept ${cIdx + 1}: missing sketch preview or architectural fallback card.`
         );
       }
       if (/kraft/i.test(QA_SAMPLE) && CARDBOARD_IMPOSSIBLE_REGEX.test(cardMeta.title)) {

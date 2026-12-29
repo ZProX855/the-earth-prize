@@ -27,6 +27,9 @@ interface GenerateBlueprintBody {
   language?: "en" | "ar";
   selectedIdea?: {
     id: string;
+    slug?: string;
+    sketchImage?: string;
+    realisticImage?: string;
     title: string;
     description: string;
     visual_archetype?: VisualArchetype;
@@ -554,6 +557,17 @@ ${JSON.stringify(parsed)}`;
     return NextResponse.json({
       fallback: false,
       blueprint: {
+        slug: body.selectedIdea?.slug,
+        sketchImage:
+          body.selectedIdea?.sketchImage ||
+          (body.selectedIdea?.slug
+            ? `/images/concepts/sketch/${body.selectedIdea.slug}.webp`
+            : undefined),
+        realisticImage:
+          body.selectedIdea?.realisticImage ||
+          (body.selectedIdea?.slug
+            ? `/images/concepts/realistic/${body.selectedIdea.slug}.webp`
+            : undefined),
         project_title: projectTitle,
         visual_archetype: projectArchetype,
         difficulty: parsed.difficulty || "Easy",

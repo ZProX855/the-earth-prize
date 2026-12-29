@@ -110,6 +110,7 @@ export interface DetectedWasteItem {
 
 export interface ConceptIdea {
   id: string;
+  slug?: string;
   title: string;
   description: string;
   difficulty: "Easy" | "Medium" | "Hard";
@@ -118,6 +119,11 @@ export interface ConceptIdea {
   co2_prevented_g: number;
   visual_prompt: string;
   fallback_image: string;
+  sketchImage?: string;
+  realisticImage?: string;
+  usedSummary?: string;
+  leftoverSummary?: string;
+  materialTags?: string[];
   visual_archetype?: VisualArchetype;
   seed_id?: string;
   category?: string;
@@ -147,6 +153,9 @@ export interface BlueprintStepCard {
 
 export interface BlueprintPlan {
   id: string;
+  slug?: string;
+  sketchImage?: string;
+  realisticImage?: string;
   project_title: string;
   visual_archetype?: VisualArchetype;
   difficulty: "Easy" | "Medium" | "Hard";

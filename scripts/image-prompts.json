@@ -1,0 +1,1092 @@
+{
+  "generatedAt": "2026-12-29T17:43:39.034Z",
+  "totalIdeas": 108,
+  "counts": {
+    "sketchExisting": 0,
+    "sketchMissing": 108,
+    "realisticExisting": 9,
+    "realisticMissing": 99
+  },
+  "items": [
+    {
+      "slug": "cardboard-cable-box",
+      "title": "Lidded Cable Management Box",
+      "category": "Tech Desk",
+      "archetype": "cardboard_cable_box",
+      "sketchPath": "public/images/concepts/sketch/cardboard-cable-box.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-cable-box.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a lidded corrugated kraft cable organizer box with twin U-shaped side cord slots and tidy braided cables, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a neatly crafted corrugated kraft cardboard cable management box with a matte sage lid and two tidy braided cords exiting side slots, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-mail-pocket",
+      "title": "Wall-Mounted Mail Pocket",
+      "category": "Wall Storage",
+      "archetype": "cardboard_mail_pocket",
+      "sketchPath": "public/images/concepts/sketch/cardboard-mail-pocket.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-mail-pocket.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a folded corrugated kraft wall mail pocket with beveled front lip and envelopes, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean wall-mounted corrugated kraft cardboard mail pocket with sage linen edge trim holding cream envelopes on a plaster wall, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-magazine-holder",
+      "title": "Diagonal Magazine File Holder",
+      "category": "Home Office",
+      "archetype": "cardboard_magazine_holder",
+      "sketchPath": "public/images/concepts/sketch/cardboard-magazine-holder.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-magazine-holder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of an upright diagonal-cut kraft cardboard magazine file holder with notebooks inside, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of an upright diagonal-cut corrugated kraft cardboard magazine holder with frosted-mint spine tape holding linen notebooks, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-phone-stand",
+      "title": "Slotted A-Frame Phone Stand",
+      "category": "Tech Desk",
+      "archetype": "cardboard_phone_stand",
+      "sketchPath": "public/images/concepts/sketch/cardboard-phone-stand.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-phone-stand.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a precision-slotted interlocking A-frame kraft cardboard smartphone stand holding a phone, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist slotted corrugated kraft cardboard A-frame smartphone stand holding a sleek smartphone on a pale desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-tablet-stand",
+      "title": "Wide-Base Tablet Easel",
+      "category": "Tech Desk",
+      "archetype": "cardboard_phone_stand",
+      "sketchPath": "public/images/concepts/sketch/cardboard-tablet-stand.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-tablet-stand.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a sturdy double-ply kraft cardboard tablet easel stand holding a tablet, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a reinforced double-ply kraft cardboard tablet stand holding a sleek tablet in soft daylight, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-laptop-riser",
+      "title": "Ventilated Laptop Riser",
+      "category": "Tech Desk",
+      "archetype": "cardboard_phone_stand",
+      "sketchPath": "public/images/concepts/sketch/cardboard-laptop-riser.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-laptop-riser.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of an interlocking corrugated kraft laptop riser with cooling cut-outs, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of an architectural corrugated kraft cardboard laptop riser elevating a slim laptop on a minimalist desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-drawer-divider",
+      "title": "Modular Drawer Grid Divider",
+      "category": "Closet & Desk",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-drawer-divider.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-drawer-divider.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of cross-notched kraft cardboard drawer divider strips creating tidy grid compartments, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of interlocking notched kraft cardboard drawer dividers neatly separating desk accessories inside a clean tray, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-pen-tray",
+      "title": "Low Slanted Pen Valet",
+      "category": "Home Office",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-pen-tray.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-pen-tray.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a low folded kraft cardboard horizontal pen tray with two narrow slots, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a refined low corrugated kraft pen tray with wrapped edges holding matte pens and a wooden ruler, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-desk-organizer",
+      "title": "Multi-Slot Desk Organizer",
+      "category": "Home Office",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-desk-organizer.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-desk-organizer.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a stepped multi-compartment corrugated kraft desk organizer tray, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a shallow corrugated kraft multi-compartment desk organizer holding pens, notes, and brass clips, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-monitor-shelf",
+      "title": "Compact Monitor Top Shelf",
+      "category": "Tech Desk",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-monitor-shelf.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-monitor-shelf.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a reinforced corrugated kraft monitor bridge shelf with two folded leg columns, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean corrugated kraft monitor riser shelf supporting tiny stationery boxes underneath, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-notebook-rack",
+      "title": "Accordion Notebook Rack",
+      "category": "Home Office",
+      "archetype": "cardboard_magazine_holder",
+      "sketchPath": "public/images/concepts/sketch/cardboard-notebook-rack.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-notebook-rack.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a three-tier sloped kraft cardboard notebook rack, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a tidy three-tier folded kraft cardboard notebook rack lined with neutral paper tape holding sketchbooks, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-receipt-box",
+      "title": "Tabbed Receipt Archive Box",
+      "category": "Home Office",
+      "archetype": "cardboard_cable_box",
+      "sketchPath": "public/images/concepts/sketch/cardboard-receipt-box.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-receipt-box.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a compact hinged kraft receipt archive box with stepped divider tabs, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist hinged kraft cardboard archive box containing cream index tabs and receipts, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-key-holder",
+      "title": "Entryway Key Peg Panel",
+      "category": "Wall Storage",
+      "archetype": "cardboard_mail_pocket",
+      "sketchPath": "public/images/concepts/sketch/cardboard-key-holder.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-key-holder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a layered kraft cardboard wall key panel with angled key hooks, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a neat laminated kraft wall key board holding minimal brass key rings, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-coin-bank",
+      "title": "Slot-Top Savings Coin Bank",
+      "category": "Daily Utility",
+      "archetype": "cardboard_cable_box",
+      "sketchPath": "public/images/concepts/sketch/cardboard-coin-bank.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-coin-bank.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a minimalist glued kraft cube savings bank with a slim top coin slot, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp kraft cardboard savings cube bank with matte mint top trim and brass coins beside it, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-jewelry-tray",
+      "title": "Lined Jewelry Valet Tray",
+      "category": "Bedroom",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-jewelry-tray.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-jewelry-tray.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a shallow kraft jewelry valet tray with paper-lined ring ridges, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a refined shallow kraft cardboard valet tray holding minimalist rings and earrings on soft linen, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-shadow-frame",
+      "title": "Deep Gallery Shadow Frame",
+      "category": "Decor",
+      "archetype": "cardboard_mail_pocket",
+      "sketchPath": "public/images/concepts/sketch/cardboard-shadow-frame.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-shadow-frame.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a deep stepped kraft cardboard shadow-box picture frame with minimalist art inside, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sculptural stepped kraft shadow-box wall frame displaying a simple botanical print, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-geometric-trivet",
+      "title": "Hex Corrugated Hot-Pad",
+      "category": "Kitchen Dry",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-geometric-trivet.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-geometric-trivet.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a tightly layered geometric hexagonal corrugated kraft trivet pad, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean hexagonal stacked corrugated kraft trivet resting on a pale stone surface, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-coaster-set",
+      "title": "Four-Piece Edge-Bound Coasters",
+      "category": "Kitchen Dry",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-coaster-set.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-coaster-set.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a neat stack of four square kraft cardboard coasters with clean taped borders, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a tidy stack of four minimalist corrugated kraft coasters edged in matte sage tape, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-bookends",
+      "title": "Weighted L-Brace Bookends",
+      "category": "Library",
+      "archetype": "cardboard_magazine_holder",
+      "sketchPath": "public/images/concepts/sketch/cardboard-bookends.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-bookends.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a matching pair of triangular gusseted kraft cardboard bookends holding two books, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp pair of folded kraft cardboard triangular bookends stabilizing neutral linen-bound books, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-headphone-stand",
+      "title": "Cantilever Headphone Stand",
+      "category": "Tech Desk",
+      "archetype": "cardboard_phone_stand",
+      "sketchPath": "public/images/concepts/sketch/cardboard-headphone-stand.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-headphone-stand.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a triangular folded kraft cardboard upright headphone stand with wide saddle, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sculpted corrugated kraft cardboard stand cradling minimalist over-ear headphones, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-acoustic-amplifier",
+      "title": "Passive Acoustic Horn Dock",
+      "category": "Audio",
+      "archetype": "cardboard_acoustic_amplifier",
+      "sketchPath": "public/images/concepts/sketch/cardboard-acoustic-amplifier.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-acoustic-amplifier.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a faceted hollow kraft cardboard acoustic phone amplifier horn with top dock slot, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sculptural folded kraft cardboard passive smartphone acoustic horn amplifier with sound dock, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-watch-stand",
+      "title": "T-Bar Watch Display Stand",
+      "category": "Bedroom",
+      "archetype": "cardboard_phone_stand",
+      "sketchPath": "public/images/concepts/sketch/cardboard-watch-stand.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-watch-stand.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a compact kraft T-bar wristwatch display stand on a square base, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sleek minimal kraft cardboard T-bar stand holding a leather-strap wristwatch, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-tool-caddy",
+      "title": "Double-Bay Craft Tool Caddy",
+      "category": "Workshop",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/cardboard-tool-caddy.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-tool-caddy.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a two-bay kraft cardboard craft caddy with central bridge handle, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sturdy handled corrugated kraft craft caddy holding scissors, ruler, and colored pencils, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-gift-box",
+      "title": "Origami Ribbon Gift Box",
+      "category": "Gifting",
+      "archetype": "cardboard_cable_box",
+      "sketchPath": "public/images/concepts/sketch/cardboard-gift-box.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-gift-box.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a precision-folded kraft clamshell gift box tied with minimal twine, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a refined origami-folded kraft cardboard gift box wrapped neatly in thin natural jute cord, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cardboard-wall-shelf-mini",
+      "title": "Tri-Bracket Mini Wall Shelf",
+      "category": "Wall Storage",
+      "archetype": "cardboard_mail_pocket",
+      "sketchPath": "public/images/concepts/sketch/cardboard-wall-shelf-mini.webp",
+      "realisticPath": "public/images/concepts/realistic/cardboard-wall-shelf-mini.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a lightweight geometric mini kraft wall shelf supported by folded triangular gussets, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean minimalist kraft cardboard mini display ledge mounted on a bright plaster wall, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-self-watering-planter",
+      "title": "Self-Watering Herb Planter",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/pet-self-watering-planter.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-self-watering-planter.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway clear ribbed PET bottle self-watering herb planter with inverted funnel and wick, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clear ribbed PET bottle self-watering basil planter with jute base band, blue cap, wick, and green herb, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-vertical-herb-pod",
+      "title": "Tiered Vertical Herb Pod",
+      "category": "Gardening",
+      "archetype": "vertical_planter",
+      "sketchPath": "public/images/concepts/sketch/pet-vertical-herb-pod.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-vertical-herb-pod.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two stacked horizontal PET bottle planter pods suspended on vertical cords, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of two tiered horizontal clear PET bottle herb pods hung with natural jute cord on a white wall, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-hanging-planter",
+      "title": "Minimalist Hanging Planter",
+      "category": "Gardening",
+      "archetype": "vertical_planter",
+      "sketchPath": "public/images/concepts/sketch/pet-hanging-planter.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-hanging-planter.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a trimmed clear PET bottle base hanging planter suspended by three cords, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a trimmed clear PET bottle hanging planter wrapped in sage cord with trailing green pothos, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-seed-starter-tray",
+      "title": "Vented Seed Starter Mini-Dome",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/pet-seed-starter-tray.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-seed-starter-tray.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two clear PET bottle mini-greenhouse seed starter cups with vented dome lids, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of clean trimmed clear PET bottle seed starters holding sprouts under clear humidity domes, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-desk-pen-cup",
+      "title": "Weighted Desk Pen Cup",
+      "category": "Home Office",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-desk-pen-cup.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-desk-pen-cup.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a trimmed PET bottle pen cup wrapped cleanly in a kraft paper band holding pens, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of staggered clear PET bottle cups wrapped in kraft bands and teal cord inside a low tray holding pens, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-makeup-brush-holder",
+      "title": "Tall Brush Vanity Cup",
+      "category": "Vanity",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-makeup-brush-holder.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-makeup-brush-holder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a tall trimmed clear PET cylinder holding neatly fanned cosmetic brushes, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crystal-clean trimmed PET brush cylinder accented with soft sage tape on a pale stone vanity, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-toothbrush-cup",
+      "title": "Draining Toothbrush Tumbler",
+      "category": "Bathroom",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-toothbrush-cup.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-toothbrush-cup.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clear PET toothbrush tumbler with inner drainage holes and removable catch base, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist clear PET bathroom tumbler neatly holding two bamboo toothbrushes, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-cutlery-drainer",
+      "title": "Twin Cutlery Drying Stand",
+      "category": "Kitchen",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-cutlery-drainer.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-cutlery-drainer.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two joined vented PET bottle bases draining forks and spoons upright, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of twin joined trimmed clear PET cylinders neatly wrapped in teal cord draining wooden utensils, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-scoop-shovel",
+      "title": "Ergonomic Dry-Goods Scoop",
+      "category": "Utility",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-scoop-shovel.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-scoop-shovel.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a diagonally cut PET bottle transformed into an ergonomic scoop using its capped neck, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean clear PET bottle scoop beside a ceramic bowl of dry grains on linen, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-funnel-pourer",
+      "title": "Precision Pouring Funnel",
+      "category": "Kitchen",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-funnel-pourer.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-funnel-pourer.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a trimmed inverted PET bottle upper cone acting as a clean wide funnel, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp trimmed PET bottle pouring funnel resting neatly over a glass pantry jar, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-bag-seal-clip",
+      "title": "Screw-Cap Bag Seal Pourer",
+      "category": "Kitchen",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/pet-bag-seal-clip.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-bag-seal-clip.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a threaded PET bottle neck and cap sealing a folded dry-food pouch, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a neat pantry bag fitted with a recycled PET bottle screw-neck spout and blue cap, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-cable-spool",
+      "title": "Dual-Flange Cable Spool",
+      "category": "Travel",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/pet-cable-spool.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-cable-spool.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a compact bobbin spool made of two PET bottle collars wound with a USB cord, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a compact travel cable spool crafted from clear bottle rings holding a coiled braided teal USB cord, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-zipper-pencil-case",
+      "title": "Clear Snap Stationery Tube",
+      "category": "School",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-zipper-pencil-case.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-zipper-pencil-case.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two nested PET bottle bases forming a closed capsule pencil case, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clear nested PET bottle capsule case filled neatly with minimalist pencils and erasers, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-snack-canister",
+      "title": "Airtight Dry Canister",
+      "category": "Storage",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-snack-canister.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-snack-canister.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two tightly nested clear PET bottle bases forming a transparent storage canister, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean clear PET capsule canister holding wooden craft beads on a warm-white shelf, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-watering-can-head",
+      "title": "Soft-Shower Watering Head",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/pet-watering-can-head.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-watering-can-head.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a PET bottle cap pierced with neat showerhead pinholes watering sprouts gently, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean clear PET bottle pouring a gentle mist onto fresh green basil seedlings, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-drip-irrigator",
+      "title": "Slow-Release Drip Spike",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/pet-drip-irrigator.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-drip-irrigator.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of an inverted PET bottle drip irrigator inserted beside a potted herb plant, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist clear PET bottle slowly hydrating a terracotta herb pot in sunlight, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-bird-feeder",
+      "title": "Gravity Seed Bird Feeder",
+      "category": "Outdoor",
+      "archetype": "bird_feeder",
+      "sketchPath": "public/images/concepts/sketch/pet-bird-feeder.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-bird-feeder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a hanging clear PET bottle gravity bird feeder with dowel perch and seed notches, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of an architectural clear PET bird feeder wrapped in teal cord holding clean birdseed outdoors, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-garden-spinner",
+      "title": "Helical Wind Spinner",
+      "category": "Garden Art",
+      "archetype": "garden_spinner",
+      "sketchPath": "public/images/concepts/sketch/pet-garden-spinner.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-garden-spinner.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a hanging spiraled clear PET wind spinner with angled vanes and central axle, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sculptural clear PET plastic wind spinner hanging in sunlight with teal accent vane tips, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-lantern-diffuser-led",
+      "title": "Faceted LED Lantern Diffuser",
+      "category": "Lighting",
+      "archetype": "lamp_diffuser",
+      "sketchPath": "public/images/concepts/sketch/pet-lantern-diffuser-led.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-lantern-diffuser-led.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a faceted sculptural translucent PET petal lantern over a small LED puck base, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a warm-glowing translucent faceted table lantern shade over a safe battery LED puck on stone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-soap-dish-drain",
+      "title": "Slotted Sink Soap Tray",
+      "category": "Bathroom",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-soap-dish-drain.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-soap-dish-drain.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a shallow ribbed PET soap tray draining water underneath a natural soap bar, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a neat clear scalloped PET dish holding a pale artisanal bar of soap beside a sink, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-cotton-pad-dispenser",
+      "title": "Stacking Cotton Pad Tower",
+      "category": "Vanity",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-cotton-pad-dispenser.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-cotton-pad-dispenser.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of an upright clear PET tube with a clean bottom thumb-slot holding stacked cotton pads, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a spotless clear PET cylinder neatly displaying stacked white cotton pads on pale stone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-hair-tie-holder",
+      "title": "Tapered Scrunchie Pillar",
+      "category": "Vanity",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-hair-tie-holder.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-hair-tie-holder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a sleek capped PET upper cylinder holding neatly stacked elastic hair bands, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimal clear upright stand neatly displaying neutral linen hair ties on a vanity, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-spice-shaker",
+      "title": "Dry-Craft Glitter/Seed Shaker",
+      "category": "Craft",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-spice-shaker.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-spice-shaker.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a small capped PET shaker jar with even micro-perforations in its cap, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a tidy clear mini PET shaker filled with fine crafting sand on a clean studio desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-paint-water-cup",
+      "title": "Spill-Safe Brush Rinse Cup",
+      "category": "Art Studio",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/pet-paint-water-cup.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-paint-water-cup.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clear PET rinse cup with notched rim resting two angled paintbrushes, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean transparent PET paint rinse jar holding two wooden artist brushes cleanly, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "pet-charging-wall-pocket",
+      "title": "Bedside Charger Wall Pocket",
+      "category": "Tech Utility",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/pet-charging-wall-pocket.webp",
+      "realisticPath": "public/images/concepts/realistic/pet-charging-wall-pocket.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a trimmed PET bottle pocket mounted cleanly beside a wall socket holding a phone, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist trimmed PET charging caddy mounted beside a crisp white socket holding a phone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-mosaic-coaster",
+      "title": "Honeycomb Cap Coaster",
+      "category": "Decor",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-mosaic-coaster.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-mosaic-coaster.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a honeycomb arrangement of cobalt, teal, and mint plastic caps forming a coaster, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of an overhead studio shot of a neat cobalt, teal, and white plastic bottle cap mosaic coaster on kraft, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-trinket-tray",
+      "title": "Rimmed Cap Trinket Dish",
+      "category": "Bedroom",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-trinket-tray.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-trinket-tray.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a shallow circular mosaic dish of sorted plastic bottle caps, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp patterned plastic cap trinket dish holding small brass rings on a pale table, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-fridge-magnets",
+      "title": "Color-Dot Fridge Magnets",
+      "category": "Kitchen",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-fridge-magnets.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-fridge-magnets.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of four neatly spaced blue, teal, and white round plastic caps as minimal fridge magnets, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of minimalist recycled bottle cap magnets neatly pinning cream paper notes on a matte fridge, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-checker-game-set",
+      "title": "Pocket Checkers Token Set",
+      "category": "Games",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-checker-game-set.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-checker-game-set.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two neat rows of contrasting colored plastic bottle cap game pieces, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean handmade game set of cobalt and white bottle caps arranged on a kraft grid board, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-tic-tac-toe-board",
+      "title": "Nine-Cell Travel Tic-Tac-Toe",
+      "category": "Games",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-tic-tac-toe-board.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-tic-tac-toe-board.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a compact 3x3 kraft grid holding alternating blue and mint plastic cap tokens, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a charming minimal tic-tac-toe board made of kraft card and crisp blue and mint bottle caps, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-cable-winder-clip",
+      "title": "Slotted Mini Cable Clip",
+      "category": "Tech Desk",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/cap-cable-winder-clip.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-cable-winder-clip.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two side-notched blue plastic caps clipping a coiled USB cable neatly, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of clean notched blue bottle caps neatly anchoring two white charging cables on a pale desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-wall-hooks-mini",
+      "title": "Micro-Peg Wall Hooks",
+      "category": "Wall Storage",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-wall-hooks-mini.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-wall-hooks-mini.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of three aligned round plastic bottle caps mounted horizontally as sleek micro wall pegs, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of three minimalist matte blue bottle caps arranged evenly on a white wall holding thin cords, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-toothpick-holder",
+      "title": "Twin-Cap Capsule Holder",
+      "category": "Travel",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/cap-toothpick-holder.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-toothpick-holder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two plastic bottle caps joined face-to-face into a miniature pocket capsule, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a tidy miniature blue cap capsule resting open beside wooden toothpicks on linen, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-pill-organizer-mini",
+      "title": "Daily Micro-Tray Organizer",
+      "category": "Daily Utility",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-pill-organizer-mini.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-pill-organizer-mini.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of five aligned plastic bottle caps mounted on a slim flat strip as a compartment sorter, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp row of five white and teal bottle caps mounted on a clean kraft strip, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-bead-sorter-tray",
+      "title": "Maker Bead & Screw Sorter",
+      "category": "Craft",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-bead-sorter-tray.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-bead-sorter-tray.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of an orderly matrix of open-side-up plastic caps holding colorful beads and brass screws, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a tidy maker sorting tray built from lined-up bottle caps filled with tiny brass fasteners, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-phone-grip-stand",
+      "title": "Compact Twin-Cap Dock",
+      "category": "Travel",
+      "archetype": "cardboard_phone_stand",
+      "sketchPath": "public/images/concepts/sketch/cap-phone-grip-stand.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-phone-grip-stand.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two parallel slotted blue plastic caps supporting the base edge of a smartphone, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of two clean slotted blue plastic caps acting as a pocket smartphone kickstand on pale stone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-door-bumper-pad",
+      "title": "Quiet Door-Stop Bumpers",
+      "category": "Home Fix",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-door-bumper-pad.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-door-bumper-pad.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clean round inverted plastic cap mounted subtly as a wall bumper stop, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a neat discreet recycled cap buffer mounted cleanly along a white baseboard corner, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-drawer-knob-set",
+      "title": "Minimalist Cabinet Knobs",
+      "category": "Furniture",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-drawer-knob-set.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-drawer-knob-set.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of four aligned matte bottle caps framed as sleek circular drawer pulls, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimal white drawer chest upgraded with clean cobalt recycled cap pull knobs, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-paint-palette-mini",
+      "title": "Artist Micro Paint Palette",
+      "category": "Art Studio",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-paint-palette-mini.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-paint-palette-mini.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a flower-cluster palette of upturned white bottle caps holding dots of teal and green paint, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of an artist palette of upturned clean bottle caps dotted with sage, teal, and ochre watercolor, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "cap-mosaic-wall-tile",
+      "title": "Framed Geometric Wall Tile",
+      "category": "Decor",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/cap-mosaic-wall-tile.webp",
+      "realisticPath": "public/images/concepts/realistic/cap-mosaic-wall-tile.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a framed square wall mosaic tile of alternating teal, blue, and white plastic caps, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp studio square wall art mosaic of blue, teal, mint, and white caps framed on kraft, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-cable-spiral-wrap",
+      "title": "Spiral Cable Strain Wrap",
+      "category": "Tech Fix",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/straw-cable-spiral-wrap.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-cable-spiral-wrap.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a spiral-slit drinking straw wrapped neatly around a white charging cable end, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a neat white charging cable reinforced cleanly with a spiral-wrapped teal drinking straw, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-travel-spice-tubes",
+      "title": "Sealed Travel Micro-Tubes",
+      "category": "Travel",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/straw-travel-spice-tubes.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-travel-spice-tubes.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of three short straight sealed straw tubes holding dry seasoning grains, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of three clean minimal travel spice tubes crafted from crimped clear and teal straws, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-geometric-star-decor",
+      "title": "Himmeli Geometric Ornament",
+      "category": "Decor",
+      "archetype": "kinetic_mobile",
+      "sketchPath": "public/images/concepts/sketch/straw-geometric-star-decor.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-geometric-star-decor.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a crisp geometric Nordic himmeli octahedron sculpture assembled from straight straw tubes, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist geometric hanging himmeli prism ornament crafted from sleek matte straws, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-pencil-grip-sleeve",
+      "title": "Cushioned Pencil Sleeve",
+      "category": "School",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/straw-pencil-grip-sleeve.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-pencil-grip-sleeve.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clean trimmed straw sleeve slid neatly along a minimalist wooden pencil, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sleek matte pencil fitted with a color-coded recycled straw collar sleeve, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-cord-label-clips",
+      "title": "Color-Coded Cord Clips",
+      "category": "Tech Desk",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/straw-cord-label-clips.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-cord-label-clips.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of short slit straw ring labels snapped cleanly around three parallel cables, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of clean color-coded recycled straw clips labeling braided desk charging cables, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-mini-plant-trellis",
+      "title": "Tiny Potted Herb Trellis",
+      "category": "Gardening",
+      "archetype": "vertical_planter",
+      "sketchPath": "public/images/concepts/sketch/straw-mini-plant-trellis.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-mini-plant-trellis.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a delicate mini ladder trellis made of crossed straight straws supporting a small plant, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimal tiny straw trellis propping up a lush green potted herb in soft daylight, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-jewelry-display-bar",
+      "title": "Compact Earring Display Bar",
+      "category": "Vanity",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/straw-jewelry-display-bar.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-jewelry-display-bar.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a slim horizontal straw bar framed cleanly between folded cardboard legs holding earrings, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp minimal jewelry stand with a neat horizontal recycled bar holding gold studs, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-air-vent-brush-ext",
+      "title": "Keyboard Vent Micro-Nozzle",
+      "category": "Tech Care",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/straw-air-vent-brush-ext.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-air-vent-brush-ext.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a trimmed angled straw micro-nozzle detailing fine keyboard crevices, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sleek minimalist desk cleaning nozzle crafted from bundled trimmed recycled straws, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-kinetic-mobile",
+      "title": "Balanced Kinetic Straw Mobile",
+      "category": "Art Decor",
+      "archetype": "kinetic_mobile",
+      "sketchPath": "public/images/concepts/sketch/straw-kinetic-mobile.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-kinetic-mobile.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a minimalist balanced mobile built from suspended angled straw bars and counterweights, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a delicate architectural hanging mobile crafted from matte straws and subtle geometric accents, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "straw-desk-name-frame",
+      "title": "Minimalist Card Stand Frame",
+      "category": "Home Office",
+      "archetype": "cardboard_phone_stand",
+      "sketchPath": "public/images/concepts/sketch/straw-desk-name-frame.webp",
+      "realisticPath": "public/images/concepts/realistic/straw-desk-name-frame.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a slim triangular straw tripod frame holding a clean cream desk note card, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a refined minimalist triangular recycled frame propping up a cream printed card on a desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-utensil-caddy",
+      "title": "Wrapped Kitchen Utensil Tin",
+      "category": "Kitchen",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/tin-utensil-caddy.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-utensil-caddy.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clean steel tin can wrapped in natural kraft and twine holding wooden kitchen spoons, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sleek jute-wrapped upcycled tin canister holding wooden kitchen utensils on pale stone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-herb-planter",
+      "title": "Drain-Hole Herb Planter Tin",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/tin-herb-planter.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-herb-planter.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a matte sage tin can herb planter showing clean base drainage perforations, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a chic matte-painted recycled tin can planter with thriving green basil on a bright windowsill, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-desk-organizer-tier",
+      "title": "Stepped Triple-Tin Desk Tower",
+      "category": "Home Office",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/tin-desk-organizer-tier.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-desk-organizer-tier.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of three joined tin cans wrapped in matching kraft sleeves in a triangular cluster, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp trio of matte-wrapped recycled tin cans holding minimalist stationery on a pale desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-wine-rack-mini",
+      "title": "Stacked Twin-End Bottle Rack",
+      "category": "Kitchen",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/tin-wine-rack-mini.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-wine-rack-mini.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of three stacked open-ended tin cans bound cleanly into a hexagonal tabletop rack, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sculptural triangular tabletop rack of clean matte-banded recycled cylinders, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-tea-light-lantern",
+      "title": "Pinhole Glow Tin Lantern",
+      "category": "Lighting",
+      "archetype": "lamp_diffuser",
+      "sketchPath": "public/images/concepts/sketch/tin-tea-light-lantern.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-tea-light-lantern.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a pin-punched geometric tin lantern glowing warmly with a safe LED candle inside, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a refined perforated tin lantern casting delicate starlight shadows on a neutral wall, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-brush-dryer-stand",
+      "title": "Wide-Mouth Brush Caddy",
+      "category": "Art Studio",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/tin-brush-dryer-stand.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-brush-dryer-stand.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clean wide tin can holding fanned paintbrushes upright, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a matte-teal wrapped recycled metal brush cup neatly displaying wooden artist brushes, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-ribbon-dispenser",
+      "title": "Side-Slot Ribbon Dispenser",
+      "category": "Craft",
+      "archetype": "cable_spool",
+      "sketchPath": "public/images/concepts/sketch/tin-ribbon-dispenser.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-ribbon-dispenser.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a tin can fitted with a clean vertical feed slot dispensing a roll of natural twine, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a tidy matte tin canister feeding crisp natural jute twine cleanly through a front lip slot, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-screw-storage-wall",
+      "title": "Horizontal Wall Fastener Bins",
+      "category": "Workshop",
+      "archetype": "vertical_planter",
+      "sketchPath": "public/images/concepts/sketch/tin-screw-storage-wall.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-screw-storage-wall.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two horizontally mounted tin cans arranged neatly on a workshop panel holding hardware, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of clean matte-labeled recycled tin bins mounted tidily on a pale workshop wall, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-napkin-holder",
+      "title": "Trimmed Arch Napkin Caddy",
+      "category": "Dining",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/tin-napkin-holder.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-napkin-holder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a low smooth-edged wrapped tin holder framing neatly rolled linen napkins, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimal wrapped tin table holder displaying soft cream linen napkins in natural daylight, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "tin-makeup-organizer",
+      "title": "Vanity Dual-Tin Brush Duo",
+      "category": "Vanity",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/tin-makeup-organizer.webp",
+      "realisticPath": "public/images/concepts/realistic/tin-makeup-organizer.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a paired tall and short tin can vanity organizer wrapped cleanly in linen bands, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a serene pair of matte-wrapped recycled tin canisters holding vanity brushes cleanly, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-pantry-storage-set",
+      "title": "Labelled Pantry Dry Jars",
+      "category": "Kitchen",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/jar-pantry-storage-set.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-pantry-storage-set.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two matching clear glass jars filled neatly with grains and wooden lids, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of two gleaming recycled glass pantry jars filled with oats and tea beside neutral linen, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-night-lamp-led",
+      "title": "Frosted LED Night Lantern",
+      "category": "Lighting",
+      "archetype": "lamp_diffuser",
+      "sketchPath": "public/images/concepts/sketch/jar-night-lamp-led.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-night-lamp-led.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a frosted glass jar table lantern glowing softly over a minimal LED puck base, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a warm-lit frosted recycled glass jar night lamp resting cleanly on a pale bedside table, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-terrarium-ecosystem",
+      "title": "Mini Glass Terrarium Dome",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/jar-terrarium-ecosystem.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-terrarium-ecosystem.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway clear glass jar terrarium layered with pebbles, soil, and small moss, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a lush minimalist recycled glass jar moss terrarium glowing in soft morning window light, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-herb-window-vase",
+      "title": "Minimalist Stem Propagation Vase",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/jar-herb-window-vase.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-herb-window-vase.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clear glass jar wrapped at the neck with twine holding leafy green stem cuttings, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sunlit recycled glass jar rooting vibrant green basil stems wrapped in subtle jute cord, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-cotton-swab-holder",
+      "title": "Clean Vanity Swab Apothecary",
+      "category": "Bathroom",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/jar-cotton-swab-holder.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-cotton-swab-holder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a crystal-clear glass apothecary jar neatly holding white cotton swabs, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a calm minimalist recycled glass jar displaying white cotton swabs on pale stone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-desk-lamp-base",
+      "title": "Architectural Filled Lamp Base",
+      "category": "Lighting",
+      "archetype": "lamp_diffuser",
+      "sketchPath": "public/images/concepts/sketch/jar-desk-lamp-base.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-desk-lamp-base.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a minimalist glass jar lamp base holding decorative pebbles below a clean LED shade, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a studio-grade upcycled glass jar lamp base topped by a crisp frosted paper diffuser, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-spice-rack-magnetic",
+      "title": "Matched Spice Jar Trio",
+      "category": "Kitchen",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/jar-spice-rack-magnetic.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-spice-rack-magnetic.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of three matching compact glass spice jars aligned neatly in a row, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of three clean uniform recycled glass spice jars filled with warm ochre and green herbs, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-salad-lunch-pod",
+      "title": "Layered Lunch Jar Pod",
+      "category": "Kitchen",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/jar-salad-lunch-pod.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-salad-lunch-pod.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a tall clear glass jar showing crisp layered salad ingredients, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a sunlit clean glass jar packed with fresh greens, seeds, and colorful vegetables, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-candle-holder-frosted",
+      "title": "Ribbed Tea-Light Glass Holder",
+      "category": "Decor",
+      "archetype": "lamp_diffuser",
+      "sketchPath": "public/images/concepts/sketch/jar-candle-holder-frosted.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-candle-holder-frosted.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clear glass jar wrapped in soft twine framing an inner glowing tea light, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a serene frosted recycled glass candle vessel glowing softly on a pale linen table, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-bathroom-caddy",
+      "title": "Mounted Bathroom Jar Duo",
+      "category": "Bathroom",
+      "archetype": "vertical_planter",
+      "sketchPath": "public/images/concepts/sketch/jar-bathroom-caddy.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-bathroom-caddy.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two clear glass bathroom jars anchored neatly to a slim vertical wooden strip, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of two crisp wall-mounted recycled glass jars storing bathroom brushes neatly on white tile, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-oil-vinegar-cruet",
+      "title": "Refillable Pantry Pour Jar",
+      "category": "Kitchen",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/jar-oil-vinegar-cruet.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-oil-vinegar-cruet.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a tall slender glass bottle vessel displaying clean golden olive oil, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist sunlit recycled glass pantry cruet standing neatly on pale stone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-sewing-kit-lid",
+      "title": "Pincushion-Lid Sewing Jar",
+      "category": "Craft",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/jar-sewing-kit-lid.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-sewing-kit-lid.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clear glass jar filled with colorful thread spools topped by a neat domed pincushion lid, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a charming minimalist recycled glass sewing jar topped with a sage linen pincushion lid, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-button-jar-display",
+      "title": "Atelier Button Display Jar",
+      "category": "Craft",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/jar-button-jar-display.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-button-jar-display.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clean clear glass jar displaying neatly layered wooden and pearl buttons, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp recycled glass atelier jar filled with warm wooden buttons on a white shelf, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-fairy-light-lantern",
+      "title": "Ambient Wire-Light Jar",
+      "category": "Lighting",
+      "archetype": "lamp_diffuser",
+      "sketchPath": "public/images/concepts/sketch/jar-fairy-light-lantern.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-fairy-light-lantern.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a glowing glass jar filled with delicate warm micro-LED points of light, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a dreamy minimal recycled glass jar diffusing warm micro-LED string lights on stone, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "jar-brush-rinse-jar",
+      "title": "Heavy-Base Studio Rinse Jar",
+      "category": "Art Studio",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/jar-brush-rinse-jar.webp",
+      "realisticPath": "public/images/concepts/realistic/jar-brush-rinse-jar.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a sturdy wide-base clear glass jar holding wooden artist paintbrushes, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean heavy-base recycled glass rinse jar holding minimal wooden brushes on a studio desk, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-twin-bottle-desk-station",
+      "title": "Twin-Bottle Cardboard Desk Station",
+      "category": "Home Office",
+      "archetype": "desk_caddy",
+      "sketchPath": "public/images/concepts/sketch/combo-twin-bottle-desk-station.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-twin-bottle-desk-station.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of two clear trimmed PET bottle cups seated snugly inside a folded kraft cardboard tray base, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of two kraft-banded PET bottle cups nested inside a tailored corrugated kraft desk tray holding pens, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-triple-bottle-wall-rack",
+      "title": "Triple-Pod Modular Storage Wall",
+      "category": "Wall Storage",
+      "archetype": "vertical_planter",
+      "sketchPath": "public/images/concepts/sketch/combo-triple-bottle-wall-rack.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-triple-bottle-wall-rack.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of three staggered clear PET bottle pockets mounted cleanly on a crisp kraft backing sheet, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of three matching clear trimmed PET organizer pods mounted neatly on a sage-trimmed kraft board, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-bottle-straw-cap-bird-feeder",
+      "title": "Straw-Perch Gravity Bird Feeder",
+      "category": "Outdoor",
+      "archetype": "bird_feeder",
+      "sketchPath": "public/images/concepts/sketch/combo-bottle-straw-cap-bird-feeder.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-bottle-straw-cap-bird-feeder.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a clear ribbed PET bottle gravity bird feeder with blue cap and horizontal straw perch, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist outdoor PET bird feeder featuring a teal cord hanger, blue cap, and neat perch, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-bottle-straw-herb-planter",
+      "title": "Self-Watering Straw-Wick Herb Pod",
+      "category": "Gardening",
+      "archetype": "self_watering_planter",
+      "sketchPath": "public/images/concepts/sketch/combo-bottle-straw-herb-planter.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-bottle-straw-herb-planter.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway ribbed PET bottle herb planter with cap hole and trimmed straw wick into water, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clean clear ribbed PET bottle self-watering herb pod with blue cap and straw wick into water, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-cardboard-paper-frame",
+      "title": "Layered Architectural Relief Frame",
+      "category": "Decor",
+      "archetype": "cardboard_mail_pocket",
+      "sketchPath": "public/images/concepts/sketch/combo-cardboard-paper-frame.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-cardboard-paper-frame.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a stepped kraft shadow frame filled with layered crisp folded paper triangles, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist framed paper-and-kraft geometric relief art piece in soft studio sidelight, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-cardboard-paper-drawer-liner",
+      "title": "Paper-Lined Drawer Grid Organizer",
+      "category": "Closet & Desk",
+      "archetype": "cardboard_desk_tray",
+      "sketchPath": "public/images/concepts/sketch/combo-cardboard-paper-drawer-liner.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-cardboard-paper-drawer-liner.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cross-divided kraft drawer organizer wrapped cleanly in soft pale matte paper, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a boutique matte-paper-lined corrugated kraft drawer organizer sorting desk essentials, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-cardboard-cap-mosaic-tray",
+      "title": "Cap-Mosaic Framed Valet Tray",
+      "category": "Decor",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/combo-cardboard-cap-mosaic-tray.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-cardboard-cap-mosaic-tray.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a square kraft valet tray lined cleanly with colorful geometric plastic bottle caps, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a crisp kraft-bordered desk valet tray inlaid with cobalt, teal, and white bottle caps, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    },
+    {
+      "slug": "combo-cardboard-cap-tic-tac-toe",
+      "title": "Portable Cap Tic-Tac-Toe Board",
+      "category": "Games",
+      "archetype": "cap_mosaic",
+      "sketchPath": "public/images/concepts/sketch/combo-cardboard-cap-tic-tac-toe.webp",
+      "realisticPath": "public/images/concepts/realistic/combo-cardboard-cap-tic-tac-toe.webp",
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a folded kraft cardboard tic-tac-toe board with blue and white plastic bottle caps, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a minimalist flat kraft cardboard tic-tac-toe board paired with ten cobalt and white caps, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+    }
+  ]
+}

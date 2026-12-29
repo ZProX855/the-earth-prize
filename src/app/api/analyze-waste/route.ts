@@ -1,25 +1,18 @@
 import { NextResponse } from "next/server";
 import { POST as generateBlueprintPost } from "@/app/api/generate-blueprint/route";
-import { resolveConceptVisualUrl } from "@/lib/conceptVisuals";
 import {
-  ALL_ARCHETYPES,
-  CARDBOARD_ARCHETYPES,
   cleanBase64,
   generateStructuredJsonWithFailover,
   type ImageInput,
-  inferArchetypeFromTitle,
-  inferCardboardArchetypeFromText,
-  isCardboardOnlyInventory,
   normalizeSceneObjects,
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
 import {
-  CARDBOARD_ONLY_SEEDS,
-  ENRICHED_IDEA_SEEDS,
-  sampleCardboardOnlySeeds,
-  sampleDistinctSeeds,
-} from "@/lib/ideaSeeds";
+  getCatalogEntryBySlug,
+  IDEA_CATALOG,
+  selectTopCatalogCandidates,
+} from "@/lib/ideaCatalog";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -92,22 +85,7 @@ export async function POST(req: Request) {
           .filter(Boolean)
       : [];
 
-    const sampledSeeds = sampleDistinctSeeds(excludeTitles, 3);
-    const cardboardSeeds = sampleCardboardOnlySeeds(excludeTitles, 3);
-
-    const bottlePoolBlock = sampledSeeds
-      .map(
-        (seed, idx) =>
-          `Multi-Material Slot ${idx + 1} -> Category: "${seed.category}" | Inspiration ("${seed.title}", direction: ${seed.promptHint}) | visual_archetype: "${seed.archetype}"`
-      )
-      .join("\n");
-
-    const cardboardPoolBlock = cardboardSeeds
-      .map(
-        (seed, idx) =>
-          `Cardboard-Only Slot ${idx + 1} -> Category: "${seed.category}" | Inspiration ("${seed.title}", direction: ${seed.promptHint}) | visual_archetype: "${seed.archetype}"`
-      )
-      .join("\n");
+    const catalogSlugIndex = IDEA_CATALOG.map((e) => e.slug).join(", ");
 
     const langRule =
       language === "ar"
@@ -116,24 +94,18 @@ export async function POST(req: Request) {
 
     const exclusionRule =
       excludeTitles.length > 0
-        ? `\nSTRICT EXCLUSION LIST (NEVER repeat or closely paraphrase these): ${excludeTitles.slice(-24).join(" | ")}.`
+        ? `\nSTRICT EXCLUSION LIST (NEVER repeat or select these slugs/titles): ${excludeTitles.slice(-30).join(" | ")}.`
         : "";
 
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
 Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
 NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
 MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (ignore the calibration coin as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
-INVENT EXACTLY 3 fresh, stylish, genuinely useful non-cliché designs using ONLY the detected photo items and tool constraint "${tools.join(", ")}" (User Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}).${exclusionRule}
+Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}. Tool constraint: "${tools.join(", ")}".${exclusionRule}
 
-CHOOSE SEED POOL STRICTLY BASED ON DETECTED MATERIALS:
-- IF THE PHOTO CONTAINS ONLY CARDBOARD / PAPER / KRAFT BOX BLANKS (ZERO bottles, ZERO caps, ZERO straws):
-  Pick ONLY from CARDBOARD-ONLY POOL below (folded dry paper/cardboard craft — zero cylinders, zero water, zero planters) and use ONLY cardboard archetypes ("cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box", "cardboard_acoustic_amplifier"):
-${cardboardPoolBlock}
-- OTHERWISE (photo has bottles, jars, caps, straws, or mixed waste):
-  Adapt creatively from MULTI-MATERIAL POOL below using 3 DIFFERENT archetypes:
-${bottlePoolBlock}
+Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
+${catalogSlugIndex}
 
-CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "garden_spinner", "kinetic_mobile", "bird_feeder", "lamp_diffuser", "cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box", "cardboard_acoustic_amplifier".
 Return STRICT COMPACT JSON ONLY:
 {
   "items_detected": [
@@ -154,21 +126,14 @@ Return STRICT COMPACT JSON ONLY:
   "safety_status": { "is_safe": boolean, "badge": string, "warning": string },
   "ideas": [
     {
-      "id": string,
-      "seed_id": string,
-      "category": string,
+      "slug": string,
       "title": string,
-      "description": string,
-      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "garden_spinner" | "kinetic_mobile" | "bird_feeder" | "lamp_diffuser" | "cardboard_desk_tray" | "cardboard_phone_stand" | "cardboard_mail_pocket" | "cardboard_magazine_holder" | "cardboard_cable_box" | "cardboard_acoustic_amplifier",
-      "difficulty": "Easy" | "Medium" | "Hard",
-      "estimated_time_min": number,
-      "waste_diverted_g": number,
-      "co2_prevented_g": number
+      "description": string
     }
   ]
 }`;
 
-    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) carefully and generate 3 distinct concepts aligned with Concept Slots 1, 2, and 3 (using seed_id from each slot).`;
+    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) carefully, list exact quantities/colors/cm sizes, and pick 3 distinct verified catalog slugs.`;
 
     const parts = [
       { text: userPromptText },
@@ -211,16 +176,9 @@ Return STRICT COMPACT JSON ONLY:
         warning?: string;
       };
       ideas?: Array<{
-        id?: string;
-        seed_id?: string;
-        category?: string;
+        slug?: string;
         title?: string;
         description?: string;
-        visual_archetype?: string;
-        difficulty?: "Easy" | "Medium" | "Hard";
-        estimated_time_min?: number;
-        waste_diverted_g?: number;
-        co2_prevented_g?: number;
       }>;
     }
 
@@ -266,78 +224,94 @@ Return STRICT COMPACT JSON ONLY:
     const itemsDetected =
       filteredWasteItems.length > 0 ? filteredWasteItems : rawDetectedItems;
 
-    // Strictly guarantee physics compatibility + 3 UNIQUE titles + 3 UNIQUE visual_archetype values
-    const cardboardOnly = isCardboardOnlyInventory(itemsDetected);
-    const impossibleForCardboard =
-      /\b(water|liquid|hydro|planter|soil|basin|reservoir|cylinder|bottle|cap|straw|wick|sprinkler|vase|feeder|spinner|lantern|lamp)\b|مائي|ماء|تربة|أسطوانة|زجاجة|شفاط|مصباح/i;
+    // Score & verify ALL catalog ideas against real detected materials & quantities
+    const topCompatible = selectTopCatalogCandidates(itemsDetected, {
+      goal,
+      excludeTitles,
+      limit: 12,
+    });
+    const compatibleBySlug = new Map(
+      topCompatible.map((candidate) => [candidate.entry.slug, candidate])
+    );
 
-    const usedTitles = new Set<string>();
+    const excludeSet = new Set(excludeTitles.map((t) => t.toLowerCase()));
+    const chosenCandidates = [] as typeof topCompatible;
+    const usedSlugs = new Set<string>();
     const usedArchetypes = new Set<VisualArchetype>();
-    const fullSeedBank = cardboardOnly ? CARDBOARD_ONLY_SEEDS : ENRICHED_IDEA_SEEDS;
-    const activeSeedPool = [
-      ...(cardboardOnly ? cardboardSeeds : sampledSeeds),
-      ...fullSeedBank,
-    ];
-    const allowedFallbackArchetypes = cardboardOnly
-      ? CARDBOARD_ARCHETYPES
-      : ALL_ARCHETYPES.filter((a) => !CARDBOARD_ARCHETYPES.includes(a));
+    const localizedTextBySlug = new Map<string, { title?: string; description?: string }>();
 
-    const ideas = (parsed.ideas ?? []).slice(0, 3).map((idea, idx) => {
-      const pickUnusedSeed = () =>
-        activeSeedPool.find(
-          (s) =>
-            !usedTitles.has(s.title.trim().toLowerCase()) &&
-            !usedArchetypes.has(s.archetype)
-        ) ??
-        activeSeedPool.find((s) => !usedTitles.has(s.title.trim().toLowerCase())) ??
-        activeSeedPool[idx % activeSeedPool.length];
+    // First honor valid, physically compatible, non-excluded slugs returned by the AI
+    for (const rawIdea of parsed.ideas ?? []) {
+      const slug = rawIdea.slug?.trim().toLowerCase();
+      if (!slug) continue;
+      const verified = getCatalogEntryBySlug(slug);
+      const scored = compatibleBySlug.get(slug);
+      if (!verified || !scored) continue;
+      if (usedSlugs.has(slug) || excludeSet.has(slug)) continue;
+      if (usedArchetypes.has(verified.archetype)) continue;
 
-      let chosenSeed = pickUnusedSeed();
-      let title = (idea.title || "").trim();
-      let description = (idea.description || "").trim();
+      localizedTextBySlug.set(slug, {
+        title: rawIdea.title?.trim(),
+        description: rawIdea.description?.trim(),
+      });
+      chosenCandidates.push(scored);
+      usedSlugs.add(slug);
+      usedArchetypes.add(verified.archetype);
+      if (chosenCandidates.length >= 3) break;
+    }
 
-      const needsReplacement =
-        !title ||
-        usedTitles.has(title.toLowerCase()) ||
-        (cardboardOnly && impossibleForCardboard.test(`${title} ${description}`));
+    // Fill any remaining slots with highest-scoring verified catalog candidates (bonus for multi-quantity & hybrid combos)
+    for (const candidate of topCompatible) {
+      if (chosenCandidates.length >= 3) break;
+      if (usedSlugs.has(candidate.entry.slug)) continue;
+      if (usedArchetypes.has(candidate.entry.archetype)) continue;
+      chosenCandidates.push(candidate);
+      usedSlugs.add(candidate.entry.slug);
+      usedArchetypes.add(candidate.entry.archetype);
+    }
 
-      if (needsReplacement) {
-        chosenSeed = pickUnusedSeed();
-        title = chosenSeed.title;
-        description = chosenSeed.promptHint;
-      }
+    // Pass 3 if fewer than 3 distinct archetypes are compatible for tiny single-material sets
+    for (const candidate of topCompatible) {
+      if (chosenCandidates.length >= 3) break;
+      if (usedSlugs.has(candidate.entry.slug)) continue;
+      chosenCandidates.push(candidate);
+      usedSlugs.add(candidate.entry.slug);
+    }
 
-      let archetype = cardboardOnly
-        ? inferCardboardArchetypeFromText(`${title} ${description}`)
-        : inferArchetypeFromTitle(`${title} ${description}`, idea.visual_archetype, itemsDetected);
-
-      if (usedArchetypes.has(archetype)) {
-        const nextUnused = allowedFallbackArchetypes.find((a) => !usedArchetypes.has(a));
-        if (nextUnused) archetype = nextUnused;
-      }
-
-      usedTitles.add(title.trim().toLowerCase());
-      usedArchetypes.add(archetype);
+    const ideas = chosenCandidates.slice(0, 3).map((candidate, idx) => {
+      const entry = candidate.entry;
+      const aiCopy = localizedTextBySlug.get(entry.slug);
+      const useLocalizedCopy = language === "ar" && Boolean(aiCopy?.title);
+      const title = useLocalizedCopy ? aiCopy!.title! : entry.title;
+      const description = useLocalizedCopy
+        ? aiCopy?.description || entry.shortDescription
+        : entry.shortDescription;
+      const difficulty: "Easy" | "Medium" | "Hard" =
+        entry.maxComplexity === "hard"
+          ? "Hard"
+          : entry.maxComplexity === "medium"
+            ? "Medium"
+            : "Easy";
 
       return {
-        id: idea.id || `idea-${idx + 1}`,
-        seed_id: idea.seed_id || chosenSeed.id,
-        category: idea.category || chosenSeed.category,
+        id: `idea-${entry.slug}-${idx + 1}`,
+        slug: entry.slug,
+        seed_id: entry.slug,
+        category: entry.category,
         title,
-        description: description || chosenSeed.promptHint,
-        visual_archetype: archetype,
-        difficulty: idea.difficulty || "Easy",
-        estimated_time_min: idea.estimated_time_min ?? 15,
-        waste_diverted_g: idea.waste_diverted_g ?? 420,
-        co2_prevented_g: idea.co2_prevented_g ?? 1100,
-        visual_prompt: title,
-        fallback_image: resolveConceptVisualUrl(
-          archetype,
-          itemsDetected,
-          undefined,
-          title,
-          idx
-        ),
+        description,
+        visual_archetype: entry.archetype,
+        difficulty,
+        estimated_time_min: entry.estimatedMinutes,
+        waste_diverted_g: entry.wasteDivertedG,
+        co2_prevented_g: entry.co2PreventedG,
+        visual_prompt: entry.sketchPrompt,
+        fallback_image: entry.sketchImage,
+        sketchImage: entry.sketchImage,
+        realisticImage: entry.realisticImage,
+        usedSummary: candidate.usedSummary,
+        leftoverSummary: candidate.leftoverSummary,
+        materialTags: Object.keys(entry.minMaterials),
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });

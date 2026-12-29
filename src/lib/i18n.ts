@@ -317,7 +317,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         finishingTitle: "Finishing & Aesthetic Highlights",
         finishingSubtitle:
           "Elevate your functional build into a sleek, studio-grade piece",
-        bestFinishBtn: "Photorealistic Preview (Soon)",
+        bestFinishBtn: "Show Realistic Finish",
         generatingFinish: "Rendering styled finish…",
         bestFinishTitle: "Styled Final Finish Preview",
       },
@@ -518,7 +518,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         finishingTitle: "لمسات التشطيب والجمال",
         finishingSubtitle:
           "ارتقِ بالقطعة العملية إلى تصميم أنيق بمظهر احترافي",
-        bestFinishBtn: "معاينة واقعية بالصور (قريباً)",
+        bestFinishBtn: "عرض الشكل الواقعي",
         generatingFinish: "جاري تصور التشطيب الأنيق…",
         bestFinishTitle: "معاينة التشطيب النهائي الأنيق",
       },

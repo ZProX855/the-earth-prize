@@ -7,16 +7,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Compass,
   Leaf,
   Palette,
   RefreshCw,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { SmartImage } from "@/components/SmartImage";
-import {
-  getConceptMaterialFamilyFallback,
-  resolveConceptVisualUrl,
-} from "@/lib/conceptVisuals";
+import { hasSketchAsset } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -47,39 +44,42 @@ export function ConceptCardsDeck({
 }: ConceptCardsDeckProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [failedSketchSlugs, setFailedSketchSlugs] = useState<Set<string>>(
+    () => new Set()
+  );
 
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
 
-  // Preload all 3 concept studio previews for instant zero-lag swiping
+  // Preload any existing editorial catalog sketches for instant swiping
   useEffect(() => {
     if (typeof window === "undefined") return;
-    ideas.forEach((idea, idx) => {
-      const url = resolveConceptVisualUrl(
-        idea.visual_archetype,
-        itemsDetected,
-        idea.fallback_image,
-        idea.title,
-        idx
-      );
-      const preload = new window.Image();
-      preload.src = url;
+    ideas.forEach((idea) => {
+      if (idea.slug && hasSketchAsset(idea.slug) && idea.sketchImage) {
+        const preload = new window.Image();
+        preload.src = idea.sketchImage;
+      }
     });
-  }, [ideas, itemsDetected]);
+  }, [ideas]);
 
   if (!currentIdea) return null;
 
-  const previewUrl = resolveConceptVisualUrl(
-    currentIdea.visual_archetype,
-    itemsDetected,
-    currentIdea.fallback_image,
-    currentIdea.title,
-    activeIndex
-  );
-  const materialFallback = getConceptMaterialFamilyFallback(
-    currentIdea.visual_archetype,
-    itemsDetected
-  );
+  const slugKey = currentIdea.slug?.trim().toLowerCase() || "";
+  const canRenderSketch =
+    Boolean(slugKey) &&
+    hasSketchAsset(slugKey) &&
+    !failedSketchSlugs.has(slugKey) &&
+    Boolean(currentIdea.sketchImage);
+
+  const formatMaterialTag = (tag: string) =>
+    tag
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+  const materialTags =
+    currentIdea.materialTags && currentIdea.materialTags.length > 0
+      ? currentIdea.materialTags
+      : itemsDetected.slice(0, 3).map((item) => item.material);
 
   const goTo = (nextIdx: number) => {
     if (nextIdx < 0 || nextIdx >= ideas.length) return;
@@ -186,20 +186,66 @@ export function ConceptCardsDeck({
               onDragEnd={handleDragEnd}
               className="cursor-grab space-y-3.5 active:cursor-grabbing"
             >
-              {/* Luxury Studio-Lit Product Preview */}
+              {/* Dual-Visual Step 3: Catalog Sketch .webp or Sleek Architectural Fallback */}
               <div
                 data-concept-preview="true"
-                className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4]/80 bg-[#F4F8F7] shadow-[0_8px_24px_rgba(17,75,95,0.08)]"
+                className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] shadow-[0_8px_24px_rgba(17,75,95,0.06)]"
               >
-                <SmartImage
-                  key={previewUrl}
-                  src={previewUrl}
-                  fallbackSrc={materialFallback}
-                  alt={currentIdea.title}
-                  priority
-                  className="h-full w-full rounded-2xl object-cover"
-                  containerClassName="relative h-full w-full overflow-hidden rounded-2xl bg-[#F4F8F7]"
-                />
+                {canRenderSketch ? (
+                  <img
+                    key={currentIdea.sketchImage}
+                    src={currentIdea.sketchImage}
+                    alt={currentIdea.title}
+                    loading="eager"
+                    decoding="async"
+                    onError={() => {
+                      if (!slugKey) return;
+                      setFailedSketchSlugs((prev) => {
+                        const next = new Set(prev);
+                        next.add(slugKey);
+                        return next;
+                      });
+                    }}
+                    className="h-full w-full rounded-2xl object-cover"
+                  />
+                ) : (
+                  <div
+                    data-architectural-fallback="true"
+                    className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl bg-[#FAFDFC] p-4"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(to right, rgba(17,75,95,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.05) 1px, transparent 1px)",
+                      backgroundSize: "24px 24px",
+                    }}
+                  >
+                    {/* Minimal corner drafting brackets */}
+                    <span className="pointer-events-none absolute left-2.5 top-2.5 h-3 w-3 border-l-2 border-t-2 border-[#119DA4]/40" />
+                    <span className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 border-r-2 border-t-2 border-[#119DA4]/40" />
+                    <span className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b-2 border-l-2 border-[#119DA4]/40" />
+                    <span className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 border-b-2 border-r-2 border-[#119DA4]/40" />
+
+                    <div className="pt-7">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2]/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#114B5F]">
+                        <Compass size={11} className="text-[#119DA4]" />
+                        {currentIdea.category || "Concept Blueprint"}
+                      </span>
+                      <p className="mt-2.5 font-serif text-xl font-semibold leading-snug text-[#114B5F]">
+                        {currentIdea.title}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {materialTags.slice(0, 3).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border border-[#DCE6E4] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
+                        >
+                          {formatMaterialTag(tag)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm border border-[#DCE6E4]">
                   {currentIdea.difficulty}
@@ -220,11 +266,25 @@ export function ConceptCardsDeck({
                 </p>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/65 px-3 py-1 text-xs font-bold text-[#49974E]">
-                <Leaf size={13} />
-                <span className="text-[#114B5F]">
-                  {currentIdea.waste_diverted_g}g {t.studio.concepts.wasteSaved}
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/65 px-3 py-1 text-xs font-bold text-[#49974E]">
+                  <Leaf size={13} />
+                  <span className="text-[#114B5F]">
+                    {currentIdea.waste_diverted_g}g {t.studio.concepts.wasteSaved}
+                  </span>
+                </div>
+                {currentIdea.usedSummary && (
+                  <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                    {lang === "ar" ? "المستخدم:" : "Used:"} {currentIdea.usedSummary}
+                  </span>
+                )}
+                {currentIdea.leftoverSummary &&
+                  currentIdea.leftoverSummary !== "None" && (
+                    <span className="rounded-full border border-dashed border-[#119DA4]/40 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#4A6068]">
+                      {lang === "ar" ? "المتبقي:" : "Left over:"}{" "}
+                      {currentIdea.leftoverSummary}
+                    </span>
+                  )}
               </div>
 
               <motion.button

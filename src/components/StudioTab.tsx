@@ -447,6 +447,9 @@ export function StudioTab({
         const aiData = data.blueprint;
         const generatedPlan: BlueprintPlan = {
           id: `bp-ai-${Date.now()}`,
+          slug: aiData.slug || idea.slug,
+          sketchImage: aiData.sketchImage || idea.sketchImage,
+          realisticImage: aiData.realisticImage || idea.realisticImage,
           project_title: aiData.project_title,
           visual_archetype: aiData.visual_archetype || idea.visual_archetype,
           difficulty: aiData.difficulty,

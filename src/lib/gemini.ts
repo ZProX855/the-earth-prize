@@ -230,45 +230,31 @@ export async function generateStructuredJsonWithFailover(params: {
     }
   }
 
-  // Provider 2: OpenRouter Free Vision Pool (parallel race, strict 7s cap so fast 429s never waste 25s)
+  // Provider 2: OpenRouter Qwen Vision Sequential Failover (72B -> 32B free tiers)
   if (params.openRouterKey && remainingMs() > 8000) {
-    const openRouterModels = [
-      "google/gemma-4-31b-it:free",
-      "google/gemma-4-26b-a4b-it:free",
-      "nvidia/nemotron-3.5-super-vl:free",
+    const qwenModels = [
+      "qwen/qwen2.5-vl-72b-instruct:free",
+      "qwen/qwen2.5-vl-32b-instruct:free",
     ];
-    try {
-      const text = await Promise.any(
-        openRouterModels.map(async (model) => {
-          const rawText = await callOpenRouterQwenVision({
-            openRouterKey: params.openRouterKey!,
-            model,
-            systemInstruction: params.systemInstruction,
-            userText: params.userText,
-            images: params.images,
-            maxOutputTokens: maxTokens,
-            timeoutMs: Math.min(7000, remainingMs()),
-            temperature,
-          });
-          const parsed = parseModelJson<Record<string, unknown>>(rawText);
-          return JSON.stringify(parsed);
-        })
-      );
-      return { text };
-    } catch (err) {
-      if (err instanceof AggregateError) {
-        for (const inner of err.errors) {
-          const msg = inner instanceof Error ? inner.message : String(inner);
-          failures.push(msg);
-        }
-        console.warn(
-          "[vision-failover] OpenRouter pool failed:",
-          failures.slice(-3).map((s) => s.slice(0, 80)).join(" | ")
-        );
-      } else {
+    for (const model of qwenModels) {
+      if (remainingMs() <= 5000) break;
+      try {
+        const rawText = await callOpenRouterQwenVision({
+          openRouterKey: params.openRouterKey,
+          model,
+          systemInstruction: params.systemInstruction,
+          userText: params.userText,
+          images: params.images,
+          maxOutputTokens: maxTokens,
+          timeoutMs: Math.min(9000, remainingMs()),
+          temperature,
+        });
+        const parsed = parseModelJson<Record<string, unknown>>(rawText);
+        return { text: JSON.stringify(parsed) };
+      } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         failures.push(msg);
-        console.warn("[vision-failover] OpenRouter pool failed:", msg.slice(0, 140));
+        console.warn(`[vision-failover] OpenRouter ${model} failed:`, msg.slice(0, 120));
       }
     }
   }
