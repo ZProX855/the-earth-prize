@@ -8,6 +8,37 @@ export type GoalOption = "Auto" | "Home Organizer" | "Quick Fix" | "Decor";
 
 export type StepCardType = "inventory" | "cut_prep" | "assembly" | "final";
 
+export type SceneObjectType =
+  | "bottle"
+  | "box"
+  | "straw"
+  | "cap"
+  | "cut_ring";
+
+export type SceneAccentWrap =
+  | "kraft"
+  | "linen"
+  | "teal_tape"
+  | "botanical"
+  | "mint"
+  | "natural";
+
+export interface SceneObject {
+  id: string;
+  type: SceneObjectType;
+  label: string;
+  width_cm: number;
+  height_cm: number;
+  cut_height_cm?: number;
+  x: number;
+  y: number;
+  rotation?: number;
+  fill_color?: string;
+  accent_wrap?: SceneAccentWrap;
+  is_cut?: boolean;
+  attached_to?: string;
+}
+
 export interface SampleItem {
   id: string;
   name: string;
@@ -35,6 +66,7 @@ export interface ConceptIdea {
   co2_prevented_g: number;
   visual_prompt: string;
   fallback_image: string;
+  scene_objects?: SceneObject[];
 }
 
 export interface BlueprintStepCard {
@@ -44,6 +76,7 @@ export interface BlueprintStepCard {
   target_items: string[];
   instruction: string;
   cut_or_action_label: string;
+  scene_objects?: SceneObject[];
 }
 
 export interface BlueprintPlan {

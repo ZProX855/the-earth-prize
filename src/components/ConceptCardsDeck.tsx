@@ -11,8 +11,8 @@ import {
   Palette,
   RefreshCw,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { SmartImage } from "@/components/SmartImage";
+import { useState } from "react";
+import { BlueprintCanvas } from "@/components/BlueprintCanvas";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
 import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
@@ -42,57 +42,9 @@ export function ConceptCardsDeck({
 }: ConceptCardsDeckProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [visuals, setVisuals] = useState<Record<string, string>>({});
-  const requestedIdsRef = useRef<Set<string>>(new Set());
 
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
-
-  // Fetch photorealistic styled concept visual lazily for the active card (with 10s timeout)
-  useEffect(() => {
-    if (!currentIdea) return;
-    if (visuals[currentIdea.id] || requestedIdsRef.current.has(currentIdea.id)) {
-      return;
-    }
-
-    let cancelled = false;
-    requestedIdsRef.current.add(currentIdea.id);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-
-    fetch("/api/generate-visual", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        prompt: currentIdea.visual_prompt,
-        projectTitle: currentIdea.title,
-        style: "concept",
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (cancelled) return;
-        const url = data.imageDataUrl || currentIdea.fallback_image;
-        setVisuals((prev) => ({ ...prev, [currentIdea.id]: url }));
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setVisuals((prev) => ({
-          ...prev,
-          [currentIdea.id]: currentIdea.fallback_image,
-        }));
-      })
-      .finally(() => {
-        clearTimeout(timer);
-      });
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [currentIdea, visuals]);
 
   if (!currentIdea) return null;
 
@@ -112,9 +64,6 @@ export function ConceptCardsDeck({
       goTo(activeIndex - 1);
     }
   };
-
-  const previewUrl = visuals[currentIdea.id];
-  const isRendering = !previewUrl;
 
   return (
     <motion.div
@@ -154,7 +103,7 @@ export function ConceptCardsDeck({
         )}
       </div>
 
-      {/* Swipeable 5-Idea Concept Card Deck */}
+      {/* Swipeable 3-Idea Concept Card Deck */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
         <div className="mb-3 flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2] px-3 py-1 text-[11px] font-bold text-[#114B5F]">
@@ -203,39 +152,30 @@ export function ConceptCardsDeck({
               onDragEnd={handleDragEnd}
               className="cursor-grab space-y-3.5 active:cursor-grabbing"
             >
-              {/* Photorealistic Styled Preview Image */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7]">
-                {isRendering ? (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-r from-[#EEF4F2] via-[#E2ECE9] to-[#EEF4F2] animate-pulse">
-                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#DCE6E4] border-t-[#119DA4]" />
-                    <span className="text-[11px] font-semibold text-[#4A6068]">
-                      {t.studio.concepts.renderingPreview}
-                    </span>
-                  </div>
-                ) : (
-                  <SmartImage
-                    key={previewUrl || currentIdea.fallback_image}
-                    src={previewUrl || currentIdea.fallback_image}
-                    fallbackSrc={currentIdea.fallback_image}
-                    alt={currentIdea.title}
-                    priority
-                  />
-                )}
+              {/* High-Resolution Real-Scale 1000x1000 Illustration Canvas */}
+              <div className="relative">
+                <BlueprintCanvas
+                  mode="concept"
+                  sceneObjects={currentIdea.scene_objects}
+                  itemsDetected={itemsDetected}
+                  title={currentIdea.title}
+                />
 
-                <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm">
+                <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm border border-[#DCE6E4]">
                   {currentIdea.difficulty}
                 </span>
-                <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm">
+                <span className="pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm border border-[#DCE6E4]">
                   <Clock size={11} className="text-[#119DA4]" />
                   {currentIdea.estimated_time_min} min
                 </span>
               </div>
 
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[#114B5F]">
+                <h3 className="font-serif text-xl font-semibold leading-snug text-[#114B5F]">
                   {currentIdea.title}
                 </h3>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#4A6068]">
+                {/* Clean unwrapped description up to 3 lines — never truncated mid-word */}
+                <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
                   {currentIdea.description}
                 </p>
               </div>

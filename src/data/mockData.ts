@@ -67,7 +67,97 @@ export function buildMockIdeas(
       (idea) => !excludedSet.has(idea.title.trim().toLowerCase())
     );
     const chosen = fresh.length >= 3 ? fresh.slice(0, 3) : [...fresh, ...pool].slice(0, 3);
-    return chosen;
+    return chosen.map((idea, idx) => {
+      if (idea.scene_objects && idea.scene_objects.length > 0) return idea;
+      const baseType = sample.id === "sample-cardboard" ? "box" : "bottle";
+      const wraps = ["kraft", "botanical", "teal_tape", "linen", "mint"] as const;
+      return {
+        ...idea,
+        scene_objects:
+          idx === 0
+            ? [
+                {
+                  id: `${idea.id}-1`,
+                  type: baseType as "bottle" | "box",
+                  label: baseType === "box" ? "Box 1" : "Vessel 1",
+                  width_cm: baseType === "box" ? 20 : 8.5,
+                  height_cm: baseType === "box" ? 13 : 20,
+                  cut_height_cm: 13,
+                  x: 420,
+                  y: 520,
+                  rotation: 0,
+                  accent_wrap: wraps[0],
+                  is_cut: true,
+                },
+                {
+                  id: `${idea.id}-2`,
+                  type: "cut_ring" as const,
+                  label: "Collar",
+                  width_cm: 8.5,
+                  height_cm: 5,
+                  x: 620,
+                  y: 560,
+                  rotation: 0,
+                  accent_wrap: "teal_tape" as const,
+                },
+              ]
+            : idx === 1
+              ? [
+                  {
+                    id: `${idea.id}-1`,
+                    type: baseType as "bottle" | "box",
+                    label: "Main Unit",
+                    width_cm: baseType === "box" ? 22 : 9,
+                    height_cm: baseType === "box" ? 16 : 24,
+                    cut_height_cm: 16,
+                    x: 370,
+                    y: 470,
+                    rotation: -6,
+                    accent_wrap: "botanical" as const,
+                    is_cut: true,
+                  },
+                  {
+                    id: `${idea.id}-2`,
+                    type: "bottle" as const,
+                    label: "Side Vessel",
+                    width_cm: 7.5,
+                    height_cm: 18,
+                    cut_height_cm: 12,
+                    x: 610,
+                    y: 540,
+                    rotation: 6,
+                    accent_wrap: "linen" as const,
+                    is_cut: true,
+                  },
+                ]
+              : [
+                  {
+                    id: `${idea.id}-1`,
+                    type: baseType as "bottle" | "box",
+                    label: "Diffuser Shell",
+                    width_cm: baseType === "box" ? 18 : 10,
+                    height_cm: baseType === "box" ? 20 : 25,
+                    cut_height_cm: 18,
+                    x: 500,
+                    y: 500,
+                    rotation: 0,
+                    accent_wrap: wraps[idx % wraps.length],
+                    is_cut: true,
+                  },
+                  {
+                    id: `${idea.id}-2`,
+                    type: "cap" as const,
+                    label: "Base Cap",
+                    width_cm: 4,
+                    height_cm: 2,
+                    x: 500,
+                    y: 660,
+                    rotation: 0,
+                    accent_wrap: "teal_tape" as const,
+                  },
+                ],
+      };
+    });
   };
   const isAr = language === "ar";
   const isKraft = sample.id === "sample-cardboard";

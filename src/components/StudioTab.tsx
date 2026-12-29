@@ -105,7 +105,7 @@ function readFileAsDataUrl(file: File): Promise<UploadedPhotoData> {
           return;
         }
         ctx.drawImage(img, 0, 0, targetW, targetH);
-        const compressed = canvas.toDataURL("image/jpeg", 0.72);
+        const compressed = canvas.toDataURL("image/jpeg", 0.7);
         resolve({
           id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           previewUrl: compressed,
@@ -340,17 +340,17 @@ export function StudioTab({
 
       try {
         const images = await getPayloadImages();
-        const response = await fetch("/api/analyze-waste", {
+        const response = await fetch("/api/generate-blueprint", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
-            mode: "blueprint",
             images,
             tools: [toolLevel],
             goal,
             language: lang,
             selectedIdea: idea,
+            itemsDetected: detectedItems,
           }),
         });
 
@@ -424,6 +424,7 @@ export function StudioTab({
       lang,
       selectedSample,
       uploadedPhotos,
+      detectedItems,
       onShowToast,
       t.studio.loader.timeoutError,
     ]

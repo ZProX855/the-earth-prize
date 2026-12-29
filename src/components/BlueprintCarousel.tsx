@@ -19,7 +19,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
-import { TechnicalDiagram } from "@/components/TechnicalDiagram";
+import { BlueprintCanvas } from "@/components/BlueprintCanvas";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
 import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
@@ -225,12 +225,27 @@ export function BlueprintCarousel({
               onDragEnd={handleDragEnd}
               className="cursor-grab space-y-3.5 active:cursor-grabbing"
             >
-              {/* Programmatic Technical SVG Engine (100% item fidelity, zero overlap) */}
-              <TechnicalDiagram
-                step={currentStep}
-                itemsDetected={blueprint.items_detected}
-                projectTitle={blueprint.project_title}
-              />
+              {/* Real-Scale 1000x1000 Technical Illustration Engine */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#4A6068]">
+                    Fig. 0{currentStep.step_number}
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#119DA4]">
+                    {currentStep.card_type === "inventory" && "Parts Inventory"}
+                    {currentStep.card_type === "cut_prep" && "Cut & Prep"}
+                    {currentStep.card_type === "assembly" && "Exploded Assembly"}
+                    {currentStep.card_type === "final" && "Completed Build"}
+                  </span>
+                </div>
+                <BlueprintCanvas
+                  mode={currentStep.card_type}
+                  step={currentStep}
+                  sceneObjects={currentStep.scene_objects}
+                  itemsDetected={blueprint.items_detected}
+                  title={currentStep.title}
+                />
+              </div>
 
               <div>
                 <div className="flex flex-wrap items-center gap-1.5">
