@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { POST as generateBlueprintPost } from "@/app/api/generate-blueprint/route";
 import {
+  ALL_ARCHETYPES,
   cleanBase64,
   generateStructuredJsonWithFailover,
   type ImageInput,
+  inferArchetypeFromTitle,
   normalizeSceneObjects,
+  normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
-import type { DetectedWasteItem } from "@/types/studio";
+import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
 
@@ -23,6 +26,7 @@ interface AnalyzeRequestBody {
     id: string;
     title: string;
     description: string;
+    visual_archetype?: VisualArchetype;
   };
   excludeTitles?: string[];
 }
@@ -84,50 +88,49 @@ export async function POST(req: Request) {
 
     const exclusionRule =
       excludeTitles.length > 0
-        ? `\nEXCLUDE these titles (invent 3 completely NEW concepts): ${excludeTitles.join(" | ")}.`
+        ? `\nEXCLUDE these previously shown titles (invent 3 completely NEW concepts): ${excludeTitles.join(" | ")}.`
         : "";
 
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
-Inspect all photo(s). Detect EVERY visible material item (including small straws, caps) and calibrate cm dimensions using any visible coin/card or standard realistic cm.
-Propose EXACTLY 3 distinct, practical upcycling concepts using ONLY: ${tools.join(", ")} (Goal: ${goal === "Auto" ? "best functional & aesthetic fit" : goal}).${exclusionRule}
-Keep each description crisp (1-2 short sentences, ~18 words).
-Return STRICT COMPACT JSON ONLY (ideas length MUST be 3, each with its distinct arranged assembly scene_objects on a 1000x1000 canvas):
+Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
+NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
+Propose EXACTLY 3 distinct, genuinely feasible upcycling concepts using ONLY: ${tools.join(", ")} (Goal: ${goal === "Auto" ? "highest utility & craft value" : goal}).${exclusionRule}
+CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST have a DIFFERENT visual_archetype chosen from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "bird_feeder", "lamp_diffuser".
+Return STRICT COMPACT JSON ONLY:
 {
-  "items_detected": [{ "id": string, "label": string, "material": string, "dimensions_cm": string, "estimated_weight_g": number }],
+  "items_detected": [
+    {
+      "id": string,
+      "label": string,
+      "quantity": number,
+      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+      "material": string,
+      "dimensions_cm": string,
+      "width_cm": number,
+      "height_cm": number,
+      "cap_color": string,
+      "accent_color": string,
+      "estimated_weight_g": number
+    }
+  ],
   "safety_status": { "is_safe": boolean, "badge": string, "warning": string },
   "ideas": [
     {
       "id": string,
       "title": string,
       "description": string,
+      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "bird_feeder" | "lamp_diffuser",
       "difficulty": "Easy" | "Medium" | "Hard",
       "estimated_time_min": number,
       "waste_diverted_g": number,
-      "co2_prevented_g": number,
-      "scene_objects": [
-        {
-          "id": string,
-          "type": "bottle" | "box" | "straw" | "cap" | "cut_ring",
-          "label": string,
-          "width_cm": number,
-          "height_cm": number,
-          "cut_height_cm": number,
-          "x": number,
-          "y": number,
-          "rotation": number,
-          "fill_color": string,
-          "accent_wrap": "kraft" | "linen" | "teal_tape" | "botanical" | "mint" | "natural",
-          "is_cut": boolean
-        }
-      ]
+      "co2_prevented_g": number
     }
   ]
-}
-Keep scene_objects x,y within 220..780 and vary the arrangement, rotation, cut heights, and accent_wrap across the 3 concepts so each looks visually distinct.`;
+}`;
 
     const parts = [
       {
-        text: `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Return 3 distinct styled upcycling concepts JSON.`,
+        text: `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) with exact counts, colors, profiles, and return 3 concepts with 3 distinct visual_archetype values.`,
       },
       ...images.map((img) => ({
         inlineData: {
@@ -141,15 +144,21 @@ Keep scene_objects x,y within 220..780 and vary the arrangement, rotation, cut h
       apiKey,
       systemInstruction,
       parts,
-      maxOutputTokens: 2048,
+      maxOutputTokens: 2400,
     });
 
     interface RawIdeasResponse {
       items_detected?: Array<{
         id?: string;
         label?: string;
+        quantity?: number;
+        visual_profile?: string;
         material?: string;
         dimensions_cm?: string;
+        width_cm?: number;
+        height_cm?: number;
+        cap_color?: string;
+        accent_color?: string;
         estimated_weight_g?: number;
       }>;
       safety_status?: {
@@ -161,38 +170,72 @@ Keep scene_objects x,y within 220..780 and vary the arrangement, rotation, cut h
         id?: string;
         title?: string;
         description?: string;
+        visual_archetype?: string;
         difficulty?: "Easy" | "Medium" | "Hard";
         estimated_time_min?: number;
         waste_diverted_g?: number;
         co2_prevented_g?: number;
-        scene_objects?: unknown[];
       }>;
     }
 
     const parsed = parseModelJson<RawIdeasResponse>(text);
     const itemsDetected: DetectedWasteItem[] = (parsed.items_detected ?? []).map(
-      (item, idx) => ({
-        id: item.id || `item-${idx + 1}`,
-        label: item.label || `Item ${idx + 1}`,
-        material: item.material || "Recycled Material",
-        dimensions_cm: item.dimensions_cm || "Standard size",
-        estimated_weight_g: item.estimated_weight_g ?? 220,
-      })
+      (item, idx) => {
+        const label = item.label || `Item ${idx + 1}`;
+        const material = item.material || "Recycled Material";
+        const w = Number(item.width_cm);
+        const h = Number(item.height_cm);
+        const qty = Number(item.quantity);
+        return {
+          id: item.id || `item-${idx + 1}`,
+          label,
+          quantity: Number.isFinite(qty) && qty >= 1 ? Math.round(qty) : 1,
+          visual_profile: normalizeVisualProfile(
+            item.visual_profile,
+            label,
+            material
+          ),
+          material,
+          dimensions_cm:
+            item.dimensions_cm ||
+            (Number.isFinite(w) && Number.isFinite(h)
+              ? `${w}×${h} cm`
+              : "Standard size"),
+          width_cm: Number.isFinite(w) && w > 0 ? w : undefined,
+          height_cm: Number.isFinite(h) && h > 0 ? h : undefined,
+          cap_color: item.cap_color || undefined,
+          accent_color: item.accent_color || undefined,
+          estimated_weight_g: item.estimated_weight_g ?? 220,
+        };
+      }
     );
 
+    // Strictly guarantee 3 UNIQUE visual_archetype values across the 3 cards
+    const usedArchetypes = new Set<VisualArchetype>();
     const ideas = (parsed.ideas ?? []).slice(0, 3).map((idea, idx) => {
       const title = idea.title || `Upcycling Concept ${idx + 1}`;
+      let archetype = inferArchetypeFromTitle(
+        `${title} ${idea.description ?? ""}`,
+        idea.visual_archetype
+      );
+      if (usedArchetypes.has(archetype)) {
+        const nextUnused = ALL_ARCHETYPES.find((a) => !usedArchetypes.has(a));
+        if (nextUnused) archetype = nextUnused;
+      }
+      usedArchetypes.add(archetype);
+
       return {
         id: idea.id || `idea-${idx + 1}`,
         title,
         description: idea.description || "",
+        visual_archetype: archetype,
         difficulty: idea.difficulty || "Easy",
         estimated_time_min: idea.estimated_time_min ?? 15,
         waste_diverted_g: idea.waste_diverted_g ?? 420,
         co2_prevented_g: idea.co2_prevented_g ?? 1100,
         visual_prompt: title,
         fallback_image: "/images/market-denim-organizer.jpg",
-        scene_objects: normalizeSceneObjects(idea.scene_objects, itemsDetected),
+        scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });
 

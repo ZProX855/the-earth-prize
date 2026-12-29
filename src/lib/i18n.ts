@@ -77,13 +77,19 @@ export interface Translations {
     };
     blueprint: {
       cardInventory: string;
+      cardMeasureMark: string;
       cardCutPrep: string;
+      cardTrimPunch: string;
       cardAssembly: string;
+      cardGlueCure: string;
       cardFinal: string;
       detectedItems: string;
       toolsChecklist: string;
+      measureAction: string;
       cutAction: string;
+      trimAction: string;
       assemblyAction: string;
+      glueAction: string;
       iBuiltThis: string;
       builtConfirmed: string;
       verifiedInActivity: string;
@@ -252,14 +258,20 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         wasteSaved: "waste saved",
       },
       blueprint: {
-        cardInventory: "Card 1 • Inventory",
-        cardCutPrep: "Card 2 • Cut & Prep",
-        cardAssembly: "Card 3 • Assembly",
-        cardFinal: "Card 4 • Final",
+        cardInventory: "Parts Inventory",
+        cardMeasureMark: "Measure & Mark",
+        cardCutPrep: "Cut & Keep",
+        cardTrimPunch: "Trim & Prep",
+        cardAssembly: "Join & Align",
+        cardGlueCure: "Glue & Secure",
+        cardFinal: "Final Inspection",
         detectedItems: "Detected Items",
         toolsChecklist: "Tools Checklist",
-        cutAction: "Exact Cut / Prep Action",
+        measureAction: "Exact Measurement & Mark",
+        cutAction: "Exact Cut / Keep vs. Discard",
+        trimAction: "Trim, Smooth & Punch",
         assemblyAction: "Assembly Joinery",
+        glueAction: "Adhesive & Cure Point",
         iBuiltThis: "I Built This",
         builtConfirmed: "Built & Logged to Impact!",
         verifiedInActivity: "Verified in Activity",
@@ -429,14 +441,20 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         wasteSaved: "مخلفات موفرة",
       },
       blueprint: {
-        cardInventory: "البطاقة ١ • الجرد",
-        cardCutPrep: "البطاقة ٢ • القص والتجهيز",
-        cardAssembly: "البطاقة ٣ • التجميع",
-        cardFinal: "البطاقة ٤ • الفحص النهائي",
+        cardInventory: "جرد الأجزاء",
+        cardMeasureMark: "القياس والتحديد",
+        cardCutPrep: "القص والفرز",
+        cardTrimPunch: "التشذيب والثقب",
+        cardAssembly: "التجميع والمحاذاة",
+        cardGlueCure: "اللصق والتثبيت",
+        cardFinal: "الفحص النهائي",
         detectedItems: "العناصر المكتشفة",
         toolsChecklist: "قائمة الأدوات",
-        cutAction: "إجراء القص والتجهيز",
+        measureAction: "المقاسات وعلامات القص",
+        cutAction: "إجراء القص والجزء المحتفظ به",
+        trimAction: "تجهيز الحواف والثقوب",
         assemblyAction: "تفاصيل التجميع",
+        glueAction: "نقاط التثبيت والغراء",
         iBuiltThis: "لقد صنعت هذا",
         builtConfirmed: "تم البناء وتسجيل الأثر!",
         verifiedInActivity: "موثق في سجل النشاط",

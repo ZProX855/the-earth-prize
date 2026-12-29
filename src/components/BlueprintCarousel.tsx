@@ -8,17 +8,19 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Droplets,
   Hammer,
   Layers,
   Leaf,
   MessageSquarePlus,
   Palette,
+  Ruler,
   Scissors,
   ShieldCheck,
   Star,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BlueprintCanvas } from "@/components/BlueprintCanvas";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
@@ -59,12 +61,37 @@ export function BlueprintCarousel({
 
   const totalSteps = blueprint.steps.length;
   const currentStep = blueprint.steps[activeIndex] ?? blueprint.steps[0];
+  const pillRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    const activePill = pillRefs.current[activeIndex];
+    if (activePill) {
+      activePill.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+  }, [activeIndex]);
 
   const cardBadgeLabel = (cardType: BlueprintStepCard["card_type"]) => {
-    if (cardType === "inventory") return t.studio.blueprint.cardInventory;
-    if (cardType === "cut_prep") return t.studio.blueprint.cardCutPrep;
-    if (cardType === "assembly") return t.studio.blueprint.cardAssembly;
-    return t.studio.blueprint.cardFinal;
+    switch (cardType) {
+      case "inventory":
+        return t.studio.blueprint.cardInventory;
+      case "measure_mark":
+        return t.studio.blueprint.cardMeasureMark;
+      case "cut_prep":
+        return t.studio.blueprint.cardCutPrep;
+      case "trim_punch":
+        return t.studio.blueprint.cardTrimPunch;
+      case "assembly":
+        return t.studio.blueprint.cardAssembly;
+      case "glue_cure":
+        return t.studio.blueprint.cardGlueCure;
+      case "final":
+      default:
+        return t.studio.blueprint.cardFinal;
+    }
   };
 
   const goTo = (nextIdx: number) => {
@@ -176,9 +203,9 @@ export function BlueprintCarousel({
         </div>
       </div>
 
-      {/* Swipeable Technical Blueprint Step Deck */}
+      {/* Swipeable Dynamic Micro-Step Deck */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-2.5 flex items-center justify-between">
           <span className="rounded-full bg-[#C9FFE2] px-3 py-1 text-[11px] font-bold text-[#114B5F]">
             {cardBadgeLabel(currentStep.card_type)}
           </span>
@@ -194,8 +221,8 @@ export function BlueprintCarousel({
             >
               <ChevronLeft size={16} />
             </motion.button>
-            <span className="min-w-[36px] text-center text-xs font-bold text-[#4A6068]">
-              {activeIndex + 1}/{totalSteps}
+            <span className="min-w-[64px] text-center text-xs font-bold text-[#114B5F]">
+              Step {activeIndex + 1} / {totalSteps}
             </span>
             <motion.button
               type="button"
@@ -208,6 +235,17 @@ export function BlueprintCarousel({
               <ChevronRight size={16} />
             </motion.button>
           </div>
+        </div>
+
+        {/* Compact Progress Bar for Any Dynamic Step Count (6..20+ steps) */}
+        <div className="mb-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F4F8F7]">
+          <motion.div
+            animate={{
+              width: `${Math.round(((activeIndex + 1) / Math.max(1, totalSteps)) * 100)}%`,
+            }}
+            transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+            className="h-full rounded-full bg-gradient-to-r from-[#119DA4] to-[#49974E]"
+          />
         </div>
 
         <div className="overflow-hidden">
@@ -229,17 +267,17 @@ export function BlueprintCarousel({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between px-1">
                   <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#4A6068]">
-                    Fig. 0{currentStep.step_number}
+                    Fig. {String(currentStep.step_number).padStart(2, "0")}
                   </span>
                   <span className="text-[10px] font-semibold text-[#119DA4]">
-                    {currentStep.card_type === "inventory" && "Parts Inventory"}
-                    {currentStep.card_type === "cut_prep" && "Cut & Prep"}
-                    {currentStep.card_type === "assembly" && "Exploded Assembly"}
-                    {currentStep.card_type === "final" && "Completed Build"}
+                    {cardBadgeLabel(currentStep.card_type)}
                   </span>
                 </div>
                 <BlueprintCanvas
                   mode={currentStep.card_type}
+                  visualArchetype={
+                    currentStep.visual_archetype || blueprint.visual_archetype
+                  }
                   step={currentStep}
                   sceneObjects={currentStep.scene_objects}
                   itemsDetected={blueprint.items_detected}
@@ -285,6 +323,9 @@ export function BlueprintCarousel({
                           </span>
                           <div>
                             <p className="text-xs font-bold text-[#114B5F]">
+                              {(item.quantity ?? 1) > 1
+                                ? `${item.quantity}× `
+                                : "1× "}
                               {item.label}
                             </p>
                             <p className="text-[10px] text-[#4A6068]">
@@ -322,15 +363,25 @@ export function BlueprintCarousel({
                 </div>
               )}
 
-              {currentStep.card_type === "cut_prep" && (
+              {(currentStep.card_type === "measure_mark" ||
+                currentStep.card_type === "cut_prep" ||
+                currentStep.card_type === "trim_punch") && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5 rounded-2xl border border-[#119DA4]/30 bg-[#C9FFE2]/60 px-3.5 py-2.5">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#114B5F] text-[#C9FFE2]">
-                      <Scissors size={15} />
+                      {currentStep.card_type === "measure_mark" ? (
+                        <Ruler size={15} />
+                      ) : (
+                        <Scissors size={15} />
+                      )}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#119DA4]">
-                        {t.studio.blueprint.cutAction}
+                        {currentStep.card_type === "measure_mark"
+                          ? t.studio.blueprint.measureAction
+                          : currentStep.card_type === "trim_punch"
+                            ? t.studio.blueprint.trimAction
+                            : t.studio.blueprint.cutAction}
                       </p>
                       <p className="text-xs font-bold text-[#114B5F]">
                         {currentStep.cut_or_action_label}
@@ -338,21 +389,50 @@ export function BlueprintCarousel({
                     </div>
                   </div>
 
+                  {(currentStep.total_cm ||
+                    currentStep.keep_cm ||
+                    currentStep.discard_cm) && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {currentStep.total_cm && (
+                        <span className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                          Total: {currentStep.total_cm} cm
+                        </span>
+                      )}
+                      {currentStep.keep_cm && (
+                        <span className="rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                          Keep: {currentStep.keep_cm} cm
+                        </span>
+                      )}
+                      {currentStep.discard_cm && (
+                        <span className="rounded-full border border-dashed border-[#4A6068]/40 bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-semibold text-[#4A6068]">
+                          Discard: {currentStep.discard_cm} cm
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <p className="rounded-2xl bg-[#F4F8F7] p-3.5 text-xs leading-relaxed text-[#4A6068]">
                     {currentStep.instruction}
                   </p>
                 </div>
               )}
 
-              {currentStep.card_type === "assembly" && (
+              {(currentStep.card_type === "assembly" ||
+                currentStep.card_type === "glue_cure") && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5 rounded-2xl border border-[#119DA4]/30 bg-[#F4F8F7] px-3.5 py-2.5">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#119DA4] text-white">
-                      <Layers size={15} />
+                      {currentStep.card_type === "glue_cure" ? (
+                        <Droplets size={15} />
+                      ) : (
+                        <Layers size={15} />
+                      )}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#119DA4]">
-                        {t.studio.blueprint.assemblyAction}
+                        {currentStep.card_type === "glue_cure"
+                          ? t.studio.blueprint.glueAction
+                          : t.studio.blueprint.assemblyAction}
                       </p>
                       <p className="text-xs font-bold text-[#114B5F]">
                         {currentStep.cut_or_action_label}
@@ -366,11 +446,14 @@ export function BlueprintCarousel({
                 </div>
               )}
 
-              {currentStep.card_type === "final" && (
+              {(currentStep.card_type === "final" ||
+                activeIndex === totalSteps - 1) && (
                 <div className="space-y-3">
-                  <p className="rounded-2xl bg-[#F4F8F7] p-3.5 text-xs leading-relaxed text-[#4A6068]">
-                    {currentStep.instruction}
-                  </p>
+                  {currentStep.card_type === "final" && (
+                    <p className="rounded-2xl bg-[#F4F8F7] p-3.5 text-xs leading-relaxed text-[#4A6068]">
+                      {currentStep.instruction}
+                    </p>
+                  )}
 
                   <div className="flex items-center justify-between rounded-2xl bg-[#C9FFE2]/65 px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -410,21 +493,32 @@ export function BlueprintCarousel({
           </AnimatePresence>
         </div>
 
-        {/* Dot Pagination */}
-        <div className="mt-4 flex items-center justify-center gap-1.5 border-t border-[#DCE6E4] pt-3">
-          {blueprint.steps.map((s, idx) => (
-            <button
-              key={s.step_number}
-              type="button"
-              onClick={() => goTo(idx)}
-              aria-label={`View step ${s.step_number}`}
-              className={`h-2 rounded-full transition-all ${
-                idx === activeIndex
-                  ? "w-6 bg-[#119DA4]"
-                  : "w-2 bg-[#DCE6E4] hover:bg-[#119DA4]/40"
-              }`}
-            />
-          ))}
+        {/* Scrollable Numbered Step Pill Strip (scales effortlessly from 6 to 20+ steps) */}
+        <div className="no-scrollbar mt-4 flex items-center gap-1.5 overflow-x-auto border-t border-[#DCE6E4] pt-3">
+          {blueprint.steps.map((s, idx) => {
+            const isCurrent = idx === activeIndex;
+            const isDone = idx < activeIndex;
+            return (
+              <button
+                key={`${s.step_number}-${idx}`}
+                ref={(el) => {
+                  pillRefs.current[idx] = el;
+                }}
+                type="button"
+                onClick={() => goTo(idx)}
+                aria-label={`View step ${idx + 1}`}
+                className={`flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-bold transition-all ${
+                  isCurrent
+                    ? "bg-[#119DA4] text-white shadow-sm"
+                    : isDone
+                      ? "bg-[#C9FFE2] text-[#114B5F]"
+                      : "border border-[#DCE6E4] bg-[#F4F8F7] text-[#4A6068]"
+                }`}
+              >
+                {idx + 1}
+              </button>
+            );
+          })}
         </div>
       </div>
 

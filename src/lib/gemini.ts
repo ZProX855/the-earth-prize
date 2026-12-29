@@ -4,6 +4,8 @@ import type {
   SceneAccentWrap,
   SceneObject,
   SceneObjectType,
+  VisualArchetype,
+  VisualProfile,
 } from "@/types/studio";
 
 export interface ImageInput {
@@ -42,10 +44,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 }
 
 /**
- * Generates structured JSON quickly with fast failover:
- * 1) Try gemini-3.8-flash with a strict 5.5s fast-fail race.
- * 2) If overloaded/slow, race gemini-3.5-flash-lite & gemini-3.1-flash-lite in parallel.
- * 3) Final fallback to gemini-4-hydrogen.
+ * Generates structured JSON quickly with fast parallel failover.
  */
 export async function generateStructuredJsonWithFailover(params: {
   apiKey: string;
@@ -55,10 +54,13 @@ export async function generateStructuredJsonWithFailover(params: {
 }): Promise<{ text: string; modelUsed: string }> {
   const ai = new GoogleGenAI({
     apiKey: params.apiKey,
-    httpOptions: { timeout: 12000 },
+    httpOptions: { timeout: 14000 },
   });
 
-  const callModel = async (model: string, capMs: number): Promise<{ text: string; modelUsed: string }> => {
+  const callModel = async (
+    model: string,
+    capMs: number
+  ): Promise<{ text: string; modelUsed: string }> => {
     const res = await withTimeout(
       ai.models.generateContent({
         model,
@@ -66,7 +68,7 @@ export async function generateStructuredJsonWithFailover(params: {
         config: {
           systemInstruction: params.systemInstruction,
           responseMimeType: "application/json",
-          maxOutputTokens: params.maxOutputTokens ?? 2200,
+          maxOutputTokens: params.maxOutputTokens ?? 3600,
         },
       }),
       capMs,
@@ -80,21 +82,23 @@ export async function generateStructuredJsonWithFailover(params: {
 
   let lastErr: unknown = null;
 
-  // Race primary flash + fast flash-lite simultaneously so a 503/slow spike never adds 5s delay
   try {
     return await Promise.any([
-      callModel("gemini-3.8-flash", 9000),
-      callModel("gemini-3.5-flash-lite", 9000),
+      callModel("gemini-3.8-flash", 10000),
+      callModel("gemini-3.5-flash-lite", 10000),
     ]);
   } catch (err) {
     lastErr = err;
-    console.warn("[gemini] primary race failed:", err instanceof Error ? err.message : err);
+    console.warn(
+      "[gemini] primary race failed:",
+      err instanceof Error ? err.message : err
+    );
   }
 
   try {
     return await Promise.any([
-      callModel("gemini-3.1-flash-lite", 10000),
-      callModel("gemini-4-hydrogen", 12000),
+      callModel("gemini-3.1-flash-lite", 11000),
+      callModel("gemini-4-hydrogen", 13000),
     ]);
   } catch (err) {
     lastErr = err;
@@ -103,6 +107,85 @@ export async function generateStructuredJsonWithFailover(params: {
   throw lastErr instanceof Error
     ? lastErr
     : new Error("All vision models failed to respond in time.");
+}
+
+export const ALL_ARCHETYPES: VisualArchetype[] = [
+  "desk_caddy",
+  "self_watering_planter",
+  "cap_mosaic",
+  "cable_spool",
+  "drawer_divider",
+  "vertical_planter",
+  "bird_feeder",
+  "lamp_diffuser",
+];
+
+const ARCHETYPE_SET = new Set<VisualArchetype>(ALL_ARCHETYPES);
+
+const PROFILE_SET = new Set<VisualProfile>([
+  "ribbed_pet_bottle",
+  "smooth_bottle",
+  "wide_jar",
+  "open_folded_box",
+  "flat_sheet",
+  "closed_box",
+  "bent_straw",
+  "straight_straw",
+  "plastic_cap",
+  "cut_ring",
+]);
+
+export function inferArchetypeFromTitle(
+  text: string,
+  requested?: string
+): VisualArchetype {
+  if (requested && ARCHETYPE_SET.has(requested as VisualArchetype)) {
+    return requested as VisualArchetype;
+  }
+  const s = text.toLowerCase();
+  if (/mosaic|pixel|art|tile|coaster|checker|pattern|فسيفساء|لوحة/.test(s)) {
+    return "cap_mosaic";
+  }
+  if (/spool|cable|cord|winder|earphone|بكرة|كابل|أسلاك/.test(s)) {
+    return "cable_spool";
+  }
+  if (/divider|drawer|compartment|grid|partition|مقسم|درج/.test(s)) {
+    return "drawer_divider";
+  }
+  if (/vertical|wall planter|hanging herb|tiered pod|جداري/.test(s)) {
+    return "vertical_planter";
+  }
+  if (/water|wick|hydro|greenhouse|herb|planter|plant|sprout|ري|نبات|أصيص/.test(s)) {
+    return "self_watering_planter";
+  }
+  if (/bird|feeder|perch|seed|طيور|علف/.test(s)) {
+    return "bird_feeder";
+  }
+  if (/lamp|light|lantern|diffuser|glow|مصباح|فانوس/.test(s)) {
+    return "lamp_diffuser";
+  }
+  return "desk_caddy";
+}
+
+export function normalizeVisualProfile(
+  raw: unknown,
+  label: string,
+  material: string
+): VisualProfile {
+  if (typeof raw === "string" && PROFILE_SET.has(raw as VisualProfile)) {
+    return raw as VisualProfile;
+  }
+  const s = `${label} ${material}`.toLowerCase();
+  if (/bent|elbow|flex/.test(s) && /straw/.test(s)) return "bent_straw";
+  if (/straw|tube|شفاط/.test(s)) return "bent_straw";
+  if (/cap|lid|غطاء/.test(s)) return "plastic_cap";
+  if (/ring|collar|cuff/.test(s)) return "cut_ring";
+  if (/sheet|flat/.test(s)) return "flat_sheet";
+  if (/closed/.test(s) && /box|carton/.test(s)) return "closed_box";
+  if (/box|cardboard|kraft|carton|كرتون|صندوق/.test(s)) return "open_folded_box";
+  if (/jar/.test(s)) return "wide_jar";
+  if (/ribbed|pet|water bottle|soda/.test(s)) return "ribbed_pet_bottle";
+  return "ribbed_pet_bottle";
 }
 
 const VALID_TYPES = new Set<SceneObjectType>([
@@ -127,8 +210,9 @@ export function normalizeSceneObjects(
   fallbackItems: DetectedWasteItem[] = []
 ): SceneObject[] {
   if (Array.isArray(raw) && raw.length > 0) {
-    return raw.slice(0, 8).map((obj, idx) => {
+    return raw.slice(0, 12).map((obj, idx) => {
       const o = (obj ?? {}) as Record<string, unknown>;
+      const label = typeof o.label === "string" && o.label ? o.label : `Part ${idx + 1}`;
       const type = VALID_TYPES.has(o.type as SceneObjectType)
         ? (o.type as SceneObjectType)
         : "bottle";
@@ -138,6 +222,7 @@ export function normalizeSceneObjects(
       const w = Number(o.width_cm);
       const h = Number(o.height_cm);
       const cutH = Number(o.cut_height_cm);
+      const qty = Number(o.quantity);
       const x = Number(o.x);
       const y = Number(o.y);
       const rot = Number(o.rotation);
@@ -145,14 +230,18 @@ export function normalizeSceneObjects(
       return {
         id: typeof o.id === "string" && o.id ? o.id : `obj-${idx + 1}`,
         type,
-        label: typeof o.label === "string" && o.label ? o.label : `Part ${idx + 1}`,
-        width_cm: Number.isFinite(w) && w > 0.3 ? Math.min(w, 60) : type === "straw" ? 0.7 : 8.5,
-        height_cm: Number.isFinite(h) && h > 0.3 ? Math.min(h, 60) : type === "cap" ? 1.8 : 24,
+        visual_profile: normalizeVisualProfile(o.visual_profile, label, type),
+        label,
+        quantity: Number.isFinite(qty) && qty >= 1 ? Math.round(qty) : 1,
+        width_cm: Number.isFinite(w) && w > 0.3 ? Math.min(w, 60) : type === "straw" ? 0.6 : 6.5,
+        height_cm: Number.isFinite(h) && h > 0.3 ? Math.min(h, 60) : type === "cap" ? 1.5 : 20,
         cut_height_cm: Number.isFinite(cutH) && cutH > 0 ? cutH : undefined,
         x: Number.isFinite(x) ? Math.max(120, Math.min(880, x)) : 500 + (idx - 1) * 140,
         y: Number.isFinite(y) ? Math.max(140, Math.min(860, y)) : 520,
         rotation: Number.isFinite(rot) ? rot : 0,
         fill_color: typeof o.fill_color === "string" && o.fill_color ? o.fill_color : "#E9F3F1",
+        accent_color: typeof o.accent_color === "string" ? o.accent_color : undefined,
+        cap_color: typeof o.cap_color === "string" ? o.cap_color : undefined,
         accent_wrap: wrap,
         is_cut: Boolean(o.is_cut),
         attached_to: typeof o.attached_to === "string" ? o.attached_to : undefined,
@@ -160,26 +249,39 @@ export function normalizeSceneObjects(
     });
   }
 
-  // Deterministic proportional fallback derived from detected items
-  return fallbackItems.slice(0, 6).map((item, idx) => {
-    const lower = `${item.label} ${item.material}`.toLowerCase();
-    const type: SceneObjectType = /cap|lid/.test(lower)
-      ? "cap"
-      : /straw|tube|roll/.test(lower)
-        ? "straw"
-        : /box|cardboard|kraft/.test(lower)
-          ? "box"
-          : "bottle";
+  return fallbackItems.slice(0, 8).map((item, idx) => {
+    const profile = normalizeVisualProfile(
+      item.visual_profile,
+      item.label,
+      item.material
+    );
+    const type: SceneObjectType =
+      profile === "plastic_cap"
+        ? "cap"
+        : profile === "bent_straw" || profile === "straight_straw"
+          ? "straw"
+          : profile === "open_folded_box" ||
+              profile === "flat_sheet" ||
+              profile === "closed_box"
+            ? "box"
+            : profile === "cut_ring"
+              ? "cut_ring"
+              : "bottle";
+
     return {
       id: item.id || `obj-${idx + 1}`,
       type,
+      visual_profile: profile,
       label: item.label,
-      width_cm: type === "straw" ? 0.7 : type === "cap" ? 3.2 : type === "box" ? 22 : 8.5,
-      height_cm: type === "straw" ? 20 : type === "cap" ? 1.6 : type === "box" ? 12 : 26,
-      x: 320 + idx * 180,
-      y: 540,
+      quantity: item.quantity ?? 1,
+      width_cm: item.width_cm ?? (type === "straw" ? 0.6 : type === "cap" ? 3 : 6.5),
+      height_cm: item.height_cm ?? (type === "straw" ? 19 : type === "cap" ? 1.5 : 20),
+      x: 280 + idx * 160,
+      y: 520,
       rotation: 0,
       fill_color: type === "box" ? "#DFC8A6" : "#E5F3F0",
+      accent_color: item.accent_color,
+      cap_color: item.cap_color,
       accent_wrap: idx % 2 === 0 ? "kraft" : "teal_tape",
     };
   });

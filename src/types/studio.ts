@@ -6,7 +6,36 @@ export type ToolOption = "Scissors Only" | "Scissors + Glue" | "Advanced Tools";
 
 export type GoalOption = "Auto" | "Home Organizer" | "Quick Fix" | "Decor";
 
-export type StepCardType = "inventory" | "cut_prep" | "assembly" | "final";
+export type StepCardType =
+  | "inventory"
+  | "measure_mark"
+  | "cut_prep"
+  | "trim_punch"
+  | "assembly"
+  | "glue_cure"
+  | "final";
+
+export type VisualProfile =
+  | "ribbed_pet_bottle"
+  | "smooth_bottle"
+  | "wide_jar"
+  | "open_folded_box"
+  | "flat_sheet"
+  | "closed_box"
+  | "bent_straw"
+  | "straight_straw"
+  | "plastic_cap"
+  | "cut_ring";
+
+export type VisualArchetype =
+  | "desk_caddy"
+  | "self_watering_planter"
+  | "cap_mosaic"
+  | "cable_spool"
+  | "drawer_divider"
+  | "vertical_planter"
+  | "bird_feeder"
+  | "lamp_diffuser";
 
 export type SceneObjectType =
   | "bottle"
@@ -26,7 +55,9 @@ export type SceneAccentWrap =
 export interface SceneObject {
   id: string;
   type: SceneObjectType;
+  visual_profile?: VisualProfile;
   label: string;
+  quantity?: number;
   width_cm: number;
   height_cm: number;
   cut_height_cm?: number;
@@ -34,6 +65,8 @@ export interface SceneObject {
   y: number;
   rotation?: number;
   fill_color?: string;
+  accent_color?: string;
+  cap_color?: string;
   accent_wrap?: SceneAccentWrap;
   is_cut?: boolean;
   attached_to?: string;
@@ -51,8 +84,14 @@ export interface SampleItem {
 export interface DetectedWasteItem {
   id: string;
   label: string;
+  quantity?: number;
+  visual_profile?: VisualProfile;
   material: string;
   dimensions_cm: string;
+  width_cm?: number;
+  height_cm?: number;
+  accent_color?: string;
+  cap_color?: string;
   estimated_weight_g: number;
 }
 
@@ -66,6 +105,7 @@ export interface ConceptIdea {
   co2_prevented_g: number;
   visual_prompt: string;
   fallback_image: string;
+  visual_archetype?: VisualArchetype;
   scene_objects?: SceneObject[];
 }
 
@@ -76,12 +116,19 @@ export interface BlueprintStepCard {
   target_items: string[];
   instruction: string;
   cut_or_action_label: string;
+  keep_cm?: number;
+  discard_cm?: number;
+  total_cm?: number;
+  base_width_cm?: number;
+  show_discard?: boolean;
+  visual_archetype?: VisualArchetype;
   scene_objects?: SceneObject[];
 }
 
 export interface BlueprintPlan {
   id: string;
   project_title: string;
+  visual_archetype?: VisualArchetype;
   difficulty: "Easy" | "Medium" | "Hard";
   estimated_time_min: number;
   safety_status: {

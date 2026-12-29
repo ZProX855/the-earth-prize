@@ -88,14 +88,15 @@ export function ConceptCardsDeck({
           </span>
         </div>
 
-        {/* Detected Items Pill Strip */}
+        {/* Detected Items Pill Wrap (Zero horizontal truncation!) */}
         {itemsDetected.length > 0 && (
-          <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {itemsDetected.map((item) => (
               <span
                 key={item.id}
-                className="shrink-0 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
+                className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold leading-snug text-[#114B5F]"
               >
+                {(item.quantity ?? 1) > 1 ? `${item.quantity}× ` : "1× "}
                 {item.label} • {item.dimensions_cm}
               </span>
             ))}
@@ -156,6 +157,7 @@ export function ConceptCardsDeck({
               <div className="relative">
                 <BlueprintCanvas
                   mode="concept"
+                  visualArchetype={currentIdea.visual_archetype}
                   sceneObjects={currentIdea.scene_objects}
                   itemsDetected={itemsDetected}
                   title={currentIdea.title}
