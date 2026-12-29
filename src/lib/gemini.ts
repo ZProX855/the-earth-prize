@@ -14,6 +14,7 @@ export interface ImageInput {
 }
 
 export function cleanBase64(input: string): string {
+  if (!input || typeof input !== "string") return "";
   const commaIdx = input.indexOf(",");
   return commaIdx !== -1 ? input.slice(commaIdx + 1) : input;
 }
@@ -162,8 +163,8 @@ async function callOpenRouterQwenVision(params: {
 /**
  * Silent multi-provider vision failover chain:
  * 1) Gemini Primary (`gemini-3.8-flash`)
- * 2) OpenRouter Vision (`:free` vision pool + Qwen VL fallback if account has credits)
- * 3) Gemini Secondary Quota Pools (`gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.1-flash-lite`)
+ * 2) OpenRouter Free Vision Pool (`google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3.5-super-vl:free`) raced cleanly with a 7s cap
+ * 3) Gemini Secondary Quota Pools (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemma-4-31b-it`)
  * Validates parsed JSON on every attempt so malformed JSON silently triggers the next provider.
  */
 export async function generateStructuredJsonWithFailover(params: {
@@ -190,13 +191,14 @@ export async function generateStructuredJsonWithFailover(params: {
       apiKey: params.geminiKey!,
       httpOptions: { timeout: budget },
     });
+    const isGeminiModel = model.startsWith("gemini-");
     const res = await withTimeout(
       ai.models.generateContent({
         model,
         contents: [{ role: "user", parts: params.parts }],
         config: {
           systemInstruction: params.systemInstruction,
-          responseMimeType: "application/json",
+          ...(isGeminiModel ? { responseMimeType: "application/json" } : {}),
           maxOutputTokens: maxTokens,
         },
       }),
@@ -224,36 +226,44 @@ export async function generateStructuredJsonWithFailover(params: {
     }
   }
 
-  // Provider 2: OpenRouter Vision Models (Live Free Vision + Qwen VL)
-  if (params.openRouterKey) {
+  // Provider 2: OpenRouter Free Vision Pool (parallel race, strict 7s cap so fast 429s never waste 25s)
+  if (params.openRouterKey && remainingMs() > 8000) {
     const openRouterModels = [
       "google/gemma-4-31b-it:free",
-      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-      "nvidia/nemotron-3.5-super-vl:free",
       "google/gemma-4-26b-a4b-it:free",
-      "particle-ai/particle-1:free",
-      "qwen/qwen2.5-vl-72b-instruct",
-      "qwen/qwen3-vl-30b-a3b-instruct",
+      "nvidia/nemotron-3.5-super-vl:free",
     ];
-    for (const model of openRouterModels) {
-      const budget = Math.min(12000, remainingMs());
-      if (budget < 3000) break;
-      try {
-        const rawText = await callOpenRouterQwenVision({
-          openRouterKey: params.openRouterKey,
-          model,
-          systemInstruction: params.systemInstruction,
-          userText: params.userText,
-          images: params.images,
-          maxOutputTokens: maxTokens,
-          timeoutMs: budget,
-        });
-        const parsed = parseModelJson<Record<string, unknown>>(rawText);
-        return { text: JSON.stringify(parsed) };
-      } catch (err) {
+    try {
+      const text = await Promise.any(
+        openRouterModels.map(async (model) => {
+          const rawText = await callOpenRouterQwenVision({
+            openRouterKey: params.openRouterKey!,
+            model,
+            systemInstruction: params.systemInstruction,
+            userText: params.userText,
+            images: params.images,
+            maxOutputTokens: maxTokens,
+            timeoutMs: Math.min(7000, remainingMs()),
+          });
+          const parsed = parseModelJson<Record<string, unknown>>(rawText);
+          return JSON.stringify(parsed);
+        })
+      );
+      return { text };
+    } catch (err) {
+      if (err instanceof AggregateError) {
+        for (const inner of err.errors) {
+          const msg = inner instanceof Error ? inner.message : String(inner);
+          failures.push(msg);
+        }
+        console.warn(
+          "[vision-failover] OpenRouter pool failed:",
+          failures.slice(-3).map((s) => s.slice(0, 80)).join(" | ")
+        );
+      } else {
         const msg = err instanceof Error ? err.message : String(err);
         failures.push(msg);
-        console.warn(`[vision-failover] ${model} failed:`, msg.slice(0, 140));
+        console.warn("[vision-failover] OpenRouter pool failed:", msg.slice(0, 140));
       }
     }
   }
@@ -261,17 +271,18 @@ export async function generateStructuredJsonWithFailover(params: {
   // Provider 3: Gemini Secondary Quota Pools (resilient against per-model 429/503 spikes)
   if (params.geminiKey) {
     const backupGeminiModels = [
+      "gemini-3.1-flash-lite",
       "gemini-3.5-flash-lite",
       "gemini-3.6-flash",
       "gemini-3.5-flash",
+      "gemma-4-31b-it",
       "gemini-3.1-flash-lite",
-      "gemini-3.5-flash-lite", // final retry if only transient 503 occurred
     ];
     for (let i = 0; i < backupGeminiModels.length; i++) {
       const model = backupGeminiModels[i];
       if (remainingMs() < 3000) break;
       if (i === backupGeminiModels.length - 1) {
-        await new Promise((r) => setTimeout(r, 400));
+        await new Promise((r) => setTimeout(r, 350));
       }
       try {
         return { text: await callGeminiModel(model, 12000) };
