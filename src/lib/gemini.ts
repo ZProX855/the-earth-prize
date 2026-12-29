@@ -162,8 +162,8 @@ async function callOpenRouterQwenVision(params: {
 /**
  * Silent multi-provider vision failover chain:
  * 1) Gemini Primary (`gemini-3.8-flash`)
- * 2) OpenRouter Live Free Vision (`google/gemma-4-31b-it:free` -> `nvidia/nemotron-3.5-super-vl:free` -> `google/gemma-4-26b-a4b-it:free`)
- * 3) Gemini Secondary Quota Pool (`gemini-3.5-flash-lite`)
+ * 2) OpenRouter Vision (`:free` vision pool + Qwen VL fallback if account has credits)
+ * 3) Gemini Secondary Quota Pools (`gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.1-flash-lite`)
  * Validates parsed JSON on every attempt so malformed JSON silently triggers the next provider.
  */
 export async function generateStructuredJsonWithFailover(params: {
@@ -177,11 +177,18 @@ export async function generateStructuredJsonWithFailover(params: {
 }): Promise<{ text: string }> {
   const maxTokens = params.maxOutputTokens ?? 3800;
   const failures: string[] = [];
+  const deadline = Date.now() + 48000;
+
+  const remainingMs = () => Math.max(0, deadline - Date.now());
 
   const callGeminiModel = async (model: string, capMs: number): Promise<string> => {
+    const budget = Math.min(capMs, remainingMs());
+    if (budget < 2500) {
+      throw new Error(`${model} skipped (overall deadline reached)`);
+    }
     const ai = new GoogleGenAI({
       apiKey: params.geminiKey!,
-      httpOptions: { timeout: capMs },
+      httpOptions: { timeout: budget },
     });
     const res = await withTimeout(
       ai.models.generateContent({
@@ -193,7 +200,7 @@ export async function generateStructuredJsonWithFailover(params: {
           maxOutputTokens: maxTokens,
         },
       }),
-      capMs,
+      budget,
       model
     );
     if (!res.text?.trim()) {
@@ -203,10 +210,10 @@ export async function generateStructuredJsonWithFailover(params: {
     return JSON.stringify(parsed);
   };
 
-  // Provider 1: Gemini (gemini-3.8-flash)
+  // Provider 1: Gemini Primary (gemini-3.8-flash)
   if (params.geminiKey) {
     try {
-      return { text: await callGeminiModel("gemini-3.8-flash", 12000) };
+      return { text: await callGeminiModel("gemini-3.8-flash", 10000) };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       failures.push(msg);
@@ -217,14 +224,20 @@ export async function generateStructuredJsonWithFailover(params: {
     }
   }
 
-  // Provider 2: OpenRouter Live Free Vision Models (Gemma 4 & Nemotron VL)
+  // Provider 2: OpenRouter Vision Models (Live Free Vision + Qwen VL)
   if (params.openRouterKey) {
     const openRouterModels = [
       "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
       "nvidia/nemotron-3.5-super-vl:free",
       "google/gemma-4-26b-a4b-it:free",
+      "particle-ai/particle-1:free",
+      "qwen/qwen2.5-vl-72b-instruct",
+      "qwen/qwen3-vl-30b-a3b-instruct",
     ];
     for (const model of openRouterModels) {
+      const budget = Math.min(12000, remainingMs());
+      if (budget < 3000) break;
       try {
         const rawText = await callOpenRouterQwenVision({
           openRouterKey: params.openRouterKey,
@@ -233,7 +246,7 @@ export async function generateStructuredJsonWithFailover(params: {
           userText: params.userText,
           images: params.images,
           maxOutputTokens: maxTokens,
-          timeoutMs: 16000,
+          timeoutMs: budget,
         });
         const parsed = parseModelJson<Record<string, unknown>>(rawText);
         return { text: JSON.stringify(parsed) };
@@ -245,14 +258,28 @@ export async function generateStructuredJsonWithFailover(params: {
     }
   }
 
-  // Provider 3: Gemini Secondary Pool (gemini-3.5-flash-lite)
+  // Provider 3: Gemini Secondary Quota Pools (resilient against per-model 429/503 spikes)
   if (params.geminiKey) {
-    try {
-      return { text: await callGeminiModel("gemini-3.5-flash-lite", 12000) };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      failures.push(msg);
-      console.warn("[vision-failover] gemini-3.5-flash-lite failed:", msg.slice(0, 140));
+    const backupGeminiModels = [
+      "gemini-3.5-flash-lite",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash",
+      "gemini-3.1-flash-lite",
+      "gemini-3.5-flash-lite", // final retry if only transient 503 occurred
+    ];
+    for (let i = 0; i < backupGeminiModels.length; i++) {
+      const model = backupGeminiModels[i];
+      if (remainingMs() < 3000) break;
+      if (i === backupGeminiModels.length - 1) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      try {
+        return { text: await callGeminiModel(model, 12000) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        failures.push(msg);
+        console.warn(`[vision-failover] ${model} failed:`, msg.slice(0, 140));
+      }
     }
   }
 
