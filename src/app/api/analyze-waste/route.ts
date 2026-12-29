@@ -13,7 +13,12 @@ import {
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
-import { sampleCardboardOnlySeeds, sampleDistinctSeeds } from "@/lib/ideaSeeds";
+import {
+  CARDBOARD_ONLY_SEEDS,
+  ENRICHED_IDEA_SEEDS,
+  sampleCardboardOnlySeeds,
+  sampleDistinctSeeds,
+} from "@/lib/ideaSeeds";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -260,25 +265,45 @@ Return STRICT COMPACT JSON ONLY:
     const itemsDetected =
       filteredWasteItems.length > 0 ? filteredWasteItems : rawDetectedItems;
 
-    // Strictly guarantee physics compatibility + 3 UNIQUE visual_archetype values across the 3 cards
+    // Strictly guarantee physics compatibility + 3 UNIQUE titles + 3 UNIQUE visual_archetype values
     const cardboardOnly = isCardboardOnlyInventory(itemsDetected);
     const impossibleForCardboard =
       /\b(water|liquid|hydro|planter|soil|basin|reservoir|cylinder|bottle|cap|straw|wick|sprinkler|vase|feeder|spinner|lantern|lamp)\b|مائي|ماء|تربة|أسطوانة|زجاجة|شفاط|مصباح/i;
 
+    const usedTitles = new Set<string>();
     const usedArchetypes = new Set<VisualArchetype>();
-    const activeSeedPool = cardboardOnly ? cardboardSeeds : sampledSeeds;
+    const fullSeedBank = cardboardOnly ? CARDBOARD_ONLY_SEEDS : ENRICHED_IDEA_SEEDS;
+    const activeSeedPool = [
+      ...(cardboardOnly ? cardboardSeeds : sampledSeeds),
+      ...fullSeedBank,
+    ];
     const allowedFallbackArchetypes = cardboardOnly
       ? CARDBOARD_ARCHETYPES
       : ALL_ARCHETYPES.filter((a) => !CARDBOARD_ARCHETYPES.includes(a));
 
     const ideas = (parsed.ideas ?? []).slice(0, 3).map((idea, idx) => {
-      const seedFallback = activeSeedPool[idx] ?? cardboardSeeds[idx % cardboardSeeds.length];
-      let title = idea.title || seedFallback.title;
-      let description = idea.description || seedFallback.promptHint;
+      const pickUnusedSeed = () =>
+        activeSeedPool.find(
+          (s) =>
+            !usedTitles.has(s.title.trim().toLowerCase()) &&
+            !usedArchetypes.has(s.archetype)
+        ) ??
+        activeSeedPool.find((s) => !usedTitles.has(s.title.trim().toLowerCase())) ??
+        activeSeedPool[idx % activeSeedPool.length];
 
-      if (cardboardOnly && impossibleForCardboard.test(`${title} ${description}`)) {
-        title = seedFallback.title;
-        description = seedFallback.promptHint;
+      let chosenSeed = pickUnusedSeed();
+      let title = (idea.title || "").trim();
+      let description = (idea.description || "").trim();
+
+      const needsReplacement =
+        !title ||
+        usedTitles.has(title.toLowerCase()) ||
+        (cardboardOnly && impossibleForCardboard.test(`${title} ${description}`));
+
+      if (needsReplacement) {
+        chosenSeed = pickUnusedSeed();
+        title = chosenSeed.title;
+        description = chosenSeed.promptHint;
       }
 
       let archetype = cardboardOnly
@@ -289,14 +314,16 @@ Return STRICT COMPACT JSON ONLY:
         const nextUnused = allowedFallbackArchetypes.find((a) => !usedArchetypes.has(a));
         if (nextUnused) archetype = nextUnused;
       }
+
+      usedTitles.add(title.trim().toLowerCase());
       usedArchetypes.add(archetype);
 
       return {
         id: idea.id || `idea-${idx + 1}`,
-        seed_id: idea.seed_id || seedFallback.id,
-        category: idea.category || seedFallback.category,
+        seed_id: idea.seed_id || chosenSeed.id,
+        category: idea.category || chosenSeed.category,
         title,
-        description,
+        description: description || chosenSeed.promptHint,
         visual_archetype: archetype,
         difficulty: idea.difficulty || "Easy",
         estimated_time_min: idea.estimated_time_min ?? 15,
