@@ -95,6 +95,8 @@ export interface Translations {
       punchAction: string;
       trimAction: string;
       threadAction: string;
+      threadWickAction: string;
+      threadSpinnerAction: string;
       waterAction: string;
       soilAction: string;
       assemblyAction: string;
@@ -286,7 +288,9 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         cutAction: "Cut & Keep Segment",
         punchAction: "Center Hole Punch",
         trimAction: "Trim, Smooth & Prep",
-        threadAction: "Thread Wick Through Cap",
+        threadAction: "Thread Axle / Part Through Hole",
+        threadWickAction: "Thread Wick Through Cap",
+        threadSpinnerAction: "Thread Pivot Straw Through Hub",
         waterAction: "Reservoir Water Level",
         soilAction: "Pebble & Soil Layers",
         assemblyAction: "Assembly Joinery",
@@ -485,7 +489,9 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         cutAction: "إجراء القص والجزء المحتفظ به",
         punchAction: "تحديد وثقب منتصف الغطاء",
         trimAction: "تجهيز وتنعيم الحواف",
-        threadAction: "تمرير الفتيل عبر الغطاء",
+        threadAction: "تمرير المحور عبر الثقب",
+        threadWickAction: "تمرير الفتيل عبر الغطاء",
+        threadSpinnerAction: "تمرير محور الدوران عبر الغطاء",
         waterAction: "منسوب الماء في الخزان",
         soilAction: "طبقات الحصى والتربة",
         assemblyAction: "تفاصيل التجميع",

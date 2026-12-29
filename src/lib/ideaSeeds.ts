@@ -416,7 +416,7 @@ export const IDEA_SEEDS: IdeaSeed[] = [
     category: "Kinetic & Educational Physics Toys",
     title: "Centrifugal Straw Water Sprinkler",
     promptHint: "Suspended bottle rotor with opposite angled bent straws demonstrating Newton's 3rd law",
-    archetype: "vertical_planter",
+    archetype: "garden_spinner",
   },
   {
     id: "phys-06",
@@ -653,7 +653,7 @@ export const IDEA_SEEDS: IdeaSeed[] = [
     category: "Art & Geometric Reliefs",
     title: "Kinetic Hanging Wind Spinner",
     promptHint: "Counter-angled curved petals cut from bottle walls rotating gently in balcony breezes",
-    archetype: "vertical_planter",
+    archetype: "garden_spinner",
   },
   {
     id: "art-09",

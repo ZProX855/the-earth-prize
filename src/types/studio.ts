@@ -39,6 +39,8 @@ export type VisualArchetype =
   | "cable_spool"
   | "drawer_divider"
   | "vertical_planter"
+  | "garden_spinner"
+  | "kinetic_mobile"
   | "bird_feeder"
   | "lamp_diffuser";
 

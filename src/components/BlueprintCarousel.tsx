@@ -24,7 +24,7 @@ import { useEffect, useRef, useState } from "react";
 import { BlueprintCanvas } from "@/components/BlueprintCanvas";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
-import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
+import { EASE_EDITORIAL } from "@/lib/motion";
 import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
 
 interface BlueprintCarouselProps {
@@ -242,12 +242,12 @@ export function BlueprintCarousel({
         <div className="overflow-hidden">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
-              key={`${blueprint.id}-card-${currentStep.step_number}`}
+              key={`${blueprint.id}-card-${currentStep.step_number}-${activeIndex}`}
               custom={direction}
-              initial={{ opacity: 0, x: direction > 0 ? 36 : -36 }}
+              initial={{ opacity: 0, x: direction > 0 ? 24 : -24 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: direction > 0 ? -36 : 36 }}
-              transition={SPRING_UI}
+              exit={{ opacity: 0, x: direction > 0 ? -24 : 24 }}
+              transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.18}
@@ -459,7 +459,12 @@ export function BlueprintCarousel({
                         {currentStep.card_type === "glue_cure"
                           ? t.studio.blueprint.glueAction
                           : currentStep.card_type === "thread_straw"
-                            ? t.studio.blueprint.threadAction
+                            ? blueprint.visual_archetype === "self_watering_planter"
+                              ? t.studio.blueprint.threadWickAction
+                              : blueprint.visual_archetype === "garden_spinner" ||
+                                  blueprint.visual_archetype === "kinetic_mobile"
+                                ? t.studio.blueprint.threadSpinnerAction
+                                : t.studio.blueprint.threadAction
                             : t.studio.blueprint.assemblyAction}
                       </p>
                       <p className="text-xs font-bold text-[#114B5F]">

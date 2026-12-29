@@ -32,9 +32,16 @@ function resolveArchetype(
   step?: BlueprintStepCard,
   items: DetectedWasteItem[] = []
 ): VisualArchetype {
+  const txt = `${title} ${step?.title ?? ""} ${step?.instruction ?? ""}`.toLowerCase();
+  if (
+    /spinner|turbine|wind\s*vane|whirligig|kinetic|mobile|rotor|windmill|aerodynamic|aero-dynamic|دوار|توربين|رياح/.test(
+      txt
+    )
+  ) {
+    return explicit === "kinetic_mobile" ? "kinetic_mobile" : "garden_spinner";
+  }
   if (explicit) return explicit;
   if (step?.visual_archetype) return step.visual_archetype;
-  const txt = `${title} ${step?.title ?? ""} ${step?.instruction ?? ""}`.toLowerCase();
   if (/mosaic|tile|coaster|checker|pattern|فسيفساء/.test(txt)) return "cap_mosaic";
   if (/spool|cable|cord|winder|بكرة|كابل/.test(txt)) return "cable_spool";
   if (/divider|drawer|partition|مقسم|درج/.test(txt)) return "drawer_divider";
@@ -726,6 +733,103 @@ function ArchetypeAssemblyRenderer({
     );
   }
 
+  if (archetype === "garden_spinner" || archetype === "kinetic_mobile") {
+    return (
+      <g>
+        {glowRing}
+        <ellipse cx={0} cy={176} rx={104} ry={14} fill="#114B5F" fillOpacity={0.1} />
+        {/* Hanging Cord / Vertical Fishing Line Above */}
+        <path d="M-16,-162 C-16,-188 16,-188 16,-162" fill="none" stroke="#119DA4" strokeWidth={3.5} />
+        <line x1={0} y1={-162} x2={0} y2={-116} stroke="#119DA4" strokeWidth={3} strokeDasharray="5 4" />
+
+        {/* Central Pivot Straw Axle */}
+        <rect
+          x={-7}
+          y={-122}
+          width={14}
+          height={270}
+          rx={6}
+          fill={strawColor}
+          stroke="#114B5F"
+          strokeWidth={2.6}
+        />
+
+        {/* Upper Bottle Shoulder Hub */}
+        <path
+          d="M-24,-120 L24,-120 L58,-72 L-58,-72 Z"
+          fill="#EAF6F4"
+          stroke="#114B5F"
+          strokeWidth={3}
+        />
+        <rect x={-26} y={-136} width={52} height={18} rx={4} fill={capColor} stroke="#114B5F" strokeWidth={2.6} />
+
+        {/* Curved Angled 1.5 cm Wind Vane Blades Fanning Outward */}
+        <motion.g
+          animate={{ scaleX: [1, 0.92, 1] }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "0px 10px" }}
+        >
+          {/* Left Wind Blades (angled outward) */}
+          <path
+            d="M-58,-72 C-118,-48 -134,12 -106,56 L-64,46 C-86,12 -74,-34 -36,-66 Z"
+            fill="#C9FFE2"
+            stroke="#114B5F"
+            strokeWidth={2.8}
+          />
+          <path
+            d="M-50,-56 C-92,-22 -96,34 -72,82 L-38,76 C-56,36 -54,-14 -24,-52 Z"
+            fill="#EAF6F4"
+            stroke="#114B5F"
+            strokeWidth={2.6}
+          />
+          {/* Right Wind Blades (counter-angled outward) */}
+          <path
+            d="M58,-72 C118,-48 134,12 106,56 L64,46 C86,12 74,-34 36,-66 Z"
+            fill="#119DA4"
+            fillOpacity={0.28}
+            stroke="#114B5F"
+            strokeWidth={2.8}
+          />
+          <path
+            d="M50,-56 C92,-22 96,34 72,82 L38,76 C56,36 54,-14 24,-52 Z"
+            fill="#C9FFE2"
+            stroke="#114B5F"
+            strokeWidth={2.6}
+          />
+        </motion.g>
+
+        {/* Bottom Balance Cap & Collar Ring */}
+        <path
+          d="M-54,76 L54,76 L46,112 L-46,112 Z"
+          fill="#E8D8C3"
+          stroke="#114B5F"
+          strokeWidth={2.8}
+        />
+        <rect
+          x={-28}
+          y={112}
+          width={56}
+          height={24}
+          rx={6}
+          fill={capColor}
+          stroke="#114B5F"
+          strokeWidth={2.8}
+        />
+
+        {/* Balanced Rotational Spin Arrows */}
+        <path
+          d="M-112,118 C-62,150 62,150 112,118"
+          fill="none"
+          stroke="#119DA4"
+          strokeWidth={3.2}
+          strokeDasharray="8 6"
+        />
+        <polygon points="122,112 106,112 114,126" fill="#119DA4" />
+        <polygon points="-122,112 -106,112 -114,126" fill="#119DA4" />
+      </g>
+    );
+  }
+
   if (archetype === "vertical_planter") {
     return (
       <g>
@@ -928,11 +1032,22 @@ export function BlueprintCanvas({
   const isAssemblyOrGlue =
     !isThreadStraw && (mode === "assembly" || mode === "glue_cure");
 
+  const isSpinnerArchetype =
+    archetype === "garden_spinner" || archetype === "kinetic_mobile";
+  const isPlanterArchetype = archetype === "self_watering_planter";
+
   const holeCm = step?.hole_cm ?? 0.6;
   const pebblesCm = step?.pebbles_cm ?? 2;
   const soilCm = step?.soil_cm ?? 5;
   const waterLineCm = step?.keep_cm ?? 6;
   const reservoirTotalCm = step?.total_cm ?? 12;
+
+  const targetOneLabel = step?.target_items?.[0]
+    ? formatHumanLabel(step.target_items[0])
+    : "";
+  const targetTwoLabel = step?.target_items?.[1]
+    ? formatHumanLabel(step.target_items[1])
+    : "";
 
   const { fit, placedCallouts } = useMemo(() => {
     const isConcept = mode === "concept";
@@ -1012,11 +1127,19 @@ export function BlueprintCanvas({
       const f = computeFitTransform(rawBounds, true);
       const strawPt = f.mapPoint(0, -82);
       const capPt = f.mapPoint(36, 12);
+      const axleLabel = isPlanterArchetype
+        ? "Straw Wick"
+        : isSpinnerArchetype
+          ? targetOneLabel || "Pivot Straw"
+          : targetOneLabel || "Center Axle Straw";
+      const capLabel = isPlanterArchetype
+        ? "Cap Center Hole"
+        : targetTwoLabel || (isSpinnerArchetype ? "Balance Cap" : "Cap Center Hole");
       return {
         fit: f,
         placedCallouts: layoutSideMarginCallouts([
-          { id: "thr-straw", label: "Straw Wick", ax: strawPt.x, ay: strawPt.y, side: "left" },
-          { id: "thr-cap", label: "Cap Center Hole", ax: capPt.x, ay: capPt.y, side: "right" },
+          { id: "thr-straw", label: axleLabel, ax: strawPt.x, ay: strawPt.y, side: "left" },
+          { id: "thr-cap", label: capLabel, ax: capPt.x, ay: capPt.y, side: "right" },
         ]),
       };
     }
@@ -1084,19 +1207,33 @@ export function BlueprintCanvas({
         maxY: 180,
       };
       const f = computeFitTransform(rawBounds, true);
-      const upperAnchor = f.mapPoint(-24, -84);
-      const joinAnchor = f.mapPoint(32, 6);
+      const upperAnchor = f.mapPoint(isSpinnerArchetype ? -84 : -24, isSpinnerArchetype ? -18 : -84);
+      const joinAnchor = f.mapPoint(isSpinnerArchetype ? 24 : 32, isSpinnerArchetype ? 108 : 12);
+      const primaryPart =
+        targetOneLabel ||
+        (isSpinnerArchetype
+          ? "Wind Vanes"
+          : formatHumanLabel(activeTarget.label));
+      const secondaryPart =
+        mode === "glue_cure"
+          ? "Glue & Cure"
+          : targetTwoLabel ||
+            (isSpinnerArchetype
+              ? "Balance Cap"
+              : isPlanterArchetype
+                ? "Reservoir Base"
+                : "Bonded Tray");
       const rawCallouts: CalloutItem[] = [
         {
           id: "asm-top",
-          label: formatHumanLabel(step?.target_items?.[0] || activeTarget.label),
+          label: primaryPart,
           ax: upperAnchor.x,
           ay: upperAnchor.y,
           side: "left",
         },
         {
           id: "asm-glue",
-          label: mode === "glue_cure" ? "Glue & Cure" : "Align & Insert",
+          label: secondaryPart,
           ax: joinAnchor.x,
           ay: joinAnchor.y,
           side: "right",
@@ -1118,19 +1255,48 @@ export function BlueprintCanvas({
       return { fit: f, placedCallouts: [] as PlacedCallout[] };
     }
 
+    if (isSpinnerArchetype) {
+      const bladePt = f.mapPoint(-114, -22);
+      const stripPt = f.mapPoint(98, 22);
+      const axlePt = f.mapPoint(0, -108);
+      const capPt = f.mapPoint(24, 124);
+      return {
+        fit: f,
+        placedCallouts: layoutSideMarginCallouts([
+          { id: "spin-axle", label: "Pivot Straw", ax: axlePt.x, ay: axlePt.y, side: "left" },
+          { id: "spin-vane", label: "Wind Vane", ax: bladePt.x, ay: bladePt.y, side: "left" },
+          { id: "spin-strip", label: "Cut Strip 1.5 cm", ax: stripPt.x, ay: stripPt.y, side: "right" },
+          { id: "spin-cap", label: "Balance Cap", ax: capPt.x, ay: capPt.y, side: "right" },
+        ]),
+      };
+    }
+
+    const domainLabelMap: Record<VisualArchetype, [string, string]> = {
+      self_watering_planter: ["Inverted Top", "Wick & Water"],
+      garden_spinner: ["Wind Vane", "Balance Cap"],
+      kinetic_mobile: ["Wind Vane", "Balance Cap"],
+      desk_caddy: ["Cut Holder Cups", "Kraft Base Tray"],
+      cap_mosaic: ["Cap Grid Inlay", "Kraft Backing"],
+      cable_spool: ["Bottle Flanges", "Central Core"],
+      drawer_divider: ["Divider Walls", "Tray Frame"],
+      vertical_planter: ["Hanging Pods", "Support Cords"],
+      bird_feeder: ["Cut Feed Ports", "Seed Tray"],
+      lamp_diffuser: ["Ribbed Shade", "Weighted Base"],
+    };
+    const [defaultTopLabel, defaultBottomLabel] = domainLabelMap[archetype];
     const a1 = f.mapPoint(-48, -68);
     const a2 = f.mapPoint(58, 92);
     const rawCallouts: CalloutItem[] = [
       {
         id: "fin-top",
-        label: archetype === "self_watering_planter" ? "Inverted Top" : "Top Detail",
+        label: defaultTopLabel,
         ax: a1.x,
         ay: a1.y,
         side: "left",
       },
       {
         id: "fin-base",
-        label: archetype === "self_watering_planter" ? "Wick & Water" : "Base Unit",
+        label: defaultBottomLabel,
         ax: a2.x,
         ay: a2.y,
         side: "right",
@@ -1146,6 +1312,10 @@ export function BlueprintCanvas({
     isFillSoil,
     isMeasureCutTrim,
     isAssemblyOrGlue,
+    isSpinnerArchetype,
+    isPlanterArchetype,
+    targetOneLabel,
+    targetTwoLabel,
     keepCm,
     totalCm,
     holeCm,
@@ -1289,19 +1459,35 @@ export function BlueprintCanvas({
             </g>
           )}
 
-          {/* 1c. THREAD STRAW: Zoomed Cap Neck + Straw Wick sliding cleanly through 0.6 cm hole */}
+          {/* 1c. THREAD STRAW: Domain-aware! Inverted funnel ONLY for self_watering_planter; Hub & Axle for Spinner/Other */}
           {isThreadStraw && (
             <g>
               <ellipse cx={0} cy={146} rx={104} ry={14} fill="#114B5F" fillOpacity={0.09} />
-              {/* Inverted Bottle Neck & Cap Profile */}
-              <path
-                d="M-86,-94 L86,-94 C78,-36 32,-12 30,12 L30,42 L-30,42 L-30,12 C-32,-12 -78,-36 -86,-94 Z"
-                fill="#EAF6F4"
-                stroke="#114B5F"
-                strokeWidth={3}
-              />
-              <rect x={-34} y={24} width={68} height={24} rx={5} fill={primaryCapColor} stroke="#114B5F" strokeWidth={2.8} />
-              {/* Sliding Straight Straw Wick passing through cap hole */}
+              {isPlanterArchetype ? (
+                <>
+                  {/* Inverted Bottle Neck & Cap Profile */}
+                  <path
+                    d="M-86,-94 L86,-94 C78,-36 32,-12 30,12 L30,42 L-30,42 L-30,12 C-32,-12 -78,-36 -86,-94 Z"
+                    fill="#EAF6F4"
+                    stroke="#114B5F"
+                    strokeWidth={3}
+                  />
+                  <rect x={-34} y={24} width={68} height={24} rx={5} fill={primaryCapColor} stroke="#114B5F" strokeWidth={2.8} />
+                </>
+              ) : (
+                <>
+                  {/* Upright Spinner Hub Collar + Balance Cap Disc */}
+                  <path
+                    d="M-76,12 L76,12 L58,76 L-58,76 Z"
+                    fill="#EAF6F4"
+                    stroke="#114B5F"
+                    strokeWidth={3}
+                  />
+                  <rect x={-36} y={76} width={72} height={26} rx={6} fill={primaryCapColor} stroke="#114B5F" strokeWidth={2.8} />
+                  <circle cx={0} cy={12} r={20} fill="#FFFFFF" stroke="#119DA4" strokeWidth={2.2} strokeDasharray="4 4" />
+                </>
+              )}
+              {/* Sliding Straight Straw Axle/Wick passing cleanly through center hole */}
               <motion.g
                 animate={{ y: [-46, 8, 8, -46] }}
                 transition={{ duration: 3.2, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
@@ -1556,7 +1742,7 @@ export function BlueprintCanvas({
             <g>
               <ellipse cx={0} cy={160} rx={104} ry={14} fill="#114B5F" fillOpacity={0.09} />
 
-              {archetype === "self_watering_planter" ? (
+              {isPlanterArchetype ? (
                 <>
                   {/* Lower Reservoir Base */}
                   <path
@@ -1580,40 +1766,99 @@ export function BlueprintCanvas({
                       strokeWidth={3}
                     />
                     <rect x={-24} y={18} width={48} height={16} rx={4} fill={primaryCapColor} stroke="#114B5F" strokeWidth={2.4} />
-                    {/* Straight 4cm straw wick threading straight through the center cap! */}
                     <rect x={-5.5} y={-54} width={11} height={154} rx={5.5} fill={primaryStrawColor} stroke="#114B5F" strokeWidth={2.2} />
                   </motion.g>
 
-                  {/* Center Alignment Arrow + Glue Dot Indicators */}
                   <line x1={0} y1={-136} x2={0} y2={-8} stroke="#119DA4" strokeWidth={2.6} strokeDasharray="6 5" />
                 </>
-              ) : (
+              ) : isSpinnerArchetype ? (
                 <>
-                  {/* Base Chamber */}
-                  <path
-                    d="M-82,12 L82,12 L82,134 C82,148 56,154 0,154 C-56,154 -82,148 -82,134 Z"
-                    fill="#EAF6F4"
+                  {/* Vertical Pivot Straw Axle + Bottom Balance Cap */}
+                  <rect
+                    x={-7}
+                    y={-124}
+                    width={14}
+                    height={254}
+                    rx={6}
+                    fill={primaryStrawColor}
                     stroke="#114B5F"
-                    strokeWidth={3.2}
+                    strokeWidth={2.6}
                   />
-                  <rect x={-81} y={64} width={162} height={44} fill="#E8D8C3" stroke="#114B5F" strokeWidth={2.2} />
-                  <path d="M-44,-138 L-44,-22" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
-                  <path d="M44,-138 L44,-22" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
-                  <polygon points="-44,-12 -52,-26 -36,-26" fill="#119DA4" />
-                  <polygon points="44,-12 36,-26 52,-26" fill="#119DA4" />
+                  <path
+                    d="M-52,72 L52,72 L44,108 L-44,108 Z"
+                    fill="#E8D8C3"
+                    stroke="#114B5F"
+                    strokeWidth={2.8}
+                  />
+                  <rect
+                    x={-28}
+                    y={108}
+                    width={56}
+                    height={24}
+                    rx={6}
+                    fill={primaryCapColor}
+                    stroke="#114B5F"
+                    strokeWidth={2.8}
+                  />
 
+                  {/* Sliding Angled Wind Blades Collar descending cleanly onto Balance Cap Hub */}
                   <motion.g
-                    animate={{ y: [-48, 0, 0, -48] }}
+                    animate={{ y: [-38, 0, 0, -38] }}
                     transition={{ duration: 3.4, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
                   >
                     <path
-                      d="M-74,-82 L74,-82 L58,-12 C50,4 22,12 0,12 C-22,12 -50,4 -58,-12 Z"
+                      d="M-48,-82 L48,-82 L36,-48 L-36,-48 Z"
+                      fill="#EAF6F4"
+                      stroke="#114B5F"
+                      strokeWidth={2.8}
+                    />
+                    <path
+                      d="M-48,-76 C-112,-52 -128,8 -102,48 L-62,38 C-82,8 -70,-32 -34,-62 Z"
+                      fill="#C9FFE2"
+                      stroke="#114B5F"
+                      strokeWidth={2.8}
+                    />
+                    <path
+                      d="M48,-76 C112,-52 128,8 102,48 L62,38 C82,8 70,-32 34,-62 Z"
+                      fill="#119DA4"
+                      fillOpacity={0.28}
+                      stroke="#114B5F"
+                      strokeWidth={2.8}
+                    />
+                  </motion.g>
+
+                  {/* Curved Wind Rotation Indicator */}
+                  <path d="M-98,118 C-48,144 48,144 98,118" fill="none" stroke="#119DA4" strokeWidth={2.8} strokeDasharray="7 5" />
+                  <polygon points="108,112 94,112 100,124" fill="#119DA4" />
+                </>
+              ) : (
+                <>
+                  {/* Upright Reinforced Base Frame / Tray */}
+                  <path
+                    d="M-112,48 L112,48 L100,138 C100,148 76,154 0,154 C-76,154 -100,148 -100,138 Z"
+                    fill="#E8D8C3"
+                    stroke="#114B5F"
+                    strokeWidth={3.2}
+                  />
+                  <rect x={-94} y={68} width={188} height={36} rx={6} fill="#FAFDFC" stroke="#114B5F" strokeWidth={2} />
+                  <path d="M-48,-132 L-48,-10" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
+                  <path d="M48,-132 L48,-10" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
+                  <polygon points="-48,0 -56,-14 -40,-14" fill="#119DA4" />
+                  <polygon points="48,0 40,-14 56,-14" fill="#119DA4" />
+
+                  {/* Cut Cylinder Component lowering upright into Tray */}
+                  <motion.g
+                    animate={{ y: [-42, 0, 0, -42] }}
+                    transition={{ duration: 3.4, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
+                  >
+                    <path
+                      d="M-74,-78 L74,-78 L74,42 C74,50 48,54 0,54 C-48,54 -74,50 -74,42 Z"
                       fill="#C9FFE2"
                       fillOpacity={0.85}
                       stroke="#114B5F"
                       strokeWidth={3}
                     />
-                    <ellipse cx={0} cy={-82} rx={74} ry={11} fill="#FFFFFF" stroke="#114B5F" strokeWidth={2.6} />
+                    <ellipse cx={0} cy={-78} rx={74} ry={11} fill="#FFFFFF" stroke="#114B5F" strokeWidth={2.6} />
                   </motion.g>
                 </>
               )}
@@ -1661,7 +1906,7 @@ export function BlueprintCanvas({
               key={c.id}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.35, delay: 0.08 + idx * 0.06 }}
+              transition={{ duration: 0.18, delay: idx * 0.03 }}
             >
               <path
                 d={`M${pillEdgeX},${pillMidY} L${elbowX},${pillMidY} L${elbowX},${c.ay} L${c.ax},${c.ay}`}

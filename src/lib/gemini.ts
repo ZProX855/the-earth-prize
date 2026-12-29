@@ -313,11 +313,15 @@ export const ALL_ARCHETYPES: VisualArchetype[] = [
   "cable_spool",
   "drawer_divider",
   "vertical_planter",
+  "garden_spinner",
   "bird_feeder",
   "lamp_diffuser",
 ];
 
-const ARCHETYPE_SET = new Set<VisualArchetype>(ALL_ARCHETYPES);
+const ARCHETYPE_SET = new Set<VisualArchetype>([
+  ...ALL_ARCHETYPES,
+  "kinetic_mobile",
+]);
 
 const PROFILE_SET = new Set<VisualProfile>([
   "ribbed_pet_bottle",
@@ -336,10 +340,19 @@ export function inferArchetypeFromTitle(
   text: string,
   requested?: string
 ): VisualArchetype {
+  const s = text.toLowerCase();
+  // Always route wind spinners, turbines, mobiles, and kinetic blades strictly to garden_spinner
+  // even if upstream mistakenly labeled them vertical_planter.
+  if (
+    /spinner|turbine|wind\s*vane|whirligig|kinetic|mobile|rotor|windmill|aerodynamic|aero-dynamic|دوار|توربين|رياح/.test(
+      s
+    )
+  ) {
+    return requested === "kinetic_mobile" ? "kinetic_mobile" : "garden_spinner";
+  }
   if (requested && ARCHETYPE_SET.has(requested as VisualArchetype)) {
     return requested as VisualArchetype;
   }
-  const s = text.toLowerCase();
   if (/mosaic|pixel|art|tile|coaster|checker|pattern|فسيفساء|لوحة/.test(s)) {
     return "cap_mosaic";
   }

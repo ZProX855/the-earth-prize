@@ -107,7 +107,7 @@ NEVER merge distinct item types together (e.g., separate bottles, bent straws, l
 INVENT EXACTLY 3 fresh, stylish, genuinely useful non-cliché designs using ONLY the detected photo items and tool constraint "${tools.join(", ")}" (User Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}).${exclusionRule}
 MANDATORY 3-CATEGORY VARIETY SEEDS (invent 1 bespoke project per slot — adapt creatively to the EXACT waste items in the photo, avoiding generic "desk caddy / herb planter / cap mosaic" clichés unless that slot asks for it):
 ${creativeDirectionBlock}
-CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "bird_feeder", "lamp_diffuser".
+CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "garden_spinner", "kinetic_mobile", "bird_feeder", "lamp_diffuser".
 Return STRICT COMPACT JSON ONLY:
 {
   "items_detected": [
@@ -133,7 +133,7 @@ Return STRICT COMPACT JSON ONLY:
       "category": string,
       "title": string,
       "description": string,
-      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "bird_feeder" | "lamp_diffuser",
+      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "garden_spinner" | "kinetic_mobile" | "bird_feeder" | "lamp_diffuser",
       "difficulty": "Easy" | "Medium" | "Hard",
       "estimated_time_min": number,
       "waste_diverted_g": number,

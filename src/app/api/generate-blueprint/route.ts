@@ -157,7 +157,8 @@ MANDATORY SELF-VERIFICATION CRITIC CHECKLIST (verify internally before outputtin
 2) Every bent straw / cap hole / edge-smoothing / dry-fit / glue curing duration is its own separate atomic step — NEVER bundle two physical actions into one card.
 3) Every water/soil fill step states exact cm depths (keep_cm / pebbles_cm / soil_cm).
 4) Final step explicitly checks rim finger-safety, balance stability, and material suitability.
-5) Zero snake_case strings anywhere in target_items or titles.
+5) Zero snake_case strings anywhere in target_items or titles, and NEVER use vague placeholder labels like "Top Detail", "Base Unit", or "Assembly".
+6) STRICT DOMAIN CONSISTENCY: NEVER output "wick", "soil", or "water reservoir" unless this project is a planter ("self_watering_planter" / "vertical_planter"). For wind spinners, turbines, or mobiles, use "Pivot Straw", "Wind Vane", "Cut Strip", and "Balance Cap".
 
 Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in labels or target_items):
 {
@@ -277,7 +278,159 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
       best_finish_prompt?: string;
     }
 
-    const parsed = parseModelJson<RawBlueprintResponse>(text);
+    let parsed = parseModelJson<RawBlueprintResponse>(text);
+
+    // Quality & Logic Critic Validator Pass
+    const runBlueprintCriticPass = (
+      candidate: RawBlueprintResponse,
+      archetype: VisualArchetype
+    ): string[] => {
+      const violations: string[] = [];
+      const steps = Array.isArray(candidate.steps) ? candidate.steps : [];
+      if (steps.length === 0) {
+        violations.push("Empty steps array.");
+        return violations;
+      }
+
+      const isPlanter =
+        archetype === "self_watering_planter" || archetype === "vertical_planter";
+
+      // 1. Zero Skipped Parts Rule (strips, blades, rings, holes, segments)
+      const prepKeywords = ["strips", "blades", "rings", "holes", "segments"] as const;
+      const prepStepTypes = new Set([
+        "measure_mark",
+        "cut_prep",
+        "trim_straw",
+        "punch_hole",
+        "trim_punch",
+      ]);
+
+      for (const kw of prepKeywords) {
+        const kwRegex = new RegExp(`\\b${kw.slice(0, -1)}s?\\b`, "i");
+        const firstMentionIdx = steps.findIndex((s) =>
+          kwRegex.test(`${s.title || ""} ${s.instruction || ""} ${s.cut_or_action_label || ""}`)
+        );
+        if (firstMentionIdx === -1) continue;
+
+        const hasEarlierExplicitCutOrPunchWithCm = steps.some((s, idx) => {
+          if (idx > firstMentionIdx) return false;
+          const textBlob = `${s.title || ""} ${s.instruction || ""} ${s.cut_or_action_label || ""}`;
+          const isPrep = prepStepTypes.has(String(s.card_type || ""));
+          const hasActionVerb = /measure|mark|cut|slice|trim|punch|pierce|drill|قص|قياس|ثقب|تحديد/i.test(
+            textBlob
+          );
+          const hasCm =
+            /\d+(?:\.\d+)?\s*(?:cm|mm|سم)/i.test(textBlob) ||
+            Number(s.keep_cm) > 0 ||
+            Number(s.total_cm) > 0 ||
+            Number(s.hole_cm) > 0 ||
+            Number(s.base_width_cm) > 0;
+          return (isPrep || idx < firstMentionIdx) && kwRegex.test(textBlob) && hasActionVerb && hasCm;
+        });
+
+        if (!hasEarlierExplicitCutOrPunchWithCm) {
+          violations.push(
+            `Zero Skipped Parts violation: "${kw}" are used without a prior explicit measure/cut/punch step specifying exact cm dimensions.`
+          );
+        }
+      }
+
+      // 2. Domain Consistency Rule (reject wick / soil / water reservoir in non-planter projects)
+      if (!isPlanter) {
+        const domainLeakPattern = /\b(wick|potting\s*soil|water\s*reservoir|soil\s*layer)\b|فتيل/i;
+        for (let i = 0; i < steps.length; i++) {
+          const s = steps[i];
+          const blob = `${s.title || ""} ${s.instruction || ""} ${s.cut_or_action_label || ""}`;
+          if (domainLeakPattern.test(blob)) {
+            violations.push(
+              `Domain Consistency violation in step ${i + 1}: "${blob.slice(0, 60)}" references planter terms (wick/soil/water reservoir) inside non-planter "${archetype}".`
+            );
+          }
+          if (s.card_type === "fill_soil" || (s.card_type === "fill_water" && archetype !== "bird_feeder")) {
+            violations.push(
+              `Domain Consistency violation in step ${i + 1}: card_type "${s.card_type}" is invalid for "${archetype}".`
+            );
+          }
+        }
+        const finishBlob = (candidate.finishing_tips ?? []).join(" ");
+        if (domainLeakPattern.test(finishBlob)) {
+          violations.push(
+            `Domain Consistency violation in finishing_tips: mentions planter terms inside "${archetype}".`
+          );
+        }
+      }
+
+      // 3. Concrete Labels Rule (reject vague labels like Top Detail, Base Unit, generic Assembly, or snake_case)
+      const vaguePattern = /^(top\s*detail|base\s*unit|assembly|part\s*\d+|detail)$/i;
+      for (let i = 0; i < steps.length; i++) {
+        const s = steps[i];
+        const labelsToCheck = [
+          ...(Array.isArray(s.target_items) ? s.target_items : []),
+          s.cut_or_action_label || "",
+        ];
+        for (const lbl of labelsToCheck) {
+          const clean = lbl.trim();
+          if (!clean) continue;
+          if (vaguePattern.test(clean) || /^[a-z]+_[a-z0-9_]+$/.test(clean)) {
+            violations.push(
+              `Concrete Labels violation in step ${i + 1}: vague or snake_case label "${clean}" must be replaced with an exact part name.`
+            );
+          }
+        }
+      }
+
+      return violations;
+    };
+
+    const draftArchetype = inferArchetypeFromTitle(
+      parsed.project_title || body.selectedIdea?.title || "",
+      parsed.visual_archetype || resolvedArchetype
+    );
+    const criticViolations = runBlueprintCriticPass(parsed, draftArchetype);
+
+    if (criticViolations.length > 0) {
+      console.warn(
+        `[blueprint-critic] Detected ${criticViolations.length} violation(s); running silent repair:`,
+        criticViolations.join(" | ").slice(0, 220)
+      );
+      try {
+        const repairPrompt = `CRITIC VALIDATION FAILED. Fix EVERY listed violation while preserving the exact JSON schema and domain ("${draftArchetype}"):
+${criticViolations.map((v, idx) => `${idx + 1}. ${v}`).join("\n")}
+
+Original Draft JSON to repair:
+${JSON.stringify(parsed)}`;
+
+        const repairParts = [
+          { text: repairPrompt },
+          ...images.slice(0, 1).map((img) => ({
+            inlineData: {
+              mimeType: img.mimeType || "image/jpeg",
+              data: cleanBase64(img.base64),
+            },
+          })),
+        ];
+
+        const { text: repairedText } = await generateStructuredJsonWithFailover({
+          geminiKey,
+          openRouterKey,
+          systemInstruction,
+          userText: repairPrompt,
+          images: images.slice(0, 1),
+          parts: repairParts,
+          maxOutputTokens: 3800,
+          temperature: 0.2,
+        });
+        const repairedParsed = parseModelJson<RawBlueprintResponse>(repairedText);
+        if (Array.isArray(repairedParsed.steps) && repairedParsed.steps.length > 0) {
+          parsed = repairedParsed;
+        }
+      } catch (repairErr) {
+        console.warn(
+          "[blueprint-critic] Silent repair skipped due to transient error:",
+          repairErr instanceof Error ? repairErr.message : String(repairErr)
+        );
+      }
+    }
     const itemsDetected: DetectedWasteItem[] = (parsed.items_detected ?? []).map(
       (item, idx) => {
         const label = item.label || `Item ${idx + 1}`;

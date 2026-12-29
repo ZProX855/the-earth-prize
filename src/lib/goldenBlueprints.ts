@@ -202,6 +202,68 @@ export const GOLDEN_BLUEPRINTS: GoldenBlueprintExample[] = [
       },
     ],
   },
+  {
+    id: "golden-garden-spinner",
+    archetypes: ["garden_spinner", "kinetic_mobile"],
+    title: "Aero-Dynamic Spiral Wind Spinner",
+    materialsSummary: "1x Ribbed PET Bottle (22 cm), 1x Blue Cap (Balance Cap), 1x Bent Straw (19 cm)",
+    steps: [
+      {
+        step_number: 1,
+        card_type: "inventory",
+        action_tag: "Inventory & Rinse",
+        spec: "Confirm PET Bottle 1 (6.5×22 cm), Blue Balance Cap 1 (3×1.4 cm), Bent Straw 1 (19 cm); wash & dry completely.",
+      },
+      {
+        step_number: 2,
+        card_type: "measure_mark",
+        action_tag: "Measure & Mark 1.5 cm Blade Strips",
+        spec: "total_cm: 22, keep_cm: 14, base_width_cm: 6.5 — mark 6 equal vertical 1.5 cm strips along mid-body plus 5 cm base collar.",
+      },
+      {
+        step_number: 3,
+        card_type: "cut_prep",
+        action_tag: "Cut Base Off & Slice 6 Wind Blades",
+        spec: "total_cm: 22, keep_cm: 14, discard_cm: 8, show_discard: true — slice off bottom 8 cm base cup, then cut 6 vertical 1.5×12 cm blade strips.",
+      },
+      {
+        step_number: 4,
+        card_type: "trim_punch",
+        action_tag: "Fold & Angle Blades 35° Outward",
+        spec: "Crease every 1.5 cm blade outward at a 35° clockwise wind-vane tilt and smooth all plastic strip corners.",
+      },
+      {
+        step_number: 5,
+        card_type: "trim_straw",
+        action_tag: "Trim Pivot Straw Axle",
+        spec: "total_cm: 19, keep_cm: 14, discard_cm: 5, show_discard: true — snip off bent elbow; keep 14 cm straight pivot straw.",
+      },
+      {
+        step_number: 6,
+        card_type: "punch_hole",
+        action_tag: "Punch 0.6 cm Center Axle Holes",
+        spec: "hole_cm: 0.6 — pierce dead-center 0.6 cm holes in Balance Cap 1 and bottle base disc for friction-free spin.",
+      },
+      {
+        step_number: 7,
+        card_type: "thread_straw",
+        action_tag: "Thread Pivot Straw Through Hub & Cap",
+        spec: "Slide 14 cm pivot straw centrally through spinner body & Balance Cap; tie cord loop at top collar.",
+      },
+      {
+        step_number: 8,
+        card_type: "glue_cure",
+        action_tag: "Bond Balance Cap & Cure 5 Min",
+        spec: "Place 3 glue dots locking outer cap sleeve to bottom collar without blocking center pivot; cure undisturbed 5 min.",
+      },
+      {
+        step_number: 9,
+        card_type: "final",
+        action_tag: "Free-Spin Balance & Edge Check",
+        spec: "Blow gently on the 6 curved blades to verify smooth clockwise spin and confirm zero sharp strip corners.",
+      },
+    ],
+  },
 ];
 
 /**

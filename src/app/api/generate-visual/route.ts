@@ -34,6 +34,9 @@ function buildTailoredStudioPrompt(req: GenerateVisualRequest): string {
       return `Photorealistic isometric studio product photo of "${title}": an upcycled kraft cardboard organizer tray neatly partitioned with cleanly trimmed bottle-base compartments wrapped in crisp cream linen paper, storing desk essentials, soft studio daylight on clean off-white table, no text.`;
     case "vertical_planter":
       return `Photorealistic editorial studio photo of "${title}": a sleek two-tier vertical botanical bottle planter crafted from ribbed PET bottles wrapped in matte sage linen cuffs suspended cleanly on braided jute cords, holding lush trailing green herbs against a pale plaster wall, soft daylight, no text.`;
+    case "garden_spinner":
+    case "kinetic_mobile":
+      return `Photorealistic outdoor balcony studio product photo of "${title}": a sculptural kinetic wind spinner crafted from a clear ribbed PET bottle sliced into uniform curved 1.5 cm wind-catching blades accented in muted teal trim, balanced vertically on a slim pivot straw and blue balance cap, soft natural breeze daylight on a clean stone terrace background, no text.`;
     case "bird_feeder":
       return `Photorealistic studio product photo of "${title}": a refined minimalist outdoor gravity bird feeder crafted from a clear ribbed PET bottle wrapped at the collar in natural twine and muted teal weather tape, clean perch dowel, seed tray base filled with seeds, soft daylight against neutral stone, no text.`;
     case "lamp_diffuser":
