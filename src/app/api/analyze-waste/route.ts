@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { POST as generateBlueprintPost } from "@/app/api/generate-blueprint/route";
+import { resolveConceptVisualUrl } from "@/lib/conceptVisuals";
 import {
   ALL_ARCHETYPES,
   CARDBOARD_ARCHETYPES,
@@ -330,7 +331,13 @@ Return STRICT COMPACT JSON ONLY:
         waste_diverted_g: idea.waste_diverted_g ?? 420,
         co2_prevented_g: idea.co2_prevented_g ?? 1100,
         visual_prompt: title,
-        fallback_image: "/images/market-kraft-stand.jpg",
+        fallback_image: resolveConceptVisualUrl(
+          archetype,
+          itemsDetected,
+          undefined,
+          title,
+          idx
+        ),
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });

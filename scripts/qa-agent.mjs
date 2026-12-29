@@ -107,21 +107,27 @@ async function main() {
     // Inspect all 3 concepts
     for (let cIdx = 0; cIdx < 3; cIdx++) {
       await page
-        .locator('svg[aria-label^="Technical illustration:"]')
+        .locator('[data-concept-preview="true"] img')
         .first()
         .waitFor({ state: "visible", timeout: 5000 })
         .catch(() => {});
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(350);
 
       const cardMeta = await page.evaluate(() => {
         const heading = document.querySelector("h3");
-        const svg = document.querySelector('svg[aria-label^="Technical illustration:"]');
+        const img = document.querySelector('[data-concept-preview="true"] img');
         const nav = document.querySelector('nav[aria-label="Primary navigation"]');
-        const svgLabel = svg?.getAttribute("aria-label") || "";
+        const imgRect = img?.getBoundingClientRect();
         return {
           title: heading?.textContent?.trim() || "",
-          hasDiagram: Boolean(svg && svg.getBoundingClientRect().height > 100),
-          diagramAria: svgLabel,
+          hasDiagram: Boolean(
+            img &&
+              img.complete &&
+              img.naturalWidth > 100 &&
+              imgRect &&
+              imgRect.height > 100
+          ),
+          diagramSrc: img?.getAttribute("src") || "",
           overflowX: document.documentElement.scrollWidth > window.innerWidth + 2,
           hasNav: Boolean(nav),
         };
@@ -134,7 +140,9 @@ async function main() {
       });
 
       if (!cardMeta.hasDiagram) {
-        report.issues.push(`Concept ${cIdx + 1}: missing SVG preview diagram.`);
+        report.issues.push(
+          `Concept ${cIdx + 1}: missing or unloaded preview photo (${cardMeta.diagramSrc}).`
+        );
       }
       if (/kraft/i.test(QA_SAMPLE) && CARDBOARD_IMPOSSIBLE_REGEX.test(cardMeta.title)) {
         report.issues.push(

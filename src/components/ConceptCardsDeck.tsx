@@ -11,8 +11,12 @@ import {
   Palette,
   RefreshCw,
 } from "lucide-react";
-import { useState } from "react";
-import { BlueprintCanvas } from "@/components/BlueprintCanvas";
+import { useEffect, useState } from "react";
+import { SmartImage } from "@/components/SmartImage";
+import {
+  getConceptMaterialFamilyFallback,
+  resolveConceptVisualUrl,
+} from "@/lib/conceptVisuals";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -47,7 +51,35 @@ export function ConceptCardsDeck({
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
 
+  // Preload all 3 concept studio previews for instant zero-lag swiping
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    ideas.forEach((idea, idx) => {
+      const url = resolveConceptVisualUrl(
+        idea.visual_archetype,
+        itemsDetected,
+        idea.fallback_image,
+        idea.title,
+        idx
+      );
+      const preload = new window.Image();
+      preload.src = url;
+    });
+  }, [ideas, itemsDetected]);
+
   if (!currentIdea) return null;
+
+  const previewUrl = resolveConceptVisualUrl(
+    currentIdea.visual_archetype,
+    itemsDetected,
+    currentIdea.fallback_image,
+    currentIdea.title,
+    activeIndex
+  );
+  const materialFallback = getConceptMaterialFamilyFallback(
+    currentIdea.visual_archetype,
+    itemsDetected
+  );
 
   const goTo = (nextIdx: number) => {
     if (nextIdx < 0 || nextIdx >= ideas.length) return;
@@ -154,14 +186,19 @@ export function ConceptCardsDeck({
               onDragEnd={handleDragEnd}
               className="cursor-grab space-y-3.5 active:cursor-grabbing"
             >
-              {/* High-Resolution Real-Scale 1000x1000 Illustration Canvas */}
-              <div className="relative">
-                <BlueprintCanvas
-                  mode="concept"
-                  visualArchetype={currentIdea.visual_archetype}
-                  sceneObjects={currentIdea.scene_objects}
-                  itemsDetected={itemsDetected}
-                  title={currentIdea.title}
+              {/* Luxury Studio-Lit Product Preview */}
+              <div
+                data-concept-preview="true"
+                className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4]/80 bg-[#F4F8F7] shadow-[0_8px_24px_rgba(17,75,95,0.08)]"
+              >
+                <SmartImage
+                  key={previewUrl}
+                  src={previewUrl}
+                  fallbackSrc={materialFallback}
+                  alt={currentIdea.title}
+                  priority
+                  className="h-full w-full rounded-2xl object-cover"
+                  containerClassName="relative h-full w-full overflow-hidden rounded-2xl bg-[#F4F8F7]"
                 />
 
                 <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm border border-[#DCE6E4]">
