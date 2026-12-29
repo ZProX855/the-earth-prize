@@ -42,7 +42,12 @@ export type VisualArchetype =
   | "garden_spinner"
   | "kinetic_mobile"
   | "bird_feeder"
-  | "lamp_diffuser";
+  | "lamp_diffuser"
+  | "cardboard_desk_tray"
+  | "cardboard_phone_stand"
+  | "cardboard_mail_pocket"
+  | "cardboard_magazine_holder"
+  | "cardboard_cable_box";
 
 export type SceneObjectType =
   | "bottle"

@@ -112,6 +112,7 @@ export function buildMockIdeas(
           description: isAr
             ? "حامل هندسي بزاوية ٣٠ درجة مع حواف مطلية بألوان داكنة."
             : "30° architectural stand wrapped in matte teal edge trim.",
+          visual_archetype: "cardboard_phone_stand",
           difficulty: "Easy",
           estimated_time_min: 15,
           waste_diverted_g: 620,
@@ -126,6 +127,7 @@ export function buildMockIdeas(
           description: isAr
             ? "صينية مكتب مقسمة ومغلفة بورق كرافت أنيق وشريط قطني."
             : "Divided desk valet neatly wrapped in kraft paper and cotton tape.",
+          visual_archetype: "cardboard_desk_tray",
           difficulty: "Easy",
           estimated_time_min: 18,
           waste_diverted_g: 580,
@@ -140,6 +142,7 @@ export function buildMockIdeas(
           description: isAr
             ? "غطاء أنيق لمشترك الكهرباء مع فتحات جانبية لمرور الأسلاك."
             : "Clean cable-hiding enclosure with trimmed side pass-throughs.",
+          visual_archetype: "cardboard_cable_box",
           difficulty: "Easy",
           estimated_time_min: 12,
           waste_diverted_g: 540,
@@ -150,30 +153,32 @@ export function buildMockIdeas(
         },
         {
           id: "idea-kraft-4",
-          title: isAr ? "مقسم أدراج معياري" : "Modular Drawer Dividers",
+          title: isAr ? "حامل مجلات وملفات مائل" : "Angled Spine Magazine Holder",
           description: isAr
-            ? "شرائح متشابكة لتنظيم الملابس والإكسسوارات بدقة."
-            : "Interlocking honeycomb grid tailored for tidy drawer compartments.",
+            ? "حامل مائل للمجلات والدفاتر بتشطيب كرافت متين."
+            : "Sloped spine corrugated rack organizing notebooks & files upright.",
+          visual_archetype: "cardboard_magazine_holder",
           difficulty: "Easy",
           estimated_time_min: 14,
           waste_diverted_g: 600,
           co2_prevented_g: 1580,
           visual_prompt:
-            "Minimalist studio product photo of precision-slotted matte cream wrapped cardboard drawer organizers arranged neatly on an off-white background",
+            "Minimalist studio product photo of precision-slotted matte cream wrapped cardboard magazine organizers arranged neatly on an off-white background",
           fallback_image: "/images/market-woven-baskets.jpg",
         },
         {
           id: "idea-kraft-5",
-          title: isAr ? "رف جداري خفيف للعرض" : "Geometric Shelf Frame",
+          title: isAr ? "جيب بريد جداري مطوي" : "Folded Kraft Wall Mail Pocket",
           description: isAr
-            ? "إطار عرض هندسي خفيف الوزن للنباتات الجافة والمجلات."
-            : "Lightweight geometric display frame finished in matte mineral coat.",
-          difficulty: "Medium",
-          estimated_time_min: 25,
+            ? "جيب جداري مسطح مطوي من الكرتون لحفظ الرسائل والمفاتيح."
+            : "Flat-folded corrugated wall envelope pocket with hanging keyhole tab.",
+          visual_archetype: "cardboard_mail_pocket",
+          difficulty: "Easy",
+          estimated_time_min: 16,
           waste_diverted_g: 620,
           co2_prevented_g: 1650,
           visual_prompt:
-            "Minimalist editorial photo of a sculptural matte terracotta-painted corrugated cardboard wall display frame holding dried botanicals",
+            "Minimalist editorial photo of a folded corrugated cardboard wall mail pocket finished with clean linen trim",
           fallback_image: "/images/brands/dunes-kraft.jpg",
         },
       ]),

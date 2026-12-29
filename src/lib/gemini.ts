@@ -306,6 +306,14 @@ export async function generateStructuredJsonWithFailover(params: {
   );
 }
 
+export const CARDBOARD_ARCHETYPES: VisualArchetype[] = [
+  "cardboard_desk_tray",
+  "cardboard_phone_stand",
+  "cardboard_mail_pocket",
+  "cardboard_magazine_holder",
+  "cardboard_cable_box",
+];
+
 export const ALL_ARCHETYPES: VisualArchetype[] = [
   "desk_caddy",
   "self_watering_planter",
@@ -316,12 +324,46 @@ export const ALL_ARCHETYPES: VisualArchetype[] = [
   "garden_spinner",
   "bird_feeder",
   "lamp_diffuser",
+  ...CARDBOARD_ARCHETYPES,
 ];
+
+const CARDBOARD_ARCHETYPE_SET = new Set<VisualArchetype>(CARDBOARD_ARCHETYPES);
 
 const ARCHETYPE_SET = new Set<VisualArchetype>([
   ...ALL_ARCHETYPES,
   "kinetic_mobile",
 ]);
+
+export function isCardboardOnlyInventory(items: DetectedWasteItem[] = []): boolean {
+  if (!Array.isArray(items) || items.length === 0) return false;
+  return items.every((item) => {
+    const blob = `${item.label || ""} ${item.material || ""} ${item.visual_profile || ""}`.toLowerCase();
+    const isCardboard = /cardboard|kraft|corrugat|carton|paper|box|flat_sheet|open_folded_box|closed_box|كرتون|ورق|كرافت/.test(
+      blob
+    );
+    const hasNonCardboard = /bottle|pet\b|plastic|jar|glass|cap\b|straw|metal|tin|aluminum|زجاج|بلاستيك|شفاط|غطاء/.test(
+      blob
+    );
+    return isCardboard && !hasNonCardboard;
+  });
+}
+
+export function inferCardboardArchetypeFromText(text: string): VisualArchetype {
+  const s = text.toLowerCase();
+  if (/phone|tablet|laptop|stand|cradle|easel|dock|speaker|amplifier|riser|حامل|مكبر/.test(s)) {
+    return "cardboard_phone_stand";
+  }
+  if (/mail|pocket|wall|envelope|portfolio|key|حافظة بريد|جيب/.test(s)) {
+    return "cardboard_mail_pocket";
+  }
+  if (/magazine|file|folder|bookend|document|index|paper|مجلات|ملفات/.test(s)) {
+    return "cardboard_magazine_holder";
+  }
+  if (/cable|cord|charger|wire|bank|coin|stash|utility box|كابل|صندوق أسلاك|حصالة/.test(s)) {
+    return "cardboard_cable_box";
+  }
+  return "cardboard_desk_tray";
+}
 
 const PROFILE_SET = new Set<VisualProfile>([
   "ribbed_pet_bottle",
@@ -338,8 +380,15 @@ const PROFILE_SET = new Set<VisualProfile>([
 
 export function inferArchetypeFromTitle(
   text: string,
-  requested?: string
+  requested?: string,
+  itemsDetected: DetectedWasteItem[] = []
 ): VisualArchetype {
+  if (isCardboardOnlyInventory(itemsDetected)) {
+    if (requested && CARDBOARD_ARCHETYPE_SET.has(requested as VisualArchetype)) {
+      return requested as VisualArchetype;
+    }
+    return inferCardboardArchetypeFromText(text);
+  }
   const s = text.toLowerCase();
   // Always route wind spinners, turbines, mobiles, and kinetic blades strictly to garden_spinner
   // even if upstream mistakenly labeled them vertical_planter.

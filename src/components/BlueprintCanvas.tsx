@@ -4,6 +4,10 @@ import { motion } from "framer-motion";
 import { RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatHumanLabel } from "@/lib/formatters";
+import {
+  inferCardboardArchetypeFromText,
+  isCardboardOnlyInventory,
+} from "@/lib/gemini";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import type {
   BlueprintStepCard,
@@ -26,6 +30,14 @@ interface BlueprintCanvasProps {
   className?: string;
 }
 
+const CARDBOARD_ARCHETYPES = new Set<VisualArchetype>([
+  "cardboard_desk_tray",
+  "cardboard_phone_stand",
+  "cardboard_mail_pocket",
+  "cardboard_magazine_holder",
+  "cardboard_cable_box",
+]);
+
 function resolveArchetype(
   explicit?: VisualArchetype,
   title = "",
@@ -33,6 +45,16 @@ function resolveArchetype(
   items: DetectedWasteItem[] = []
 ): VisualArchetype {
   const txt = `${title} ${step?.title ?? ""} ${step?.instruction ?? ""}`.toLowerCase();
+
+  // Strictly block bottle/planter/cap/cylinder renderers whenever inventory is cardboard/paper-only
+  if (isCardboardOnlyInventory(items)) {
+    const candidate = explicit || step?.visual_archetype;
+    if (candidate && CARDBOARD_ARCHETYPES.has(candidate)) {
+      return candidate;
+    }
+    return inferCardboardArchetypeFromText(txt);
+  }
+
   if (
     /spinner|turbine|wind\s*vane|whirligig|kinetic|mobile|rotor|windmill|aerodynamic|aero-dynamic|دوار|توربين|رياح/.test(
       txt
@@ -51,9 +73,6 @@ function resolveArchetype(
   }
   if (/bird|feeder|perch|seed|طيور/.test(txt)) return "bird_feeder";
   if (/lamp|light|lantern|diffuser|glow|مصباح|فانوس/.test(txt)) return "lamp_diffuser";
-  if (items.length > 0 && items.every((i) => /box|cardboard|kraft/.test(`${i.label} ${i.material}`.toLowerCase()))) {
-    return "drawer_divider";
-  }
   return "desk_caddy";
 }
 
@@ -733,6 +752,105 @@ function ArchetypeAssemblyRenderer({
     );
   }
 
+  if (archetype === "cardboard_desk_tray") {
+    return (
+      <g>
+        {glowRing}
+        <ellipse cx={0} cy={166} rx={174} ry={18} fill="#114B5F" fillOpacity={0.1} />
+        {/* Isometric Outer Corrugated Kraft Tray */}
+        <path d="M-158,-28 L34,-94 L158,-22 L-34,54 Z" fill="#FAFDFC" stroke="#114B5F" strokeWidth={2.8} />
+        <path d="M-158,-28 L-34,54 L-34,142 L-158,64 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3} />
+        <path d="M-34,54 L158,-22 L158,68 L-34,142 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3} />
+        {/* Fold & Score Lines + Interlocking Inner Dividers */}
+        <path d="M-98,12 L94,-58 L94,20 L-98,90 Z" fill="#C9FFE2" fillOpacity={0.68} stroke="#114B5F" strokeWidth={2.4} />
+        <line x1={-66} y1={-56} x2={56} y2={16} stroke="#114B5F" strokeWidth={2.8} />
+        <line x1={-158} y1={16} x2={-34} y2={98} stroke="#119DA4" strokeWidth={2} strokeDasharray="6 5" />
+        <line x1={-34} y1={98} x2={158} y2={24} stroke="#119DA4" strokeWidth={2} strokeDasharray="6 5" />
+        {/* Pen & Sticky Note Tabs Inside Compartment */}
+        <rect x={-16} y={-88} width={12} height={74} rx={4} fill="#119DA4" stroke="#114B5F" strokeWidth={2.2} transform="rotate(18 -10 -50)" />
+        <rect x={16} y={-62} width={54} height={42} rx={4} fill="#FFFFFF" stroke="#114B5F" strokeWidth={2.2} transform="rotate(-12 42 -40)" />
+      </g>
+    );
+  }
+
+  if (archetype === "cardboard_phone_stand") {
+    return (
+      <g>
+        {glowRing}
+        <ellipse cx={0} cy={172} rx={152} ry={16} fill="#114B5F" fillOpacity={0.1} />
+        {/* Back A-Frame Corrugated Support Strut */}
+        <path d="M18,-108 L108,136 L44,136 L-8,-16 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3} />
+        {/* Front Slotted Inclined Kraft Panel */}
+        <path d="M-86,128 L-10,-124 L42,-124 L-24,128 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.2} />
+        {/* Bottom Shelf Catch Lip + Tab Joint */}
+        <path d="M-112,92 L-14,122 L-14,154 L-112,124 Z" fill="#C9FFE2" stroke="#114B5F" strokeWidth={2.8} />
+        <line x1={-28} y1={134} x2={106} y2={134} stroke="#119DA4" strokeWidth={3} strokeDasharray="7 5" />
+        {/* Minimalist Phone Silhouette Resting in Slot */}
+        <path d="M-76,92 L-18,-96 L58,-96 L0,92 Z" fill="#FAFDFC" stroke="#114B5F" strokeWidth={2.8} />
+        <path d="M-64,76 L-12,-78 L44,-78 L-8,76 Z" fill="#119DA4" fillOpacity={0.22} stroke="#119DA4" strokeWidth={1.8} />
+      </g>
+    );
+  }
+
+  if (archetype === "cardboard_mail_pocket") {
+    return (
+      <g>
+        {glowRing}
+        <ellipse cx={0} cy={176} rx={140} ry={15} fill="#114B5F" fillOpacity={0.1} />
+        {/* Flat Folded Corrugated Backplate with Hanging Tab Hole */}
+        <path d="M-116,-162 L116,-162 L116,144 L-116,144 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3.2} />
+        <circle cx={0} cy={-132} r={14} fill="#FAFDFC" stroke="#114B5F" strokeWidth={2.6} />
+        {/* Crisp Paper Envelope & Postcards Tucked Inside Flat Pocket */}
+        <rect x={-82} y={-96} width={164} height={110} rx={6} fill="#FFFFFF" stroke="#114B5F" strokeWidth={2.6} />
+        <path d="M-82,-96 L0,-34 L82,-96" fill="none" stroke="#119DA4" strokeWidth={2.4} />
+        {/* Front Scored Origami-Fold Kraft Pocket Flap */}
+        <path d="M-116,-24 L0,22 L116,-24 L116,144 L-116,144 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.2} />
+        <path d="M-104,-14 L-104,132 L104,132 L104,-14" fill="none" stroke="#119DA4" strokeWidth={2.2} strokeDasharray="7 5" />
+        {/* Folded Accent Strip + Bottom Key Hook Tab */}
+        <rect x={-96} y={48} width={192} height={26} rx={4} fill="#C9FFE2" stroke="#114B5F" strokeWidth={2.2} />
+      </g>
+    );
+  }
+
+  if (archetype === "cardboard_magazine_holder") {
+    return (
+      <g>
+        {glowRing}
+        <ellipse cx={0} cy={174} rx={148} ry={16} fill="#114B5F" fillOpacity={0.1} />
+        {/* Inside Back Wall & Vertical Colored Folders */}
+        <path d="M-108,-148 L-108,128 L20,164 L20,-42 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3} />
+        <path d="M-78,-126 L18,-154 L46,-142 L46,118 L-78,108 Z" fill="#C9FFE2" stroke="#114B5F" strokeWidth={2.4} />
+        <path d="M-42,-104 L52,-130 L78,-118 L78,126 L-42,116 Z" fill="#FFFFFF" stroke="#114B5F" strokeWidth={2.4} />
+        {/* Angled Side-Cut Corrugated Front/Side Spine */}
+        <path d="M-108,-148 L-28,-168 L112,-28 L112,138 L20,164 L20,18 L-108,-148 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.2} />
+        <path d="M20,18 L112,-28 L112,138 L20,164 Z" fill="#DFC49C" stroke="#114B5F" strokeWidth={3} />
+        {/* Fold/Score Lines */}
+        <line x1={-100} y1={120} x2={16} y2={152} stroke="#119DA4" strokeWidth={2.4} strokeDasharray="7 5" />
+      </g>
+    );
+  }
+
+  if (archetype === "cardboard_cable_box") {
+    return (
+      <g>
+        {glowRing}
+        <ellipse cx={0} cy={170} rx={166} ry={17} fill="#114B5F" fillOpacity={0.1} />
+        {/* Lidded Isometric Corrugated Box Body */}
+        <path d="M-148,-42 L14,-114 L152,-42 L-10,30 Z" fill="#FAFDFC" stroke="#114B5F" strokeWidth={3} />
+        <path d="M-148,-42 L-10,30 L-10,144 L-148,70 Z" fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.2} />
+        <path d="M-10,30 L152,-42 L152,70 L-10,144 Z" fill="#D8BE9A" stroke="#114B5F" strokeWidth={3.2} />
+        {/* Hinged Top Kraft Lid Lip */}
+        <path d="M-154,-50 L14,-124 L158,-50 L-10,24 Z" fill="#C9FFE2" fillOpacity={0.85} stroke="#114B5F" strokeWidth={2.8} />
+        {/* Clean U-Shaped Side Cord Pass-Through Notches + Exiting Teal Cables */}
+        <path d="M44,12 L44,54 C44,64 68,64 68,54 L68,2 Z" fill="#114B5F" />
+        <path d="M104,-14 L104,28 C104,38 128,38 128,28 L128,-24 Z" fill="#114B5F" />
+        <path d="M56,48 C72,96 122,94 156,118" fill="none" stroke="#119DA4" strokeWidth={5} />
+        <path d="M116,22 C136,64 166,54 182,78" fill="none" stroke="#49974E" strokeWidth={4.5} />
+        <line x1={-140} y1={-12} x2={-14} y2={54} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="6 5" />
+      </g>
+    );
+  }
+
   if (archetype === "garden_spinner" || archetype === "kinetic_mobile") {
     return (
       <g>
@@ -960,26 +1078,35 @@ export function BlueprintCanvas({
         accentColor: o.accent_color || "#119DA4",
       }));
     }
+    const isDefaultCardboard = archetype.startsWith("cardboard_");
     return [
       {
         id: "inv-1",
-        label: "PET Bottle",
+        label: isDefaultCardboard ? "Kraft Box Blank" : "PET Bottle",
         qty: 1,
-        profile: "ribbed_pet_bottle" as VisualProfile,
+        profile: (isDefaultCardboard
+          ? "open_folded_box"
+          : "ribbed_pet_bottle") as VisualProfile,
         capColor: "#2563EB",
         accentColor: "#119DA4",
       },
     ];
-  }, [itemsDetected, sceneObjects]);
+  }, [itemsDetected, sceneObjects, archetype]);
 
-  // Identify exact target item for measure/cut/trim steps (e.g., bent straw vs bottle vs open box!)
+  const isCardboardOnly = useMemo(() => {
+    if (CARDBOARD_ARCHETYPES.has(archetype)) return true;
+    return isCardboardOnlyInventory(itemsDetected);
+  }, [archetype, itemsDetected]);
+
+  // Identify exact target item for measure/cut/trim steps (strictly forbids bottle fallback for cardboard-only)
   const activeTarget = useMemo(() => {
     const targetText = `${step?.target_items?.join(" ") ?? ""} ${step?.title ?? ""} ${step?.instruction ?? ""}`.toLowerCase();
     const matched = inventoryItems.find(
       (it) =>
         targetText.includes(it.label.toLowerCase()) ||
         (it.profile.includes("straw") && /straw|wick|شفاط/.test(targetText)) ||
-        (it.profile.includes("box") && /box|cardboard|kraft|كرتون/.test(targetText)) ||
+        ((it.profile.includes("box") || it.profile === "flat_sheet") &&
+          /box|cardboard|kraft|sheet|panel|كرتون/.test(targetText)) ||
         (it.profile === "plastic_cap" && /cap|lid|غطاء/.test(targetText))
     );
     return matched ?? inventoryItems[0];
@@ -1011,15 +1138,16 @@ export function BlueprintCanvas({
         `${step?.target_items?.join(" ")} ${step?.title} ${step?.instruction}`
       ));
   const isTrimStraw =
-    mode === "trim_straw" ||
-    ((mode === "cut_prep" || mode === "measure_mark" || mode === "trim_punch") &&
-      (activeTarget.profile.includes("straw") ||
-        /straw|wick|شفاط/i.test(
-          `${step?.target_items?.join(" ")} ${step?.title}`
-        )));
-  const isThreadStraw = mode === "thread_straw";
-  const isFillWater = mode === "fill_water";
-  const isFillSoil = mode === "fill_soil";
+    !isCardboardOnly &&
+    (mode === "trim_straw" ||
+      ((mode === "cut_prep" || mode === "measure_mark" || mode === "trim_punch") &&
+        (activeTarget.profile.includes("straw") ||
+          /straw|wick|شفاط/i.test(
+            `${step?.target_items?.join(" ")} ${step?.title}`
+          ))));
+  const isThreadStraw = !isCardboardOnly && mode === "thread_straw";
+  const isFillWater = !isCardboardOnly && mode === "fill_water";
+  const isFillSoil = !isCardboardOnly && mode === "fill_soil";
   const isMeasureCutTrim =
     !isPunchHole &&
     !isThreadStraw &&
@@ -1030,11 +1158,15 @@ export function BlueprintCanvas({
       mode === "cut_prep" ||
       mode === "trim_punch");
   const isAssemblyOrGlue =
-    !isThreadStraw && (mode === "assembly" || mode === "glue_cure");
+    (!isThreadStraw && (mode === "assembly" || mode === "glue_cure")) ||
+    (isCardboardOnly &&
+      (mode === "thread_straw" || mode === "fill_water" || mode === "fill_soil"));
 
   const isSpinnerArchetype =
-    archetype === "garden_spinner" || archetype === "kinetic_mobile";
-  const isPlanterArchetype = archetype === "self_watering_planter";
+    !isCardboardOnly &&
+    (archetype === "garden_spinner" || archetype === "kinetic_mobile");
+  const isPlanterArchetype =
+    !isCardboardOnly && archetype === "self_watering_planter";
 
   const holeCm = step?.hole_cm ?? 0.6;
   const pebblesCm = step?.pebbles_cm ?? 2;
@@ -1106,14 +1238,16 @@ export function BlueprintCanvas({
         placedCallouts: layoutSideMarginCallouts([
           {
             id: "cap-body",
-            label: formatHumanLabel(step?.target_items?.[0] || "Cap 1"),
+            label: formatHumanLabel(
+              step?.target_items?.[0] || (isCardboardOnly ? "Kraft Panel" : "Cap 1")
+            ),
             ax: capEdge.x,
             ay: capEdge.y,
             side: "left",
           },
           {
             id: "cap-hole",
-            label: `${holeCm} cm Hole`,
+            label: isCardboardOnly ? `${holeCm} cm Slot/Hole` : `${holeCm} cm Hole`,
             ax: holeCtr.x,
             ay: holeCtr.y,
             side: "right",
@@ -1218,11 +1352,13 @@ export function BlueprintCanvas({
         mode === "glue_cure"
           ? "Glue & Cure"
           : targetTwoLabel ||
-            (isSpinnerArchetype
-              ? "Balance Cap"
-              : isPlanterArchetype
-                ? "Reservoir Base"
-                : "Bonded Tray");
+            (isCardboardOnly
+              ? "Folded Kraft Seam"
+              : isSpinnerArchetype
+                ? "Balance Cap"
+                : isPlanterArchetype
+                  ? "Reservoir Base"
+                  : "Bonded Tray");
       const rawCallouts: CalloutItem[] = [
         {
           id: "asm-top",
@@ -1282,6 +1418,11 @@ export function BlueprintCanvas({
       vertical_planter: ["Hanging Pods", "Support Cords"],
       bird_feeder: ["Cut Feed Ports", "Seed Tray"],
       lamp_diffuser: ["Ribbed Shade", "Weighted Base"],
+      cardboard_desk_tray: ["Divider Partitions", "Folded Kraft Tray"],
+      cardboard_phone_stand: ["Angled Front Rest", "Slotted A-Frame Spine"],
+      cardboard_mail_pocket: ["Scored Wall Flap", "Folded Mail Sleeve"],
+      cardboard_magazine_holder: ["Angled Side Spine", "Slotted File Base"],
+      cardboard_cable_box: ["Hinged Kraft Lid", "Side Cord Notches"],
     };
     const [defaultTopLabel, defaultBottomLabel] = domainLabelMap[archetype];
     const a1 = f.mapPoint(-48, -68);
@@ -1312,6 +1453,7 @@ export function BlueprintCanvas({
     isFillSoil,
     isMeasureCutTrim,
     isAssemblyOrGlue,
+    isCardboardOnly,
     isSpinnerArchetype,
     isPlanterArchetype,
     targetOneLabel,
@@ -1409,33 +1551,38 @@ export function BlueprintCanvas({
             </g>
           )}
 
-          {/* 1b. PUNCH HOLE: Zoomed-in blue cap with 0.6 cm crosshair target */}
+          {/* 1b. PUNCH HOLE: Cardboard tab punch when cardboard-only; zoomed cap punch otherwise */}
           {isPunchHole && (
             <g>
               <ellipse cx={0} cy={138} rx={116} ry={16} fill="#114B5F" fillOpacity={0.1} />
-              {/* Zoomed Outer Cap Rim */}
-              <circle cx={0} cy={0} r={116} fill={primaryCapColor} stroke="#114B5F" strokeWidth={4} />
-              <circle cx={0} cy={0} r={96} fill={primaryCapColor} stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={2.5} />
-              {/* Knurling Ridges Around Cap Perimeter */}
-              {Array.from({ length: 18 }).map((_, i) => {
-                const ang = (i * 20 * Math.PI) / 180;
-                return (
-                  <line
-                    key={i}
-                    x1={Math.cos(ang) * 98}
-                    y1={Math.sin(ang) * 98}
-                    x2={Math.cos(ang) * 114}
-                    y2={Math.sin(ang) * 114}
-                    stroke="#FFFFFF"
-                    strokeOpacity={0.55}
-                    strokeWidth={3}
-                  />
-                );
-              })}
-              {/* Crosshair Lines */}
-              <line x1={-76} y1={0} x2={76} y2={0} stroke="#C9FFE2" strokeWidth={2.2} strokeDasharray="7 6" />
-              <line x1={0} y1={-76} x2={0} y2={76} stroke="#C9FFE2" strokeWidth={2.2} strokeDasharray="7 6" />
-              {/* Animated Center Hole Punch Circle */}
+              {isCardboardOnly ? (
+                <>
+                  <rect x={-110} y={-94} width={220} height={188} rx={14} fill="#E8D8C3" stroke="#114B5F" strokeWidth={3.6} />
+                  <rect x={-96} y={-80} width={192} height={160} rx={8} fill="none" stroke="#119DA4" strokeOpacity={0.55} strokeWidth={2} strokeDasharray="6 5" />
+                </>
+              ) : (
+                <>
+                  <circle cx={0} cy={0} r={116} fill={primaryCapColor} stroke="#114B5F" strokeWidth={4} />
+                  <circle cx={0} cy={0} r={96} fill={primaryCapColor} stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={2.5} />
+                  {Array.from({ length: 18 }).map((_, i) => {
+                    const ang = (i * 20 * Math.PI) / 180;
+                    return (
+                      <line
+                        key={i}
+                        x1={Math.cos(ang) * 98}
+                        y1={Math.sin(ang) * 98}
+                        x2={Math.cos(ang) * 114}
+                        y2={Math.sin(ang) * 114}
+                        stroke="#FFFFFF"
+                        strokeOpacity={0.55}
+                        strokeWidth={3}
+                      />
+                    );
+                  })}
+                </>
+              )}
+              <line x1={-76} y1={0} x2={76} y2={0} stroke={isCardboardOnly ? "#114B5F" : "#C9FFE2"} strokeWidth={2.2} strokeDasharray="7 6" />
+              <line x1={0} y1={-76} x2={0} y2={76} stroke={isCardboardOnly ? "#114B5F" : "#C9FFE2"} strokeWidth={2.2} strokeDasharray="7 6" />
               <motion.circle
                 cx={0}
                 cy={0}
@@ -1463,7 +1610,43 @@ export function BlueprintCanvas({
           {isThreadStraw && (
             <g>
               <ellipse cx={0} cy={146} rx={104} ry={14} fill="#114B5F" fillOpacity={0.09} />
-              {isPlanterArchetype ? (
+              {isCardboardOnly ? (
+                <>
+                  {/* Flat Corrugated Kraft Folding Panel Joinery (zero bottles/caps/straws) */}
+                  <path
+                    d="M-128,28 L128,28 L112,134 C112,144 90,148 0,148 C-90,148 -112,144 -112,134 Z"
+                    fill="#E8D8C3"
+                    stroke="#114B5F"
+                    strokeWidth={3.2}
+                  />
+                  <line x1={-118} y1={72} x2={118} y2={72} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="7 5" />
+                  <path d="M-54,-128 L-54,-12" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
+                  <path d="M54,-128 L54,-12" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
+                  <polygon points="-54,-2 -62,-16 -46,-16" fill="#119DA4" />
+                  <polygon points="54,-2 46,-16 62,-16" fill="#119DA4" />
+
+                  {/* Interlocking Scored Kraft Panel / Divider Tab lowering into Slot */}
+                  <motion.g
+                    animate={{ y: [-38, 0, 0, -38] }}
+                    transition={{ duration: 3.4, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
+                  >
+                    <rect
+                      x={-92}
+                      y={-88}
+                      width={184}
+                      height={104}
+                      rx={8}
+                      fill="#C9FFE2"
+                      fillOpacity={0.85}
+                      stroke="#114B5F"
+                      strokeWidth={3}
+                    />
+                    <rect x={-74} y={-70} width={148} height={68} rx={4} fill="#E8D8C3" stroke="#114B5F" strokeWidth={2} />
+                    <line x1={-46} y1={-88} x2={-46} y2={16} stroke="#119DA4" strokeWidth={2.4} strokeDasharray="6 5" />
+                    <line x1={46} y1={-88} x2={46} y2={16} stroke="#119DA4" strokeWidth={2.4} strokeDasharray="6 5" />
+                  </motion.g>
+                </>
+              ) : isPlanterArchetype ? (
                 <>
                   {/* Inverted Bottle Neck & Cap Profile */}
                   <path
@@ -1579,7 +1762,7 @@ export function BlueprintCanvas({
             <g>
               <ellipse cx={0} cy={136} rx={86} ry={12} fill="#114B5F" fillOpacity={0.09} />
 
-              {isTrimStraw || activeTarget.profile.includes("straw") ? (
+              {!isCardboardOnly && (isTrimStraw || activeTarget.profile.includes("straw")) ? (
                 <>
                   {/* KEPT STRAIGHT SEGMENT (Solid #114B5F + #C9FFE2 fill) */}
                   <rect
@@ -1607,7 +1790,7 @@ export function BlueprintCanvas({
                     />
                   </motion.g>
                 </>
-              ) : activeTarget.profile.includes("box") ? (
+              ) : isCardboardOnly || activeTarget.profile.includes("box") || activeTarget.profile === "flat_sheet" ? (
                 <>
                   {/* KEPT LOWER CARDBOARD */}
                   <rect
@@ -1742,7 +1925,43 @@ export function BlueprintCanvas({
             <g>
               <ellipse cx={0} cy={160} rx={104} ry={14} fill="#114B5F" fillOpacity={0.09} />
 
-              {isPlanterArchetype ? (
+              {isCardboardOnly ? (
+                <>
+                  {/* Flat Corrugated Kraft Folding Panel Joinery (zero bottles/caps/straws) */}
+                  <path
+                    d="M-128,28 L128,28 L112,134 C112,144 90,148 0,148 C-90,148 -112,144 -112,134 Z"
+                    fill="#E8D8C3"
+                    stroke="#114B5F"
+                    strokeWidth={3.2}
+                  />
+                  <line x1={-118} y1={72} x2={118} y2={72} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="7 5" />
+                  <path d="M-54,-128 L-54,-12" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
+                  <path d="M54,-128 L54,-12" stroke="#119DA4" strokeWidth={3} strokeDasharray="8 6" />
+                  <polygon points="-54,-2 -62,-16 -46,-16" fill="#119DA4" />
+                  <polygon points="54,-2 46,-16 62,-16" fill="#119DA4" />
+
+                  {/* Interlocking Scored Kraft Panel / Divider Tab lowering into Slot */}
+                  <motion.g
+                    animate={{ y: [-38, 0, 0, -38] }}
+                    transition={{ duration: 3.4, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
+                  >
+                    <rect
+                      x={-92}
+                      y={-88}
+                      width={184}
+                      height={104}
+                      rx={8}
+                      fill="#C9FFE2"
+                      fillOpacity={0.85}
+                      stroke="#114B5F"
+                      strokeWidth={3}
+                    />
+                    <rect x={-74} y={-70} width={148} height={68} rx={4} fill="#E8D8C3" stroke="#114B5F" strokeWidth={2} />
+                    <line x1={-46} y1={-88} x2={-46} y2={16} stroke="#119DA4" strokeWidth={2.4} strokeDasharray="6 5" />
+                    <line x1={46} y1={-88} x2={46} y2={16} stroke="#119DA4" strokeWidth={2.4} strokeDasharray="6 5" />
+                  </motion.g>
+                </>
+              ) : isPlanterArchetype ? (
                 <>
                   {/* Lower Reservoir Base */}
                   <path

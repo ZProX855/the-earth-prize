@@ -41,6 +41,12 @@ function buildTailoredStudioPrompt(req: GenerateVisualRequest): string {
       return `Photorealistic studio product photo of "${title}": a refined minimalist outdoor gravity bird feeder crafted from a clear ribbed PET bottle wrapped at the collar in natural twine and muted teal weather tape, clean perch dowel, seed tray base filled with seeds, soft daylight against neutral stone, no text.`;
     case "lamp_diffuser":
       return `Photorealistic studio product photo of "${title}": an architectural minimalist bedside table lamp crafted from a ribbed recycled PET bottle diffuser shade resting on a warm kraft-wrapped base glowing softly with warm 2700K LED light on a cool off-white pedestal, no text.`;
+    case "cardboard_desk_tray":
+    case "cardboard_phone_stand":
+    case "cardboard_mail_pocket":
+    case "cardboard_magazine_holder":
+    case "cardboard_cable_box":
+      return `Photorealistic studio product photo of "${title}": a crisp architectural upcycled organizer crafted cleanly from folded corrugated kraft cardboard panels edged with muted teal linen trim, clean geometric lines, soft studio daylight on a neutral pedestal, zero plastic, no text.`;
     default:
       return `Photorealistic studio product photography of "${title}", a finished DIY upcycled design object handcrafted from ${materialsList} neatly styled with matte kraft paper, natural jute twine, and muted-teal linen trim on a clean neutral studio pedestal in soft natural daylight, ultra-clean commercial craft look, no text, no watermarks. ${req.prompt || ""}`;
   }

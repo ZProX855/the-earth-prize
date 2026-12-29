@@ -3,10 +3,13 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 const TARGET_URL = process.env.QA_URL || "http://127.0.0.1:3000";
+const QA_SAMPLE = process.env.QA_SAMPLE || "";
 const OUT_DIR = path.resolve(process.cwd(), "qa-screenshots");
 
 const GENERIC_LABEL_REGEX = /\b(Top Detail|Base Unit)\b|^\s*Assembly\s*$/i;
 const PLANTER_LEAK_REGEX = /\b(wick|potting\s*soil|water\s*reservoir)\b|THREAD WICK/i;
+const CARDBOARD_IMPOSSIBLE_REGEX =
+  /\b(water|liquid|hydro|planter|soil|basin|reservoir|cylinder|bottle|plastic\s*cap|straw|wick)\b/i;
 
 function resolveExecutablePath() {
   const candidates = [
@@ -74,9 +77,18 @@ async function main() {
     // Dismiss auth gate as Guest if present
     await clickIfVisible(page.getByRole("button", { name: /Continue as Guest/i }), 6000);
 
-    // Wait for Step 1 to appear, keep default clean sample photo and move to Step 2
+    // Wait for Step 1 to appear, optionally select QA_SAMPLE (e.g. "Kraft Box"), then move to Step 2
     const toToolsBtn = page.getByRole("button", { name: /Tools & Build Goal/i });
     await toToolsBtn.waitFor({ state: "visible", timeout: 15000 });
+    if (QA_SAMPLE) {
+      const sampleBtn = page.getByRole("button", {
+        name: new RegExp(QA_SAMPLE, "i"),
+      });
+      if (await sampleBtn.first().isVisible().catch(() => false)) {
+        await sampleBtn.first().click();
+        await page.waitForTimeout(250);
+      }
+    }
     await toToolsBtn.scrollIntoViewIfNeeded();
     await toToolsBtn.click();
 
@@ -115,6 +127,11 @@ async function main() {
 
       if (!cardMeta.hasDiagram) {
         report.issues.push(`Concept ${cIdx + 1}: missing SVG preview diagram.`);
+      }
+      if (/kraft/i.test(QA_SAMPLE) && CARDBOARD_IMPOSSIBLE_REGEX.test(cardMeta.title)) {
+        report.issues.push(
+          `Concept ${cIdx + 1}: impossible cardboard concept title "${cardMeta.title}".`
+        );
       }
       if (cardMeta.overflowX) {
         report.issues.push(`Concept ${cIdx + 1}: horizontal overflow detected.`);

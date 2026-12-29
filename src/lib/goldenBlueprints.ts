@@ -264,6 +264,68 @@ export const GOLDEN_BLUEPRINTS: GoldenBlueprintExample[] = [
       },
     ],
   },
+  {
+    id: "golden-cardboard-folding",
+    archetypes: [
+      "cardboard_desk_tray",
+      "cardboard_phone_stand",
+      "cardboard_mail_pocket",
+      "cardboard_magazine_holder",
+      "cardboard_cable_box",
+    ],
+    title: "Flat Corrugated Folding Structural Build",
+    materialsSummary: "1x Flat Kraft Cardboard Box Blank (32×24 cm, zero plastic/liquids)",
+    steps: [
+      {
+        step_number: 1,
+        card_type: "inventory",
+        action_tag: "Inspect Flat Kraft Blank",
+        spec: "Verify 1x Corrugated Kraft Box Blank (32×24×0.4 cm), scissors/craft knife, glue, and ruler; wipe surface dry.",
+      },
+      {
+        step_number: 2,
+        card_type: "measure_mark",
+        action_tag: "Measure & Score Fold Lines",
+        spec: "total_cm: 32, keep_cm: 24, base_width_cm: 16 — mark outer silhouette + inner score lines at 6 cm intervals.",
+      },
+      {
+        step_number: 3,
+        card_type: "cut_prep",
+        action_tag: "Cut Outer Panel & Remove Waste",
+        spec: "total_cm: 32, keep_cm: 24, discard_cm: 8, show_discard: true — trim off ragged top flaps along solid cut line.",
+      },
+      {
+        step_number: 4,
+        card_type: "cut_prep",
+        action_tag: "Cut Slotted Lock Tabs / Notches",
+        spec: "total_cm: 24, keep_cm: 18, discard_cm: 6, show_discard: true — cut 0.5 cm interlocking tab slots & U-notches cleanly.",
+      },
+      {
+        step_number: 5,
+        card_type: "trim_punch",
+        action_tag: "Crease Along Score Lines",
+        spec: "Pre-fold side walls 90° upward along pencil scores using ruler edge for crisp zero-tear corners.",
+      },
+      {
+        step_number: 6,
+        card_type: "assembly",
+        action_tag: "Dry-Fit Folded Frame & Tabs",
+        spec: "Interlock side panels into scored base slots to test crisp 90° geometry before applying glue.",
+      },
+      {
+        step_number: 7,
+        card_type: "glue_cure",
+        action_tag: "Bond Folded Seams — Cure 5 Min",
+        spec: "Apply continuous 3 mm glue beads inside folded flap seams; clamp with finger pressure 45s and cure 5 min.",
+      },
+      {
+        step_number: 8,
+        card_type: "final",
+        action_tag: "Load & Edge Stability Check",
+        spec: "Confirm dry, rigid folded structure sits flat with smooth paper edges (dry indoor use only — keep dry).",
+      },
+    ],
+  },
 ];
 
 /**

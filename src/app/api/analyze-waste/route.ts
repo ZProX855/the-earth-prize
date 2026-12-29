@@ -2,15 +2,18 @@ import { NextResponse } from "next/server";
 import { POST as generateBlueprintPost } from "@/app/api/generate-blueprint/route";
 import {
   ALL_ARCHETYPES,
+  CARDBOARD_ARCHETYPES,
   cleanBase64,
   generateStructuredJsonWithFailover,
   type ImageInput,
   inferArchetypeFromTitle,
+  inferCardboardArchetypeFromText,
+  isCardboardOnlyInventory,
   normalizeSceneObjects,
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
-import { sampleDistinctSeeds } from "@/lib/ideaSeeds";
+import { sampleCardboardOnlySeeds, sampleDistinctSeeds } from "@/lib/ideaSeeds";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -84,10 +87,19 @@ export async function POST(req: Request) {
       : [];
 
     const sampledSeeds = sampleDistinctSeeds(excludeTitles, 3);
-    const creativeDirectionBlock = sampledSeeds
+    const cardboardSeeds = sampleCardboardOnlySeeds(excludeTitles, 3);
+
+    const bottlePoolBlock = sampledSeeds
       .map(
         (seed, idx) =>
-          `Concept Slot ${idx + 1} -> Category: "${seed.category}" | Inspiration ("${seed.title}", direction: ${seed.promptHint}) | Preferred visual_archetype: "${seed.archetype}"`
+          `Multi-Material Slot ${idx + 1} -> Category: "${seed.category}" | Inspiration ("${seed.title}", direction: ${seed.promptHint}) | visual_archetype: "${seed.archetype}"`
+      )
+      .join("\n");
+
+    const cardboardPoolBlock = cardboardSeeds
+      .map(
+        (seed, idx) =>
+          `Cardboard-Only Slot ${idx + 1} -> Category: "${seed.category}" | Inspiration ("${seed.title}", direction: ${seed.promptHint}) | visual_archetype: "${seed.archetype}"`
       )
       .join("\n");
 
@@ -104,10 +116,18 @@ export async function POST(req: Request) {
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
 Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
 NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
+MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (ignore the calibration coin as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
 INVENT EXACTLY 3 fresh, stylish, genuinely useful non-cliché designs using ONLY the detected photo items and tool constraint "${tools.join(", ")}" (User Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}).${exclusionRule}
-MANDATORY 3-CATEGORY VARIETY SEEDS (invent 1 bespoke project per slot — adapt creatively to the EXACT waste items in the photo, avoiding generic "desk caddy / herb planter / cap mosaic" clichés unless that slot asks for it):
-${creativeDirectionBlock}
-CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "garden_spinner", "kinetic_mobile", "bird_feeder", "lamp_diffuser".
+
+CHOOSE SEED POOL STRICTLY BASED ON DETECTED MATERIALS:
+- IF THE PHOTO CONTAINS ONLY CARDBOARD / PAPER / KRAFT BOX BLANKS (ZERO bottles, ZERO caps, ZERO straws):
+  Pick ONLY from CARDBOARD-ONLY POOL below (folded dry paper/cardboard craft — zero cylinders, zero water, zero planters) and use ONLY cardboard archetypes ("cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box"):
+${cardboardPoolBlock}
+- OTHERWISE (photo has bottles, jars, caps, straws, or mixed waste):
+  Adapt creatively from MULTI-MATERIAL POOL below using 3 DIFFERENT archetypes:
+${bottlePoolBlock}
+
+CRITICAL ARCHETYPE RULE: Each of the 3 concepts MUST use a DIFFERENT visual_archetype from: "desk_caddy", "self_watering_planter", "cap_mosaic", "cable_spool", "drawer_divider", "vertical_planter", "garden_spinner", "kinetic_mobile", "bird_feeder", "lamp_diffuser", "cardboard_desk_tray", "cardboard_phone_stand", "cardboard_mail_pocket", "cardboard_magazine_holder", "cardboard_cable_box".
 Return STRICT COMPACT JSON ONLY:
 {
   "items_detected": [
@@ -133,7 +153,7 @@ Return STRICT COMPACT JSON ONLY:
       "category": string,
       "title": string,
       "description": string,
-      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "garden_spinner" | "kinetic_mobile" | "bird_feeder" | "lamp_diffuser",
+      "visual_archetype": "desk_caddy" | "self_watering_planter" | "cap_mosaic" | "cable_spool" | "drawer_divider" | "vertical_planter" | "garden_spinner" | "kinetic_mobile" | "bird_feeder" | "lamp_diffuser" | "cardboard_desk_tray" | "cardboard_phone_stand" | "cardboard_mail_pocket" | "cardboard_magazine_holder" | "cardboard_cable_box",
       "difficulty": "Easy" | "Medium" | "Hard",
       "estimated_time_min": number,
       "waste_diverted_g": number,
@@ -199,7 +219,7 @@ Return STRICT COMPACT JSON ONLY:
     }
 
     const parsed = parseModelJson<RawIdeasResponse>(text);
-    const itemsDetected: DetectedWasteItem[] = (parsed.items_detected ?? []).map(
+    const rawDetectedItems: DetectedWasteItem[] = (parsed.items_detected ?? []).map(
       (item, idx) => {
         const label = item.label || `Item ${idx + 1}`;
         const material = item.material || "Recycled Material";
@@ -230,33 +250,60 @@ Return STRICT COMPACT JSON ONLY:
       }
     );
 
-    // Strictly guarantee 3 UNIQUE visual_archetype values across the 3 cards
+    // Exclude scale-reference coin or card from build materials
+    const filteredWasteItems = rawDetectedItems.filter(
+      (i) =>
+        !/calibration|\bcoin\b|pound\s*coin|credit\s*card|بطاقة|عملة/i.test(
+          `${i.label} ${i.material}`
+        )
+    );
+    const itemsDetected =
+      filteredWasteItems.length > 0 ? filteredWasteItems : rawDetectedItems;
+
+    // Strictly guarantee physics compatibility + 3 UNIQUE visual_archetype values across the 3 cards
+    const cardboardOnly = isCardboardOnlyInventory(itemsDetected);
+    const impossibleForCardboard =
+      /\b(water|liquid|hydro|planter|soil|basin|reservoir|cylinder|bottle|cap|straw|wick|sprinkler|vase|feeder|spinner|lantern|lamp)\b|مائي|ماء|تربة|أسطوانة|زجاجة|شفاط|مصباح/i;
+
     const usedArchetypes = new Set<VisualArchetype>();
+    const activeSeedPool = cardboardOnly ? cardboardSeeds : sampledSeeds;
+    const allowedFallbackArchetypes = cardboardOnly
+      ? CARDBOARD_ARCHETYPES
+      : ALL_ARCHETYPES.filter((a) => !CARDBOARD_ARCHETYPES.includes(a));
+
     const ideas = (parsed.ideas ?? []).slice(0, 3).map((idea, idx) => {
-      const title = idea.title || `Upcycling Concept ${idx + 1}`;
-      let archetype = inferArchetypeFromTitle(
-        `${title} ${idea.description ?? ""}`,
-        idea.visual_archetype
-      );
+      const seedFallback = activeSeedPool[idx] ?? cardboardSeeds[idx % cardboardSeeds.length];
+      let title = idea.title || seedFallback.title;
+      let description = idea.description || seedFallback.promptHint;
+
+      if (cardboardOnly && impossibleForCardboard.test(`${title} ${description}`)) {
+        title = seedFallback.title;
+        description = seedFallback.promptHint;
+      }
+
+      let archetype = cardboardOnly
+        ? inferCardboardArchetypeFromText(`${title} ${description}`)
+        : inferArchetypeFromTitle(`${title} ${description}`, idea.visual_archetype, itemsDetected);
+
       if (usedArchetypes.has(archetype)) {
-        const nextUnused = ALL_ARCHETYPES.find((a) => !usedArchetypes.has(a));
+        const nextUnused = allowedFallbackArchetypes.find((a) => !usedArchetypes.has(a));
         if (nextUnused) archetype = nextUnused;
       }
       usedArchetypes.add(archetype);
 
       return {
         id: idea.id || `idea-${idx + 1}`,
-        seed_id: idea.seed_id || sampledSeeds[idx]?.id,
-        category: idea.category || sampledSeeds[idx]?.category,
+        seed_id: idea.seed_id || seedFallback.id,
+        category: idea.category || seedFallback.category,
         title,
-        description: idea.description || "",
+        description,
         visual_archetype: archetype,
         difficulty: idea.difficulty || "Easy",
         estimated_time_min: idea.estimated_time_min ?? 15,
         waste_diverted_g: idea.waste_diverted_g ?? 420,
         co2_prevented_g: idea.co2_prevented_g ?? 1100,
         visual_prompt: title,
-        fallback_image: "/images/market-denim-organizer.jpg",
+        fallback_image: "/images/market-kraft-stand.jpg",
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });

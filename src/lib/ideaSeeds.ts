@@ -1,11 +1,22 @@
 import type { VisualArchetype } from "@/types/studio";
 
+export type MaterialTag = "bottle" | "cardboard" | "cap" | "straw" | "led_unit";
+export type ForbiddenMaterialTag =
+  | "cardboard_only"
+  | "paper_only"
+  | "water"
+  | "soil"
+  | "liquids"
+  | "high_heat";
+
 export interface IdeaSeed {
   id: string;
   category: string;
   title: string;
   promptHint: string;
   archetype: VisualArchetype;
+  requires?: MaterialTag[];
+  forbidden_materials?: ForbiddenMaterialTag[];
 }
 
 export const IDEA_SEED_CATEGORIES = [
@@ -305,9 +316,11 @@ export const IDEA_SEEDS: IdeaSeed[] = [
   {
     id: "decor-10",
     category: "Architectural Mini-Decor",
-    title: "Floating Wall Mail & Key Pocket",
-    promptHint: "Flat-backed sliced cylinder mounted cleanly to hold envelopes and key fobs",
-    archetype: "vertical_planter",
+    title: "Folded Kraft Wall Mail & Key Pocket",
+    promptHint: "Flat scored & folded corrugated envelope pocket with key slot tab mounted on a wall",
+    archetype: "cardboard_mail_pocket",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
   },
 
   // 5. Kitchen & Pantry Organizers (10)
@@ -743,6 +756,165 @@ export const IDEA_SEEDS: IdeaSeed[] = [
   },
 ];
 
+export const CARDBOARD_ONLY_SEEDS: IdeaSeed[] = [
+  {
+    id: "cb-01",
+    category: "Desk & Tech Ergonomics",
+    title: "Folded Multi-Slot Desk & Drawer Organizer",
+    promptHint: "Interlocking notched kraft tray partitioning pens, notes, and tiny stationery cleanly",
+    archetype: "cardboard_desk_tray",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-02",
+    category: "Desk & Tech Ergonomics",
+    title: "Slotted A-Frame Phone & Tablet Stand",
+    promptHint: "Cross-slotted flat corrugated A-frame cradle holding a phone at a clean 65° viewing angle",
+    archetype: "cardboard_phone_stand",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-03",
+    category: "Architectural Mini-Decor",
+    title: "Angled Side-Cut Magazine & File Holder",
+    promptHint: "Sloped spine corrugated rack organizing A4 notebooks, folders, and thin books upright",
+    archetype: "cardboard_magazine_holder",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-04",
+    category: "Architectural Mini-Decor",
+    title: "Flat Folded Wall Mail Pocket",
+    promptHint: "Scored origami-style corrugated envelope sleeve with key slot tab (flat folded — zero cylinders)",
+    archetype: "cardboard_mail_pocket",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-05",
+    category: "Travel & Cable Engineering",
+    title: "Lidded Cable & Charger Management Box",
+    promptHint: "Reinforced kraft box featuring slotted U-shaped side cord pass-through notches and hinged lid",
+    archetype: "cardboard_cable_box",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-06",
+    category: "Kitchen & Pantry Organizers",
+    title: "Notebook & Pen Valet Desk Tray",
+    promptHint: "Low-rimmed double-walled corrugated tray with a dedicated pen groove and pad bay",
+    archetype: "cardboard_desk_tray",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-07",
+    category: "Art & Geometric Reliefs",
+    title: "Layered Recessed Shadow-Box Frame",
+    promptHint: "Multi-layer corrugated mat frame creating architectural gallery depth for dry art prints",
+    archetype: "cardboard_mail_pocket",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-08",
+    category: "Kitchen & Pantry Organizers",
+    title: "Geometric Kraft Dry-Bowl Coaster Trivet",
+    promptHint: "Laminated hexagonal double-corrugated coaster tile edged with clean matte kraft strips",
+    archetype: "cardboard_desk_tray",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-09",
+    category: "Kinetic & Educational Physics Toys",
+    title: "Folded Slotted Locking Coin Bank",
+    promptHint: "Tab-locked cubic kraft vault with a precision 3.5 cm top coin slot and hinged base",
+    archetype: "cardboard_cable_box",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-10",
+    category: "Desk & Tech Ergonomics",
+    title: "15-Degree Laptop Cooling Riser",
+    promptHint: "Triangulated twin corrugated wedge struts elevating laptop airflow without bending",
+    archetype: "cardboard_phone_stand",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-11",
+    category: "Acoustic & Phone Amplifiers",
+    title: "Acoustic Sound-Chamber Phone Dock",
+    promptHint: "Folded acoustic chamber box amplifying bottom-firing phone speakers through a flared front slot",
+    archetype: "cardboard_phone_stand",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+  {
+    id: "cb-12",
+    category: "Desk & Tech Ergonomics",
+    title: "Stepped Document & Index Organizer",
+    promptHint: "Tiered angled file dividers tabbed cleanly inside a slim corrugated desktop spine",
+    archetype: "cardboard_magazine_holder",
+    requires: ["cardboard"],
+    forbidden_materials: ["water", "soil", "liquids", "high_heat"],
+  },
+];
+
+function classifySeedCompatibility(seed: IdeaSeed): Required<IdeaSeed> {
+  if (seed.requires && seed.forbidden_materials) {
+    return seed as Required<IdeaSeed>;
+  }
+  const blob = `${seed.title} ${seed.promptHint} ${seed.archetype}`.toLowerCase();
+  const needsWaterOrPlanter =
+    /planter|hydro|water|wick|soil|irrigat|cloche|seed|herb|succulent|fountain|mist|sprinkler|vase|drip|moisture|nectar|dish/.test(
+      blob
+    ) ||
+    seed.archetype === "self_watering_planter" ||
+    seed.archetype === "vertical_planter";
+
+  const needsBottleCylinder =
+    /bottle|cylinder|ribbed|funnel|neck|collar|spout|tube|tumbler|bucket|spinner|rotor|vane|bird_feeder|feeder/.test(
+      blob
+    ) ||
+    seed.archetype === "desk_caddy" ||
+    seed.archetype === "cable_spool" ||
+    seed.archetype === "bird_feeder" ||
+    seed.archetype === "garden_spinner";
+
+  const needsCapOrStraw = /cap|straw|mosaic/.test(blob) || seed.archetype === "cap_mosaic";
+  const needsLighting =
+    seed.archetype === "lamp_diffuser" || /lantern|shade|nightlight|sconce|beacon|candle|lamp/.test(blob);
+
+  const reqs: MaterialTag[] = [];
+  if (needsWaterOrPlanter || needsBottleCylinder) reqs.push("bottle");
+  if (/straw/.test(blob)) reqs.push("straw");
+  if (/cap|mosaic/.test(blob)) reqs.push("cap");
+  if (needsLighting) reqs.push("led_unit");
+  if (reqs.length === 0) reqs.push("cardboard");
+
+  const forbidden: ForbiddenMaterialTag[] =
+    needsWaterOrPlanter || needsBottleCylinder || needsCapOrStraw || needsLighting
+      ? ["cardboard_only", "paper_only"]
+      : ["water", "soil", "liquids", "high_heat"];
+
+  return {
+    ...seed,
+    requires: seed.requires ?? Array.from(new Set(reqs)),
+    forbidden_materials: seed.forbidden_materials ?? forbidden,
+  };
+}
+
+export const ENRICHED_IDEA_SEEDS: Array<Required<IdeaSeed>> = IDEA_SEEDS.map(
+  classifySeedCompatibility
+);
+
 function shuffleArray<T>(items: T[]): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -753,13 +925,60 @@ function shuffleArray<T>(items: T[]): T[] {
 }
 
 /**
+ * Picks `count` seeds strictly safe for flat corrugated cardboard / kraft sheets only
+ * (zero water, zero soil, zero bottles/cylinders/caps/straws), with distinct archetypes.
+ */
+export function sampleCardboardOnlySeeds(
+  excludeTitlesOrIds: string[] = [],
+  count = 3
+): IdeaSeed[] {
+  const excluded = new Set(
+    excludeTitlesOrIds.map((s) => s.trim().toLowerCase()).filter(Boolean)
+  );
+  const compatibleExtra = ENRICHED_IDEA_SEEDS.filter(
+    (s) =>
+      s.requires.includes("cardboard") &&
+      !s.forbidden_materials.includes("cardboard_only") &&
+      !CARDBOARD_ONLY_SEEDS.some((c) => c.title.toLowerCase() === s.title.toLowerCase())
+  );
+  const allCardboardPool = shuffleArray([...CARDBOARD_ONLY_SEEDS, ...compatibleExtra]);
+  const freshPool = allCardboardPool.filter(
+    (s) =>
+      !excluded.has(s.id.toLowerCase()) && !excluded.has(s.title.toLowerCase())
+  );
+  const source = freshPool.length >= count ? freshPool : allCardboardPool;
+
+  const picked: IdeaSeed[] = [];
+  const usedArchetypes = new Set<VisualArchetype>();
+  for (const seed of source) {
+    if (picked.length >= count) break;
+    if (!usedArchetypes.has(seed.archetype)) {
+      picked.push(seed);
+      usedArchetypes.add(seed.archetype);
+    }
+  }
+  for (const seed of source) {
+    if (picked.length >= count) break;
+    if (!picked.some((p) => p.id === seed.id)) {
+      picked.push(seed);
+    }
+  }
+  return picked;
+}
+
+/**
  * Picks `count` seeds from completely distinct categories, excluding any previously
  * shown titles or seed IDs whenever possible.
  */
 export function sampleDistinctSeeds(
   excludeTitlesOrIds: string[] = [],
-  count = 3
+  count = 3,
+  materialMode: "all" | "cardboard_only" | "non_cardboard_priority" = "all"
 ): IdeaSeed[] {
+  if (materialMode === "cardboard_only") {
+    return sampleCardboardOnlySeeds(excludeTitlesOrIds, count);
+  }
+
   const excluded = new Set(
     excludeTitlesOrIds.map((s) => s.trim().toLowerCase()).filter(Boolean)
   );
@@ -771,7 +990,7 @@ export function sampleDistinctSeeds(
   for (const cat of shuffledCategories) {
     if (picked.length >= count) break;
 
-    const categorySeeds = IDEA_SEEDS.filter((s) => s.category === cat);
+    const categorySeeds = ENRICHED_IDEA_SEEDS.filter((s) => s.category === cat);
     const freshSeeds = categorySeeds.filter(
       (s) =>
         !excluded.has(s.id.toLowerCase()) &&

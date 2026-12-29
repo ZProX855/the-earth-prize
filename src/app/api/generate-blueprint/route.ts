@@ -5,6 +5,7 @@ import {
   generateStructuredJsonWithFailover,
   type ImageInput,
   inferArchetypeFromTitle,
+  isCardboardOnlyInventory,
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
@@ -113,7 +114,8 @@ export async function POST(req: Request) {
 
     const resolvedArchetype = inferArchetypeFromTitle(
       `${body.selectedIdea?.title || ""} ${body.selectedIdea?.description || ""}`,
-      body.selectedIdea?.visual_archetype
+      body.selectedIdea?.visual_archetype,
+      body.itemsDetected ?? []
     );
     const goldenContext = selectGoldenBenchmark(
       resolvedArchetype,
@@ -136,6 +138,7 @@ export async function POST(req: Request) {
         : "ALL user-facing strings MUST be crisp, concise English. Use clean human labels like 'Cap 1', 'Bottle 1', 'Straw 1' (NEVER snake_case like plastic_cap_1).";
 
     const systemInstruction = `Lead Circular Fabrication Engineer. ${langRule}
+MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (ignore the calibration coin as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
 Create a COMPLETE, ZERO-SKIPPED-DETAIL ATOMIC MICRO-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
 Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${goldenContext}${feedbackContext}
 
@@ -335,8 +338,31 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
         }
       }
 
-      // 2. Domain Consistency Rule (reject wick / soil / water reservoir in non-planter projects)
-      if (!isPlanter) {
+      // 2. Domain Consistency & Material Physics Rule
+      const cardboardOnly = isCardboardOnlyInventory(body.itemsDetected ?? []);
+      if (cardboardOnly) {
+        const hallucinatedPartPattern =
+          /\b(bottle|plastic\s*cap|straw|cylinder|water\s*reservoir|potting\s*soil|wick)\b|زجاجة|شفاط|فتيل/i;
+        for (let i = 0; i < steps.length; i++) {
+          const s = steps[i];
+          const blob = `${s.title || ""} ${s.instruction || ""} ${s.cut_or_action_label || ""}`;
+          if (hallucinatedPartPattern.test(blob)) {
+            violations.push(
+              `Material Physics violation in step ${i + 1}: cardboard-only build cannot reference bottle/cap/straw/wick/water/cylinder ("${blob.slice(0, 60)}").`
+            );
+          }
+          if (
+            s.card_type === "trim_straw" ||
+            s.card_type === "thread_straw" ||
+            s.card_type === "fill_water" ||
+            s.card_type === "fill_soil"
+          ) {
+            violations.push(
+              `Material Physics violation in step ${i + 1}: card_type "${s.card_type}" is impossible for cardboard-only inventory.`
+            );
+          }
+        }
+      } else if (!isPlanter) {
         const domainLeakPattern = /\b(wick|potting\s*soil|water\s*reservoir|soil\s*layer)\b|فتيل/i;
         for (let i = 0; i < steps.length; i++) {
           const s = steps[i];
@@ -384,7 +410,8 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
 
     const draftArchetype = inferArchetypeFromTitle(
       parsed.project_title || body.selectedIdea?.title || "",
-      parsed.visual_archetype || resolvedArchetype
+      parsed.visual_archetype || resolvedArchetype,
+      body.itemsDetected ?? []
     );
     const criticViolations = runBlueprintCriticPass(parsed, draftArchetype);
 
@@ -464,7 +491,8 @@ ${JSON.stringify(parsed)}`;
 
     const projectArchetype = inferArchetypeFromTitle(
       parsed.project_title || body.selectedIdea?.title || "",
-      parsed.visual_archetype || resolvedArchetype
+      parsed.visual_archetype || resolvedArchetype,
+      itemsDetected.length > 0 ? itemsDetected : (body.itemsDetected ?? [])
     );
 
     const normalizedSteps = (parsed.steps ?? []).map((step, index) => {
