@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BlueprintCanvas } from "@/components/BlueprintCanvas";
+import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
 import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
@@ -44,13 +45,16 @@ export function BlueprintCarousel({
   onSubmitFeedback,
   onReset,
   t,
+  lang,
   isSavedView = false,
 }: BlueprintCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
 
-  // Best-Looking Finish AI Visual state
+  // Best-Looking Finish AI Visual state (HF_TOKEN FLUX -> fallback StyledFinishPreview SVG)
   const [bestFinishUrl, setBestFinishUrl] = useState<string | null>(null);
+  const [bestFinishFallback, setBestFinishFallback] = useState(false);
+  const [bestFinishError, setBestFinishError] = useState<string | null>(null);
   const [loadingFinish, setLoadingFinish] = useState(false);
 
   // Feedback & Rating Memory state
@@ -82,15 +86,25 @@ export function BlueprintCarousel({
         return t.studio.blueprint.cardMeasureMark;
       case "cut_prep":
         return t.studio.blueprint.cardCutPrep;
+      case "punch_hole":
+        return t.studio.blueprint.cardPunchHole;
+      case "trim_straw":
+        return t.studio.blueprint.cardTrimStraw;
       case "trim_punch":
         return t.studio.blueprint.cardTrimPunch;
+      case "thread_straw":
+        return t.studio.blueprint.cardThreadStraw;
       case "assembly":
         return t.studio.blueprint.cardAssembly;
       case "glue_cure":
         return t.studio.blueprint.cardGlueCure;
+      case "fill_water":
+        return t.studio.blueprint.cardFillWater;
+      case "fill_soil":
+        return t.studio.blueprint.cardFillSoil;
       case "final":
       default:
-        return t.studio.blueprint.cardFinal;
+        return formatHumanLabel(cardType, lang) || t.studio.blueprint.cardFinal;
     }
   };
 
@@ -113,8 +127,10 @@ export function BlueprintCarousel({
 
   const handleGenerateBestFinish = async () => {
     setLoadingFinish(true);
+    setBestFinishError(null);
+    setBestFinishFallback(false);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), 40000);
     try {
       const res = await fetch("/api/generate-visual", {
         method: "POST",
@@ -123,13 +139,26 @@ export function BlueprintCarousel({
         body: JSON.stringify({
           prompt: blueprint.best_finish_prompt,
           projectTitle: blueprint.project_title,
+          visualArchetype: blueprint.visual_archetype,
+          itemsDetected: blueprint.items_detected,
           style: "finish",
         }),
       });
-      const data = await res.json();
-      setBestFinishUrl(data.imageDataUrl || blueprint.previewImage);
-    } catch {
-      setBestFinishUrl(blueprint.previewImage);
+      const data = await res.json().catch(() => ({}));
+      if (data.imageDataUrl) {
+        setBestFinishUrl(data.imageDataUrl);
+        setBestFinishFallback(false);
+      } else {
+        setBestFinishUrl(null);
+        setBestFinishFallback(true);
+        if (data.error) setBestFinishError(data.error);
+      }
+    } catch (err) {
+      setBestFinishUrl(null);
+      setBestFinishFallback(true);
+      setBestFinishError(
+        err instanceof Error ? err.message : "Could not load photo preview."
+      );
     } finally {
       clearTimeout(timer);
       setLoadingFinish(false);
@@ -292,7 +321,7 @@ export function BlueprintCarousel({
                       key={target}
                       className="rounded-full bg-[#114B5F] px-2.5 py-0.5 text-[10px] font-bold text-[#C9FFE2]"
                     >
-                      {target}
+                      {formatHumanLabel(target, lang)}
                     </span>
                   ))}
                 </div>
@@ -326,7 +355,7 @@ export function BlueprintCarousel({
                               {(item.quantity ?? 1) > 1
                                 ? `${item.quantity}× `
                                 : "1× "}
-                              {item.label}
+                              {formatHumanLabel(item.label, lang)}
                             </p>
                             <p className="text-[10px] text-[#4A6068]">
                               {item.material} • {item.estimated_weight_g}g
@@ -365,12 +394,20 @@ export function BlueprintCarousel({
 
               {(currentStep.card_type === "measure_mark" ||
                 currentStep.card_type === "cut_prep" ||
-                currentStep.card_type === "trim_punch") && (
+                currentStep.card_type === "punch_hole" ||
+                currentStep.card_type === "trim_straw" ||
+                currentStep.card_type === "trim_punch" ||
+                currentStep.card_type === "fill_water" ||
+                currentStep.card_type === "fill_soil") && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5 rounded-2xl border border-[#119DA4]/30 bg-[#C9FFE2]/60 px-3.5 py-2.5">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#114B5F] text-[#C9FFE2]">
                       {currentStep.card_type === "measure_mark" ? (
                         <Ruler size={15} />
+                      ) : currentStep.card_type === "fill_water" ? (
+                        <Droplets size={15} />
+                      ) : currentStep.card_type === "fill_soil" ? (
+                        <Leaf size={15} />
                       ) : (
                         <Scissors size={15} />
                       )}
@@ -379,9 +416,17 @@ export function BlueprintCarousel({
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#119DA4]">
                         {currentStep.card_type === "measure_mark"
                           ? t.studio.blueprint.measureAction
-                          : currentStep.card_type === "trim_punch"
-                            ? t.studio.blueprint.trimAction
-                            : t.studio.blueprint.cutAction}
+                          : currentStep.card_type === "punch_hole"
+                            ? t.studio.blueprint.punchAction
+                            : currentStep.card_type === "trim_straw"
+                              ? t.studio.blueprint.trimAction
+                              : currentStep.card_type === "fill_water"
+                                ? t.studio.blueprint.waterAction
+                                : currentStep.card_type === "fill_soil"
+                                  ? t.studio.blueprint.soilAction
+                                  : currentStep.card_type === "trim_punch"
+                                    ? t.studio.blueprint.trimAction
+                                    : t.studio.blueprint.cutAction}
                       </p>
                       <p className="text-xs font-bold text-[#114B5F]">
                         {currentStep.cut_or_action_label}
@@ -391,7 +436,10 @@ export function BlueprintCarousel({
 
                   {(currentStep.total_cm ||
                     currentStep.keep_cm ||
-                    currentStep.discard_cm) && (
+                    currentStep.discard_cm ||
+                    currentStep.hole_cm ||
+                    currentStep.pebbles_cm ||
+                    currentStep.soil_cm) && (
                     <div className="flex flex-wrap gap-1.5">
                       {currentStep.total_cm && (
                         <span className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
@@ -408,6 +456,21 @@ export function BlueprintCarousel({
                           Discard: {currentStep.discard_cm} cm
                         </span>
                       )}
+                      {currentStep.hole_cm && (
+                        <span className="rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                          Hole Ø: {currentStep.hole_cm} cm
+                        </span>
+                      )}
+                      {currentStep.pebbles_cm && (
+                        <span className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                          Pebbles: {currentStep.pebbles_cm} cm
+                        </span>
+                      )}
+                      {currentStep.soil_cm && (
+                        <span className="rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                          Soil: {currentStep.soil_cm} cm
+                        </span>
+                      )}
                     </div>
                   )}
 
@@ -418,6 +481,7 @@ export function BlueprintCarousel({
               )}
 
               {(currentStep.card_type === "assembly" ||
+                currentStep.card_type === "thread_straw" ||
                 currentStep.card_type === "glue_cure") && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5 rounded-2xl border border-[#119DA4]/30 bg-[#F4F8F7] px-3.5 py-2.5">
@@ -432,7 +496,9 @@ export function BlueprintCarousel({
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#119DA4]">
                         {currentStep.card_type === "glue_cure"
                           ? t.studio.blueprint.glueAction
-                          : t.studio.blueprint.assemblyAction}
+                          : currentStep.card_type === "thread_straw"
+                            ? t.studio.blueprint.threadAction
+                            : t.studio.blueprint.assemblyAction}
                       </p>
                       <p className="text-xs font-bold text-[#114B5F]">
                         {currentStep.cut_or_action_label}
@@ -553,7 +619,7 @@ export function BlueprintCarousel({
           ))}
         </ul>
 
-        {/* Generate Best-Looking Finish Button & Preview */}
+        {/* Generate Best-Looking Finish Button & Preview (HF FLUX -> fallback StyledFinishPreview SVG) */}
         <div className="mt-4">
           {bestFinishUrl ? (
             <motion.div
@@ -567,10 +633,11 @@ export function BlueprintCarousel({
                 </span>
                 <button
                   type="button"
+                  disabled={loadingFinish}
                   onClick={handleGenerateBestFinish}
                   className="text-[11px] font-semibold text-[#119DA4]"
                 >
-                  Refresh
+                  {loadingFinish ? t.studio.blueprint.generatingFinish : "Refresh"}
                 </button>
               </div>
               <div className="aspect-[4/3] w-full">
@@ -580,6 +647,35 @@ export function BlueprintCarousel({
                   className="h-full w-full object-cover"
                 />
               </div>
+            </motion.div>
+          ) : bestFinishFallback ? (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#114B5F]">
+                  {t.studio.blueprint.bestFinishTitle}
+                </span>
+                <button
+                  type="button"
+                  disabled={loadingFinish}
+                  onClick={handleGenerateBestFinish}
+                  className="rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
+                >
+                  {loadingFinish ? t.studio.blueprint.generatingFinish : "Retry Photo"}
+                </button>
+              </div>
+              <BlueprintCanvas
+                mode="final"
+                visualArchetype={blueprint.visual_archetype}
+                itemsDetected={blueprint.items_detected}
+                title={blueprint.project_title}
+              />
+              {bestFinishError && (
+                <p className="text-[10px] text-[#4A6068]">{bestFinishError}</p>
+              )}
             </motion.div>
           ) : (
             <motion.button

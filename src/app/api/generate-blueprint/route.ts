@@ -36,9 +36,14 @@ const VALID_STEP_TYPES = new Set<StepCardType>([
   "inventory",
   "measure_mark",
   "cut_prep",
+  "punch_hole",
+  "trim_straw",
   "trim_punch",
-  "assembly",
+  "thread_straw",
   "glue_cure",
+  "fill_water",
+  "fill_soil",
+  "assembly",
   "final",
 ]);
 
@@ -121,26 +126,27 @@ export async function POST(req: Request) {
 
     const langRule =
       language === "ar"
-        ? "ALL user-facing strings MUST be clear Modern Standard Arabic."
-        : "ALL user-facing strings MUST be crisp, concise English.";
+        ? "ALL user-facing strings MUST be clear Modern Standard Arabic. Keep labels natural Arabic (NO underscores)."
+        : "ALL user-facing strings MUST be crisp, concise English. Use clean human labels like 'Cap 1', 'Bottle 1', 'Straw 1' (NEVER snake_case like plastic_cap_1).";
 
     const systemInstruction = `Lead Circular Fabrication Engineer. ${langRule}
-Create an ENGINEERING-GRADE, ATOMIC MICRO-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
+Create a COMPLETE, ZERO-SKIPPED-DETAIL ATOMIC MICRO-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
 Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${feedbackContext}
 
-DYNAMIC MICRO-STEP RULES (8 to 14 atomic single-action steps — NO generic 4-card limit!):
-- Step 1 MUST be "inventory" listing exact quantities, visual_profile, colors, and calibrated cm sizes.
-- Next steps MUST break the physical fabrication down into crisp single-action micro-steps:
-  1) Explicit color & part selection (e.g., "Select 2 blue bent straws s1, s2").
-  2) Exact measurement & marking steps ("measure_mark") with total_cm, keep_cm, base_width_cm.
-  3) Cutting & Keep-vs-Discard steps ("cut_prep") with keep_cm, discard_cm, show_discard: true (e.g., cutting off the curved elbow bend of a 19 cm bent straw to keep a clean 4 cm straight section!).
-  4) Edge trimming / smoothing / hole punching ("trim_punch").
-  5) Physics-accurate joinery ("assembly"): e.g., for self_watering_planter, thread the straight straw wick THROUGH the inverted bottle neck & cap down into the bottom reservoir.
-  6) Glue dot application / curing ("glue_cure") with specific contact locations.
-  7) Final safety & quality check ("final").
-- Keep each step JSON concise (instruction <= 26 words, action label <= 8 words) so response generates quickly.
+DYNAMIC MICRO-STEP RULES (8 to 15 single-action steps — NEVER skip physical actions):
+Include dedicated steps whenever applicable to the build:
+- Step 1 ("inventory"): List exact quantities, human-readable item labels (e.g., "PET Bottle 1", "Blue Cap", "Bent Straw 1"), visual_profile, and cm sizes.
+- Measuring & marking ("measure_mark") with total_cm, keep_cm, base_width_cm.
+- Cutting bottle/box ("cut_prep") with keep_cm, discard_cm, show_discard: true.
+- Trimming/discarding the bent elbow of a straw ("trim_straw") stating exact kept straight cm (e.g. keep_cm: 10, discard_cm: 9, total_cm: 19, show_discard: true).
+- Punching center hole in cap ("punch_hole") with exact hole_cm (e.g., hole_cm: 0.6).
+- Threading straw through cap hole ("thread_straw").
+- Glue application & cure time ("glue_cure") stating exact contact edge/dots and drying minutes.
+- Filling reservoir water to exact cm level ("fill_water") stating keep_cm water line and air gap below cap (e.g., keep_cm: 6, total_cm: 12).
+- Layering pebbles & soil depth in cm ("fill_soil") stating pebbles_cm (e.g., 2) and soil_cm (e.g., 5).
+- Assembly alignment ("assembly") and Final safety check ("final").
 
-Return STRICT JSON:
+Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in labels or target_items):
 {
   "project_title": string,
   "visual_archetype": "${resolvedArchetype}",
@@ -167,7 +173,7 @@ Return STRICT JSON:
   "steps": [
     {
       "step_number": number,
-      "card_type": "inventory" | "measure_mark" | "cut_prep" | "trim_punch" | "assembly" | "glue_cure" | "final",
+      "card_type": "inventory" | "measure_mark" | "cut_prep" | "punch_hole" | "trim_straw" | "trim_punch" | "thread_straw" | "glue_cure" | "fill_water" | "fill_soil" | "assembly" | "final",
       "title": string,
       "target_items": string[],
       "instruction": string,
@@ -176,6 +182,9 @@ Return STRICT JSON:
       "keep_cm": number,
       "discard_cm": number,
       "base_width_cm": number,
+      "hole_cm": number,
+      "pebbles_cm": number,
+      "soil_cm": number,
       "show_discard": boolean
     }
   ],
@@ -185,7 +194,7 @@ Return STRICT JSON:
 
     const parts = [
       {
-        text: `Tools: ${tools.join(", ")}. Concept: ${body.selectedIdea?.title || "Auto"} (archetype: ${resolvedArchetype}). Language: ${language}. Generate 8 to 14 crisp single-action atomic micro-steps JSON with exact cm brackets.`,
+        text: `Tools: ${tools.join(", ")}. Concept: ${body.selectedIdea?.title || "Auto"} (archetype: ${resolvedArchetype}). Language: ${language}. Generate complete atomic micro-steps JSON with exact cm values.`,
       },
       ...images.map((img) => ({
         inlineData: {
@@ -195,7 +204,7 @@ Return STRICT JSON:
       })),
     ];
 
-    const { text } = await generateStructuredJsonWithFailover({
+    const { text, modelUsed } = await generateStructuredJsonWithFailover({
       apiKey,
       systemInstruction,
       parts,
@@ -242,6 +251,9 @@ Return STRICT JSON:
         keep_cm?: number;
         discard_cm?: number;
         base_width_cm?: number;
+        hole_cm?: number;
+        pebbles_cm?: number;
+        soil_cm?: number;
         show_discard?: boolean;
       }>;
       finishing_tips?: string[];
@@ -300,6 +312,9 @@ Return STRICT JSON:
       const keepCm = Number(step.keep_cm);
       const discardCm = Number(step.discard_cm);
       const baseW = Number(step.base_width_cm);
+      const holeCm = Number(step.hole_cm);
+      const pebblesCm = Number(step.pebbles_cm);
+      const soilCm = Number(step.soil_cm);
 
       return {
         step_number: step.step_number ?? index + 1,
@@ -314,7 +329,14 @@ Return STRICT JSON:
         discard_cm:
           Number.isFinite(discardCm) && discardCm > 0 ? discardCm : undefined,
         base_width_cm: Number.isFinite(baseW) && baseW > 0 ? baseW : undefined,
-        show_discard: Boolean(step.show_discard) || cardType === "cut_prep",
+        hole_cm: Number.isFinite(holeCm) && holeCm > 0 ? holeCm : undefined,
+        pebbles_cm:
+          Number.isFinite(pebblesCm) && pebblesCm > 0 ? pebblesCm : undefined,
+        soil_cm: Number.isFinite(soilCm) && soilCm > 0 ? soilCm : undefined,
+        show_discard:
+          Boolean(step.show_discard) ||
+          cardType === "cut_prep" ||
+          cardType === "trim_straw",
         visual_archetype: projectArchetype,
       };
     });
@@ -333,6 +355,7 @@ Return STRICT JSON:
 
     return NextResponse.json({
       fallback: false,
+      modelUsed,
       blueprint: {
         project_title: projectTitle,
         visual_archetype: projectArchetype,

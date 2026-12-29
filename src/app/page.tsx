@@ -281,165 +281,163 @@ export default function HomePage() {
   );
 
   return (
-    <div
-      dir={lang === "ar" ? "rtl" : "ltr"}
-      className="flex min-h-[100dvh] w-full items-center justify-center sm:px-4 sm:py-5"
-    >
-      <Toast message={toastMessage} />
-      <ServiceWorkerUpdater lang={lang} />
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-[100dvh] w-full">
+      <div className="flex min-h-[100dvh] w-full items-center justify-center sm:px-4 sm:py-5">
+        <Toast message={toastMessage} />
+        <ServiceWorkerUpdater lang={lang} />
 
-      {/* Centered sleek mobile shell on desktop, full-bleed on mobile (no overflow-hidden/transform to keep fixed BottomNav intact) */}
-      <div className="relative flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F8F7] sm:my-5 sm:min-h-[820px] sm:rounded-[40px] sm:border sm:border-[#DCE6E4] sm:shadow-[0_24px_80px_rgba(17,75,95,0.14)]">
-        <AnimatePresence mode="wait">
-          {entryStep === "welcome" ? (
-            <OnboardingScreen
-              key="onboarding"
-              onEnter={() => setEntryStep(userId ? "app" : "auth")}
-              t={t}
-              lang={lang}
-            />
-          ) : entryStep === "auth" ? (
-            <AuthGateScreen
-              key="auth-gate"
-              onContinueGuest={() => setEntryStep("app")}
-              onAuthSuccess={() => setEntryStep("app")}
-              lang={lang}
-              onChangeLang={handleChangeLang}
-              t={t}
-            />
-          ) : (
-            <motion.div
-              key="app-shell"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-              className="relative flex flex-1 flex-col"
-            >
-              {/* Clipped ambient breathing aurora background */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 overflow-hidden sm:rounded-[40px]"
-              >
-                <motion.div
-                  animate={{ opacity: [0.08, 0.14, 0.08] }}
-                  transition={{
-                    duration: 9,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  className="absolute -end-16 -top-16 h-64 w-64 rounded-full bg-[#C9FFE2] blur-3xl"
-                />
-                <motion.div
-                  animate={{ opacity: [0.06, 0.11, 0.06] }}
-                  transition={{
-                    duration: 11,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    delay: 1.5,
-                  }}
-                  className="absolute -start-20 top-1/3 h-64 w-64 rounded-full bg-[#119DA4] blur-3xl"
-                />
-              </div>
-
-              {/* Scrollable Viewport with generous pb-28 clearance above fixed BottomNav */}
-              <main className="relative z-10 flex-1 pb-28">
-                <AnimatePresence mode="wait">
-                  {activeTab === "studio" && (
-                    <motion.div
-                      key="tab-studio"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
-                    >
-                      <StudioTab
-                        displayName={displayName.split(" ")[0] || displayName}
-                        avatarUrl={avatarUrl}
-                        savedBlueprints={savedBlueprints}
-                        onSaveBlueprint={handleSaveBlueprint}
-                        onSubmitFeedback={handleSubmitFeedback}
-                        onShowToast={showToast}
-                        onOpenProfile={() => setActiveTab("profile")}
-                        t={t}
-                        lang={lang}
-                      />
-                    </motion.div>
-                  )}
-
-                  {activeTab === "market" && (
-                    <motion.div
-                      key="tab-market"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
-                    >
-                      <MarketTab
-                        items={marketItems}
-                        bookmarkedIds={bookmarkedIds}
-                        displayName={displayName}
-                        onToggleBookmark={handleToggleBookmark}
-                        onAddItem={handleAddMarketItem}
-                        onShowToast={showToast}
-                        t={t}
-                        lang={lang}
-                      />
-                    </motion.div>
-                  )}
-
-                  {activeTab === "brands" && (
-                    <motion.div
-                      key="tab-brands"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
-                    >
-                      <BrandsTab onShowToast={showToast} t={t} lang={lang} />
-                    </motion.div>
-                  )}
-
-                  {activeTab === "profile" && (
-                    <motion.div
-                      key="tab-profile"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
-                    >
-                      <ProfileTab
-                        userId={userId}
-                        userEmail={userEmail}
-                        avatarUrl={avatarUrl}
-                        displayName={displayName}
-                        onUpdateDisplayName={handleUpdateDisplayName}
-                        onOpenAuthGate={() => setEntryStep("auth")}
-                        onSignOut={handleSignOut}
-                        lang={lang}
-                        onChangeLang={handleChangeLang}
-                        blueprints={savedBlueprints}
-                        bookmarkedItems={bookmarkedItems}
-                        allMarketItems={marketItems}
-                        activities={activities}
-                        onSubmitFeedback={handleSubmitFeedback}
-                        onReplayOnboarding={() => setEntryStep("welcome")}
-                        onShowToast={showToast}
-                        t={t}
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </main>
-
-              <BottomNav
-                activeTab={activeTab}
-                onChangeTab={setActiveTab}
+        {/* Centered sleek mobile shell on desktop, full-bleed on mobile (zero fixed-breaking transform/overflow wrappers) */}
+        <div className="relative flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F8F7] sm:my-5 sm:min-h-[820px] sm:rounded-[40px] sm:border sm:border-[#DCE6E4] sm:shadow-[0_24px_80px_rgba(17,75,95,0.14)]">
+          <AnimatePresence mode="wait">
+            {entryStep === "welcome" ? (
+              <OnboardingScreen
+                key="onboarding"
+                onEnter={() => setEntryStep(userId ? "app" : "auth")}
+                t={t}
+                lang={lang}
+              />
+            ) : entryStep === "auth" ? (
+              <AuthGateScreen
+                key="auth-gate"
+                onContinueGuest={() => setEntryStep("app")}
+                onAuthSuccess={() => setEntryStep("app")}
+                lang={lang}
+                onChangeLang={handleChangeLang}
                 t={t}
               />
-            </motion.div>
-          )}
-        </AnimatePresence>
+            ) : (
+              <motion.div
+                key="app-shell"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                className="relative flex flex-1 flex-col"
+              >
+                {/* Clipped ambient breathing aurora background */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden sm:rounded-[40px]"
+                >
+                  <motion.div
+                    animate={{ opacity: [0.08, 0.14, 0.08] }}
+                    transition={{
+                      duration: 9,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute -end-16 -top-16 h-64 w-64 rounded-full bg-[#C9FFE2] blur-3xl"
+                  />
+                  <motion.div
+                    animate={{ opacity: [0.06, 0.11, 0.06] }}
+                    transition={{
+                      duration: 11,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                      delay: 1.5,
+                    }}
+                    className="absolute -start-20 top-1/3 h-64 w-64 rounded-full bg-[#119DA4] blur-3xl"
+                  />
+                </div>
+
+                {/* Scrollable Viewport with generous pb-28 clearance above fixed BottomNav */}
+                <main className="relative z-10 flex-1 pb-28">
+                  <AnimatePresence mode="wait">
+                    {activeTab === "studio" && (
+                      <motion.div
+                        key="tab-studio"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                      >
+                        <StudioTab
+                          displayName={displayName.split(" ")[0] || displayName}
+                          avatarUrl={avatarUrl}
+                          savedBlueprints={savedBlueprints}
+                          onSaveBlueprint={handleSaveBlueprint}
+                          onSubmitFeedback={handleSubmitFeedback}
+                          onShowToast={showToast}
+                          onOpenProfile={() => setActiveTab("profile")}
+                          t={t}
+                          lang={lang}
+                        />
+                      </motion.div>
+                    )}
+
+                    {activeTab === "market" && (
+                      <motion.div
+                        key="tab-market"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                      >
+                        <MarketTab
+                          items={marketItems}
+                          bookmarkedIds={bookmarkedIds}
+                          displayName={displayName}
+                          onToggleBookmark={handleToggleBookmark}
+                          onAddItem={handleAddMarketItem}
+                          onShowToast={showToast}
+                          t={t}
+                          lang={lang}
+                        />
+                      </motion.div>
+                    )}
+
+                    {activeTab === "brands" && (
+                      <motion.div
+                        key="tab-brands"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                      >
+                        <BrandsTab onShowToast={showToast} t={t} lang={lang} />
+                      </motion.div>
+                    )}
+
+                    {activeTab === "profile" && (
+                      <motion.div
+                        key="tab-profile"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                      >
+                        <ProfileTab
+                          userId={userId}
+                          userEmail={userEmail}
+                          avatarUrl={avatarUrl}
+                          displayName={displayName}
+                          onUpdateDisplayName={handleUpdateDisplayName}
+                          onOpenAuthGate={() => setEntryStep("auth")}
+                          onSignOut={handleSignOut}
+                          lang={lang}
+                          onChangeLang={handleChangeLang}
+                          blueprints={savedBlueprints}
+                          bookmarkedItems={bookmarkedItems}
+                          allMarketItems={marketItems}
+                          activities={activities}
+                          onSubmitFeedback={handleSubmitFeedback}
+                          onReplayOnboarding={() => setEntryStep("welcome")}
+                          onShowToast={showToast}
+                          t={t}
+                        />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </main>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
+
+      {/* Root-level Fixed Bottom Navigation Bar (outside any transformed/overflowing container) */}
+      {entryStep === "app" && (
+        <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} t={t} />
+      )}
     </div>
   );
 }

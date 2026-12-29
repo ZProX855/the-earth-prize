@@ -83,8 +83,8 @@ export async function POST(req: Request) {
 
     const langRule =
       language === "ar"
-        ? "Write ALL user-facing text in clear Modern Standard Arabic. Keep object labels crisp and short."
-        : "Write ALL user-facing text in crisp, concise English.";
+        ? "Write ALL user-facing text in clear Modern Standard Arabic. Keep object labels crisp Arabic (NO underscores)."
+        : "Write ALL user-facing text in crisp, concise English. Use clean human labels like 'PET Bottle 1', 'Blue Cap', 'Bent Straw' (NEVER snake_case like plastic_cap_1).";
 
     const exclusionRule =
       excludeTitles.length > 0

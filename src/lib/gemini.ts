@@ -43,8 +43,21 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
+function extractReadableError(err: unknown): string {
+  if (err instanceof Error) {
+    // Unwrap nested AggregateError if ever thrown
+    if (err.name === "AggregateError" && "errors" in err && Array.isArray((err as AggregateError).errors)) {
+      const inner = (err as AggregateError).errors[0];
+      if (inner instanceof Error) return inner.message;
+    }
+    return err.message;
+  }
+  return String(err || "Unknown AI service error");
+}
+
 /**
- * Generates structured JSON quickly with fast parallel failover.
+ * Generates structured JSON sequentially with gemini-4-hydrogen as primary
+ * and clean readable error reporting (never "All promises were rejected").
  */
 export async function generateStructuredJsonWithFailover(params: {
   apiKey: string;
@@ -54,7 +67,7 @@ export async function generateStructuredJsonWithFailover(params: {
 }): Promise<{ text: string; modelUsed: string }> {
   const ai = new GoogleGenAI({
     apiKey: params.apiKey,
-    httpOptions: { timeout: 14000 },
+    httpOptions: { timeout: 18000 },
   });
 
   const callModel = async (
@@ -68,45 +81,36 @@ export async function generateStructuredJsonWithFailover(params: {
         config: {
           systemInstruction: params.systemInstruction,
           responseMimeType: "application/json",
-          maxOutputTokens: params.maxOutputTokens ?? 3600,
+          maxOutputTokens: params.maxOutputTokens ?? 3800,
         },
       }),
       capMs,
       model
     );
     if (!res.text?.trim()) {
-      throw new Error(`${model} returned empty JSON`);
+      throw new Error(`${model} returned an empty response.`);
     }
     return { text: res.text, modelUsed: model };
   };
 
-  let lastErr: unknown = null;
+  const sequence: Array<{ model: string; capMs: number }> = [
+    { model: "gemini-4-hydrogen", capMs: 16000 },
+    { model: "gemini-3.8-flash", capMs: 10000 },
+    { model: "gemini-3.5-flash-lite", capMs: 10000 },
+  ];
 
-  try {
-    return await Promise.any([
-      callModel("gemini-3.8-flash", 10000),
-      callModel("gemini-3.5-flash-lite", 10000),
-    ]);
-  } catch (err) {
-    lastErr = err;
-    console.warn(
-      "[gemini] primary race failed:",
-      err instanceof Error ? err.message : err
-    );
+  const errors: string[] = [];
+  for (const candidate of sequence) {
+    try {
+      return await callModel(candidate.model, candidate.capMs);
+    } catch (err) {
+      const readable = extractReadableError(err);
+      errors.push(`${candidate.model}: ${readable}`);
+      console.warn(`[gemini] ${candidate.model} failed ->`, readable);
+    }
   }
 
-  try {
-    return await Promise.any([
-      callModel("gemini-3.1-flash-lite", 11000),
-      callModel("gemini-4-hydrogen", 13000),
-    ]);
-  } catch (err) {
-    lastErr = err;
-  }
-
-  throw lastErr instanceof Error
-    ? lastErr
-    : new Error("All vision models failed to respond in time.");
+  throw new Error(errors[0] || "Vision service failed to respond.");
 }
 
 export const ALL_ARCHETYPES: VisualArchetype[] = [

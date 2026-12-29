@@ -1,100 +1,126 @@
-import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
+import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
+
+export const maxDuration = 60;
 
 interface GenerateVisualRequest {
   prompt?: string;
   projectTitle?: string;
+  visualArchetype?: VisualArchetype;
+  itemsDetected?: DetectedWasteItem[];
   style?: "concept" | "finish";
 }
 
-function pickStudioFallback(prompt: string, title: string): string {
-  const combined = `${prompt} ${title}`.toLowerCase();
-  if (/lamp|lantern|glass|light|sconce/.test(combined)) {
-    return "/images/market-glass-lamp.jpg";
+function buildTailoredStudioPrompt(req: GenerateVisualRequest): string {
+  const title = req.projectTitle?.trim() || "Upcycled Studio Piece";
+  const materialsList =
+    Array.isArray(req.itemsDetected) && req.itemsDetected.length > 0
+      ? req.itemsDetected
+          .map((i) => `${i.quantity ?? 1} ${i.label} (${i.material})`)
+          .join(", ")
+      : "recycled PET bottle and natural craft accents";
+
+  switch (req.visualArchetype) {
+    case "self_watering_planter":
+      return `Photorealistic studio product photo of "${title}": a DIY self-watering herb planter crafted from clear ribbed PET plastic bottle wrapped neatly in natural braided jute twine and matte linen ribbon, vibrant green basil herb growing in dark soil with white pebbles on top funnel, straw wick dipping straight through bottle cap into clear water reservoir below, soft diffused daylight on a clean cool off-white pedestal, ultra sharp, no text, no watermarks.`;
+    case "desk_caddy":
+      return `Photorealistic studio product photo of "${title}": a modular desktop stationery organizer crafted from cleanly trimmed ribbed PET bottles wrapped in matte kraft paper, muted teal washi trim and jute cord, nestled inside an upcycled kraft board tray holding pens and highlighters, soft diffused daylight on a clean neutral studio desk, no text.`;
+    case "cap_mosaic":
+      return `Photorealistic overhead studio product photo of "${title}": a bespoke geometric mosaic coaster tray assembled on recycled kraft board arranged cleanly with blue and teal plastic bottle caps sealed with natural matte varnish, soft daylight on a clean neutral stone surface, no text.`;
+    case "cable_spool":
+      return `Photorealistic studio product photo of "${title}": a minimalist travel cable organizer spool crafted from two trimmed ribbed bottle collars joined around a matte kraft cylinder core with a neatly coiled teal USB-C charging cable wrapped around it, clean neutral surface, soft studio lighting, no text.`;
+    case "drawer_divider":
+      return `Photorealistic isometric studio product photo of "${title}": an upcycled kraft cardboard organizer tray neatly partitioned with cleanly trimmed bottle-base compartments wrapped in crisp cream linen paper, storing desk essentials, soft studio daylight on clean off-white table, no text.`;
+    case "vertical_planter":
+      return `Photorealistic editorial studio photo of "${title}": a sleek two-tier vertical botanical bottle planter crafted from ribbed PET bottles wrapped in matte sage linen cuffs suspended cleanly on braided jute cords, holding lush trailing green herbs against a pale plaster wall, soft daylight, no text.`;
+    case "bird_feeder":
+      return `Photorealistic studio product photo of "${title}": a refined minimalist outdoor gravity bird feeder crafted from a clear ribbed PET bottle wrapped at the collar in natural twine and muted teal weather tape, clean perch dowel, seed tray base filled with seeds, soft daylight against neutral stone, no text.`;
+    case "lamp_diffuser":
+      return `Photorealistic studio product photo of "${title}": an architectural minimalist bedside table lamp crafted from a ribbed recycled PET bottle diffuser shade resting on a warm kraft-wrapped base glowing softly with warm 2700K LED light on a cool off-white pedestal, no text.`;
+    default:
+      return `Photorealistic studio product photography of "${title}", a finished DIY upcycled design object handcrafted from ${materialsList} neatly styled with matte kraft paper, natural jute twine, and muted-teal linen trim on a clean neutral studio pedestal in soft natural daylight, ultra-clean commercial craft look, no text, no watermarks. ${req.prompt || ""}`;
   }
-  if (/vase|reed|diffuser|flower|stem/.test(combined)) {
-    return "/images/market-glass-vases.jpg";
-  }
-  if (/stand|laptop|tablet|cradle|tray|box|kraft/.test(combined)) {
-    return "/images/market-kraft-stand.jpg";
-  }
-  if (/tote|bag|denim|pocket|wall/.test(combined)) {
-    return "/images/market-denim-tote.jpg";
-  }
-  if (/basket|woven|planter|pot/.test(combined)) {
-    return "/images/market-woven-baskets.jpg";
-  }
-  return "/images/market-denim-organizer.jpg";
 }
 
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as GenerateVisualRequest;
-    const rawPrompt = body.prompt?.trim() || "";
-    const projectTitle = body.projectTitle?.trim() || "Upcycled Studio Piece";
-    const style = body.style === "finish" ? "finish" : "concept";
+    const hfToken = process.env.HF_TOKEN?.trim();
 
-    const fallbackUrl = pickStudioFallback(rawPrompt, projectTitle);
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-
-    if (!apiKey || !rawPrompt) {
-      return NextResponse.json({
-        imageDataUrl: fallbackUrl,
-        isFallback: true,
-      });
+    if (!hfToken) {
+      return NextResponse.json(
+        {
+          fallback: true,
+          error: "HF_TOKEN is not configured yet.",
+          visualArchetype: body.visualArchetype ?? "desk_caddy",
+        },
+        { status: 200 }
+      );
     }
 
-    const styledPrompt = [
-      rawPrompt,
-      style === "finish"
-        ? "Show the completed functional DIY project after applying high-end decorative finishes: cleanly trimmed edges wrapped in matte kraft paper, braided jute twine, or minimalist muted-teal linen accents. Looks like a boutique studio design piece, NEVER like raw trash."
-        : "Minimalist studio product photography on a soft cool off-white (#F4F8F7) pedestal, natural diffused daylight, crisp soft shadow, no text, no watermarks.",
-    ].join(" ");
+    const prompt = buildTailoredStudioPrompt(body);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 38000);
 
-    const ai = new GoogleGenAI({ apiKey });
-    const candidateModels = [
-      "gemini-nano-banana-2.1",
-      "gemini-3.1-flash-lite-image",
-    ];
-
-    for (const model of candidateModels) {
-      try {
-        const response = await ai.models.generateContent({
-          model,
-          config: {
-            responseModalities: ["IMAGE", "TEXT"],
+    try {
+      const hfRes = await fetch(
+        "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${hfToken}`,
+            "Content-Type": "application/json",
+            Accept: "image/jpeg",
           },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: styledPrompt }],
+          signal: controller.signal,
+          body: JSON.stringify({
+            inputs: prompt,
+            parameters: {
+              width: 768,
+              height: 576,
+              num_inference_steps: 4,
             },
-          ],
-        });
-
-        const parts = response.candidates?.[0]?.content?.parts ?? [];
-        for (const part of parts) {
-          if (part.inlineData?.data) {
-            const mime = part.inlineData.mimeType || "image/png";
-            return NextResponse.json({
-              imageDataUrl: `data:${mime};base64,${part.inlineData.data}`,
-              isFallback: false,
-            });
-          }
+          }),
         }
-      } catch {
-        // Try next candidate or studio fallback gracefully
-      }
-    }
+      );
 
-    return NextResponse.json({
-      imageDataUrl: fallbackUrl,
-      isFallback: true,
-    });
-  } catch {
-    return NextResponse.json({
-      imageDataUrl: "/images/market-denim-organizer.jpg",
-      isFallback: true,
-    });
+      if (!hfRes.ok) {
+        const errBody = await hfRes.text().catch(() => "");
+        return NextResponse.json(
+          {
+            fallback: true,
+            status: hfRes.status,
+            error: `Image model unavailable (HTTP ${hfRes.status})${errBody ? `: ${errBody.slice(0, 120)}` : ""}`,
+            visualArchetype: body.visualArchetype ?? "desk_caddy",
+          },
+          { status: 200 }
+        );
+      }
+
+      const contentType = hfRes.headers.get("content-type") || "image/jpeg";
+      const arrBuf = await hfRes.arrayBuffer();
+      const base64 = Buffer.from(arrBuf).toString("base64");
+
+      return NextResponse.json({
+        fallback: false,
+        imageDataUrl: `data:${contentType};base64,${base64}`,
+        visualArchetype: body.visualArchetype ?? "desk_caddy",
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (err) {
+    const isAbort = err instanceof DOMException && err.name === "AbortError";
+    return NextResponse.json(
+      {
+        fallback: true,
+        error: isAbort
+          ? "Finish preview timed out. Showing custom blueprint preview."
+          : err instanceof Error
+            ? err.message
+            : "Could not render finish photo.",
+      },
+      { status: 200 }
+    );
   }
 }

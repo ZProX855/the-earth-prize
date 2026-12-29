@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { BlueprintCanvas } from "@/components/BlueprintCanvas";
+import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
 import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
@@ -97,7 +98,7 @@ export function ConceptCardsDeck({
                 className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold leading-snug text-[#114B5F]"
               >
                 {(item.quantity ?? 1) > 1 ? `${item.quantity}× ` : "1× "}
-                {item.label} • {item.dimensions_cm}
+                {formatHumanLabel(item.label, lang)} • {item.dimensions_cm}
               </span>
             ))}
           </div>

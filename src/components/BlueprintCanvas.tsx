@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
+import { formatHumanLabel } from "@/lib/formatters";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import type {
   BlueprintStepCard,
@@ -899,9 +900,39 @@ export function BlueprintCanvas({
   const baseWidthCm =
     step?.base_width_cm ?? (activeTarget.profile.includes("straw") ? 0.6 : 6.5);
 
+  const isPunchHole =
+    mode === "punch_hole" ||
+    (mode === "trim_punch" &&
+      /hole|punch|cap|غطاء|ثقب/i.test(
+        `${step?.target_items?.join(" ")} ${step?.title} ${step?.instruction}`
+      ));
+  const isTrimStraw =
+    mode === "trim_straw" ||
+    ((mode === "cut_prep" || mode === "measure_mark" || mode === "trim_punch") &&
+      (activeTarget.profile.includes("straw") ||
+        /straw|wick|شفاط/i.test(
+          `${step?.target_items?.join(" ")} ${step?.title}`
+        )));
+  const isThreadStraw = mode === "thread_straw";
+  const isFillWater = mode === "fill_water";
+  const isFillSoil = mode === "fill_soil";
   const isMeasureCutTrim =
-    mode === "measure_mark" || mode === "cut_prep" || mode === "trim_punch";
-  const isAssemblyOrGlue = mode === "assembly" || mode === "glue_cure";
+    !isPunchHole &&
+    !isThreadStraw &&
+    !isFillWater &&
+    !isFillSoil &&
+    (isTrimStraw ||
+      mode === "measure_mark" ||
+      mode === "cut_prep" ||
+      mode === "trim_punch");
+  const isAssemblyOrGlue =
+    !isThreadStraw && (mode === "assembly" || mode === "glue_cure");
+
+  const holeCm = step?.hole_cm ?? 0.6;
+  const pebblesCm = step?.pebbles_cm ?? 2;
+  const soilCm = step?.soil_cm ?? 5;
+  const waterLineCm = step?.keep_cm ?? 6;
+  const reservoirTotalCm = step?.total_cm ?? 12;
 
   const { fit, placedCallouts } = useMemo(() => {
     const isConcept = mode === "concept";
@@ -929,7 +960,7 @@ export function BlueprintCanvas({
       };
       const f = computeFitTransform(rawBounds, true);
 
-      // Anchor ONE clean pill per unique item group (`4× PET Bottle`, `1× Open Kraft Box`, etc.)
+      // Anchor ONE clean formatted pill per unique item group
       const rawCallouts: CalloutItem[] = inventoryItems.map((group) => {
         const firstIdx = list.findIndex((x) => x.id === group.id);
         const idx = firstIdx >= 0 ? firstIdx : 0;
@@ -941,7 +972,7 @@ export function BlueprintCanvas({
         const qtyPrefix = group.qty > 1 ? `${group.qty}× ` : "1× ";
         return {
           id: group.id,
-          label: `${qtyPrefix}${group.label}`,
+          label: `${qtyPrefix}${formatHumanLabel(group.label)}`,
           ax: mapped.x,
           ay: mapped.y,
         };
@@ -950,16 +981,74 @@ export function BlueprintCanvas({
       return { fit: f, placedCallouts: layoutSideMarginCallouts(rawCallouts) };
     }
 
+    if (isPunchHole) {
+      const rawBounds: RawBounds = { minX: -145, maxX: 195, minY: -145, maxY: 160 };
+      const f = computeFitTransform(rawBounds, true);
+      const capEdge = f.mapPoint(-86, -42);
+      const holeCtr = f.mapPoint(0, 0);
+      return {
+        fit: f,
+        placedCallouts: layoutSideMarginCallouts([
+          {
+            id: "cap-body",
+            label: formatHumanLabel(step?.target_items?.[0] || "Cap 1"),
+            ax: capEdge.x,
+            ay: capEdge.y,
+            side: "left",
+          },
+          {
+            id: "cap-hole",
+            label: `${holeCm} cm Hole`,
+            ax: holeCtr.x,
+            ay: holeCtr.y,
+            side: "right",
+          },
+        ]),
+      };
+    }
+
+    if (isThreadStraw) {
+      const rawBounds: RawBounds = { minX: -130, maxX: 130, minY: -175, maxY: 165 };
+      const f = computeFitTransform(rawBounds, true);
+      const strawPt = f.mapPoint(0, -82);
+      const capPt = f.mapPoint(36, 12);
+      return {
+        fit: f,
+        placedCallouts: layoutSideMarginCallouts([
+          { id: "thr-straw", label: "Straw Wick", ax: strawPt.x, ay: strawPt.y, side: "left" },
+          { id: "thr-cap", label: "Cap Center Hole", ax: capPt.x, ay: capPt.y, side: "right" },
+        ]),
+      };
+    }
+
+    if (isFillWater || isFillSoil) {
+      const rawBounds: RawBounds = { minX: -130, maxX: 205, minY: -165, maxY: 170 };
+      const f = computeFitTransform(rawBounds, true);
+      const layerPt = f.mapPoint(-42, 42);
+      return {
+        fit: f,
+        placedCallouts: layoutSideMarginCallouts([
+          {
+            id: "fill-target",
+            label: isFillWater ? `${waterLineCm} cm Water` : `${soilCm} cm Soil`,
+            ax: layerPt.x,
+            ay: layerPt.y,
+            side: "left",
+          },
+        ]),
+      };
+    }
+
     if (isMeasureCutTrim) {
       const rawBounds: RawBounds = {
         minX: -155,
-        maxX: 205, // room for CAD vertical dimension bracket on the right
+        maxX: 205,
         minY: -185,
-        maxY: 185, // room for base width CAD bracket underneath
+        maxY: 185,
       };
       const f = computeFitTransform(rawBounds, true);
-      const keepRatio = Math.min(0.8, Math.max(0.2, keepCm / Math.max(1, totalCm)));
-      const cutYLocal = 115 - 230 * keepRatio;
+      const keepRatioLocal = Math.min(0.8, Math.max(0.2, keepCm / Math.max(1, totalCm)));
+      const cutYLocal = 115 - 230 * keepRatioLocal;
 
       const keptAnchor = f.mapPoint(-24, (cutYLocal + 115) / 2);
       const discardAnchor = f.mapPoint(-24, (-115 + cutYLocal) / 2);
@@ -1000,7 +1089,7 @@ export function BlueprintCanvas({
       const rawCallouts: CalloutItem[] = [
         {
           id: "asm-top",
-          label: step?.target_items?.[0] || activeTarget.label,
+          label: formatHumanLabel(step?.target_items?.[0] || activeTarget.label),
           ax: upperAnchor.x,
           ay: upperAnchor.y,
           side: "left",
@@ -1051,10 +1140,17 @@ export function BlueprintCanvas({
   }, [
     mode,
     inventoryItems,
+    isPunchHole,
+    isThreadStraw,
+    isFillWater,
+    isFillSoil,
     isMeasureCutTrim,
     isAssemblyOrGlue,
     keepCm,
     totalCm,
+    holeCm,
+    waterLineCm,
+    soilCm,
     step,
     activeTarget,
     archetype,
@@ -1143,12 +1239,161 @@ export function BlueprintCanvas({
             </g>
           )}
 
+          {/* 1b. PUNCH HOLE: Zoomed-in blue cap with 0.6 cm crosshair target */}
+          {isPunchHole && (
+            <g>
+              <ellipse cx={0} cy={138} rx={116} ry={16} fill="#114B5F" fillOpacity={0.1} />
+              {/* Zoomed Outer Cap Rim */}
+              <circle cx={0} cy={0} r={116} fill={primaryCapColor} stroke="#114B5F" strokeWidth={4} />
+              <circle cx={0} cy={0} r={96} fill={primaryCapColor} stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={2.5} />
+              {/* Knurling Ridges Around Cap Perimeter */}
+              {Array.from({ length: 18 }).map((_, i) => {
+                const ang = (i * 20 * Math.PI) / 180;
+                return (
+                  <line
+                    key={i}
+                    x1={Math.cos(ang) * 98}
+                    y1={Math.sin(ang) * 98}
+                    x2={Math.cos(ang) * 114}
+                    y2={Math.sin(ang) * 114}
+                    stroke="#FFFFFF"
+                    strokeOpacity={0.55}
+                    strokeWidth={3}
+                  />
+                );
+              })}
+              {/* Crosshair Lines */}
+              <line x1={-76} y1={0} x2={76} y2={0} stroke="#C9FFE2" strokeWidth={2.2} strokeDasharray="7 6" />
+              <line x1={0} y1={-76} x2={0} y2={76} stroke="#C9FFE2" strokeWidth={2.2} strokeDasharray="7 6" />
+              {/* Animated Center Hole Punch Circle */}
+              <motion.circle
+                cx={0}
+                cy={0}
+                r={22}
+                fill="#FFFFFF"
+                stroke="#119DA4"
+                strokeWidth={3.5}
+                animate={{ scale: [0.85, 1.15, 0.85] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                style={{ transformOrigin: "0px 0px" }}
+              />
+              <CadDimensionBracket
+                x1={-22}
+                y1={100}
+                x2={22}
+                y2={100}
+                label={`${holeCm} cm Ø`}
+                orientation="horizontal"
+                offset={16}
+              />
+            </g>
+          )}
+
+          {/* 1c. THREAD STRAW: Zoomed Cap Neck + Straw Wick sliding cleanly through 0.6 cm hole */}
+          {isThreadStraw && (
+            <g>
+              <ellipse cx={0} cy={146} rx={104} ry={14} fill="#114B5F" fillOpacity={0.09} />
+              {/* Inverted Bottle Neck & Cap Profile */}
+              <path
+                d="M-86,-94 L86,-94 C78,-36 32,-12 30,12 L30,42 L-30,42 L-30,12 C-32,-12 -78,-36 -86,-94 Z"
+                fill="#EAF6F4"
+                stroke="#114B5F"
+                strokeWidth={3}
+              />
+              <rect x={-34} y={24} width={68} height={24} rx={5} fill={primaryCapColor} stroke="#114B5F" strokeWidth={2.8} />
+              {/* Sliding Straight Straw Wick passing through cap hole */}
+              <motion.g
+                animate={{ y: [-46, 8, 8, -46] }}
+                transition={{ duration: 3.2, times: [0, 0.45, 0.8, 1], repeat: Infinity, ease: EASE_EDITORIAL }}
+              >
+                <rect x={-8} y={-90} width={16} height={206} rx={8} fill={primaryStrawColor} stroke="#114B5F" strokeWidth={2.6} />
+              </motion.g>
+              <path d="M26,-110 L26,-26" stroke="#119DA4" strokeWidth={2.6} strokeDasharray="6 5" />
+              <polygon points="26,-16 19,-28 33,-28" fill="#119DA4" />
+            </g>
+          )}
+
+          {/* 1d. FILL WATER: Reservoir Cutaway + Meniscus Line + Water cm Bracket + Air Gap */}
+          {isFillWater && (
+            <g>
+              <ellipse cx={0} cy={146} rx={96} ry={13} fill="#114B5F" fillOpacity={0.09} />
+              <path
+                d="M-78,-108 L78,-108 L78,124 C78,138 56,144 0,144 C-56,144 -78,138 -78,124 Z"
+                fill="#FAFDFC"
+                stroke="#114B5F"
+                strokeWidth={3.2}
+              />
+              {/* Animated Rising/Settled Water Column */}
+              <path
+                d={`M-75,${cutY} C-35,${cutY - 8} 35,${cutY + 8} 75,${cutY} L75,124 C75,136 54,140 0,140 C-54,140 -75,136 -75,124 Z`}
+                fill="#C9FFE2"
+                fillOpacity={0.9}
+              />
+              <path d={`M-75,${cutY} C-35,${cutY - 8} 35,${cutY + 8} 75,${cutY}`} stroke="#119DA4" strokeWidth={3} />
+              <line x1={-96} y1={cutY} x2={96} y2={cutY} stroke="#119DA4" strokeWidth={2.2} strokeDasharray="8 6" />
+              <CadDimensionBracket
+                x1={84}
+                y1={cutY}
+                x2={84}
+                y2={136}
+                label={`${waterLineCm} cm water`}
+                orientation="vertical"
+                offset={16}
+              />
+              <CadDimensionBracket
+                x1={84}
+                y1={-108}
+                x2={84}
+                y2={cutY}
+                label={`${Math.max(2, reservoirTotalCm - waterLineCm)} cm air`}
+                orientation="vertical"
+                offset={16}
+              />
+            </g>
+          )}
+
+          {/* 1e. FILL SOIL: Inverted Funnel Cutaway + Pebbles Layer + Soil Layer + Brackets */}
+          {isFillSoil && (
+            <g>
+              <ellipse cx={0} cy={146} rx={92} ry={12} fill="#114B5F" fillOpacity={0.09} />
+              <path
+                d="M-86,-96 L86,-96 L64,28 C54,54 22,72 22,92 L22,118 L-22,118 L-22,92 C-22,72 -54,54 -64,28 Z"
+                fill="#FAFDFC"
+                stroke="#114B5F"
+                strokeWidth={3.2}
+              />
+              {/* Bottom Drainage Pebbles Layer */}
+              <path
+                d="M-58,28 L58,28 L22,92 L-22,92 Z"
+                fill="#DCE6E4"
+                stroke="#114B5F"
+                strokeWidth={2}
+              />
+              {[[-28, 48], [0, 44], [26, 48], [-12, 68], [14, 68], [0, 82]].map(([px, py], i) => (
+                <circle key={i} cx={px} cy={py} r={8} fill="#FFFFFF" stroke="#114B5F" strokeWidth={1.8} />
+              ))}
+              {/* Rich Soil Layer */}
+              <path
+                d="M-78,-62 L78,-62 L58,28 L-58,28 Z"
+                fill="#8D6E52"
+                stroke="#114B5F"
+                strokeWidth={2.2}
+              />
+              {/* Small Sprout on Top */}
+              <path d="M0,-62 C-6,-94 -34,-114 -46,-104 C-34,-84 -12,-70 0,-62 Z" fill="#49974E" stroke="#114B5F" strokeWidth={2.2} />
+              <path d="M0,-62 C8,-98 36,-116 48,-102 C36,-82 14,-70 0,-62 Z" fill="#C9FFE2" stroke="#114B5F" strokeWidth={2.2} />
+              <rect x={-24} y={108} width={48} height={18} rx={4} fill={primaryCapColor} stroke="#114B5F" strokeWidth={2.4} />
+              <CadDimensionBracket x1={88} y1={-62} x2={88} y2={28} label={`${soilCm} cm soil`} orientation="vertical" offset={14} />
+              <CadDimensionBracket x1={88} y1={28} x2={88} y2={92} label={`${pebblesCm} cm stone`} orientation="vertical" offset={14} />
+            </g>
+          )}
+
           {/* 2. MEASURE, CUT & TRIM: Keep vs. Discard + CAD Dimension Brackets */}
           {isMeasureCutTrim && (
             <g>
               <ellipse cx={0} cy={136} rx={86} ry={12} fill="#114B5F" fillOpacity={0.09} />
 
-              {activeTarget.profile.includes("straw") ? (
+              {isTrimStraw || activeTarget.profile.includes("straw") ? (
                 <>
                   {/* KEPT STRAIGHT SEGMENT (Solid #114B5F + #C9FFE2 fill) */}
                   <rect
@@ -1261,7 +1506,7 @@ export function BlueprintCanvas({
                 strokeWidth={3.5}
                 strokeDasharray="10 7"
               />
-              {mode === "cut_prep" && (
+              {(mode === "cut_prep" || mode === "trim_straw") && (
                 <motion.g
                   animate={{ x: [-96, 96, -96] }}
                   transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}

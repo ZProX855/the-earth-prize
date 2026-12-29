@@ -79,15 +79,24 @@ export interface Translations {
       cardInventory: string;
       cardMeasureMark: string;
       cardCutPrep: string;
+      cardPunchHole: string;
+      cardTrimStraw: string;
       cardTrimPunch: string;
+      cardThreadStraw: string;
       cardAssembly: string;
       cardGlueCure: string;
+      cardFillWater: string;
+      cardFillSoil: string;
       cardFinal: string;
       detectedItems: string;
       toolsChecklist: string;
       measureAction: string;
       cutAction: string;
+      punchAction: string;
       trimAction: string;
+      threadAction: string;
+      waterAction: string;
+      soilAction: string;
       assemblyAction: string;
       glueAction: string;
       iBuiltThis: string;
@@ -261,17 +270,26 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         cardInventory: "Parts Inventory",
         cardMeasureMark: "Measure & Mark",
         cardCutPrep: "Cut & Keep",
-        cardTrimPunch: "Trim & Prep",
+        cardPunchHole: "Punch Hole",
+        cardTrimStraw: "Trim Straw",
+        cardTrimPunch: "Trim & Punch",
+        cardThreadStraw: "Thread Straw",
         cardAssembly: "Join & Align",
-        cardGlueCure: "Glue & Secure",
+        cardGlueCure: "Glue & Cure",
+        cardFillWater: "Fill Water",
+        cardFillSoil: "Pebbles & Soil",
         cardFinal: "Final Inspection",
         detectedItems: "Detected Items",
         toolsChecklist: "Tools Checklist",
         measureAction: "Exact Measurement & Mark",
-        cutAction: "Exact Cut / Keep vs. Discard",
-        trimAction: "Trim, Smooth & Punch",
+        cutAction: "Cut & Keep Segment",
+        punchAction: "Center Hole Punch",
+        trimAction: "Trim, Smooth & Prep",
+        threadAction: "Thread Wick Through Cap",
+        waterAction: "Reservoir Water Level",
+        soilAction: "Pebble & Soil Layers",
         assemblyAction: "Assembly Joinery",
-        glueAction: "Adhesive & Cure Point",
+        glueAction: "Adhesive & Cure Time",
         iBuiltThis: "I Built This",
         builtConfirmed: "Built & Logged to Impact!",
         verifiedInActivity: "Verified in Activity",
@@ -444,17 +462,26 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         cardInventory: "جرد الأجزاء",
         cardMeasureMark: "القياس والتحديد",
         cardCutPrep: "القص والفرز",
+        cardPunchHole: "ثقب الغطاء",
+        cardTrimStraw: "قص الشفاطة",
         cardTrimPunch: "التشذيب والثقب",
+        cardThreadStraw: "تمرير الشفاطة",
         cardAssembly: "التجميع والمحاذاة",
         cardGlueCure: "اللصق والتثبيت",
+        cardFillWater: "ملء الماء",
+        cardFillSoil: "الحصى والتربة",
         cardFinal: "الفحص النهائي",
         detectedItems: "العناصر المكتشفة",
         toolsChecklist: "قائمة الأدوات",
         measureAction: "المقاسات وعلامات القص",
         cutAction: "إجراء القص والجزء المحتفظ به",
-        trimAction: "تجهيز الحواف والثقوب",
+        punchAction: "تحديد وثقب منتصف الغطاء",
+        trimAction: "تجهيز وتنعيم الحواف",
+        threadAction: "تمرير الفتيل عبر الغطاء",
+        waterAction: "منسوب الماء في الخزان",
+        soilAction: "طبقات الحصى والتربة",
         assemblyAction: "تفاصيل التجميع",
-        glueAction: "نقاط التثبيت والغراء",
+        glueAction: "نقاط الغراء وزمن الجفاف",
         iBuiltThis: "لقد صنعت هذا",
         builtConfirmed: "تم البناء وتسجيل الأثر!",
         verifiedInActivity: "موثق في سجل النشاط",

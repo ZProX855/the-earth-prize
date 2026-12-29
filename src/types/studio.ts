@@ -10,9 +10,14 @@ export type StepCardType =
   | "inventory"
   | "measure_mark"
   | "cut_prep"
+  | "punch_hole"
+  | "trim_straw"
   | "trim_punch"
-  | "assembly"
+  | "thread_straw"
   | "glue_cure"
+  | "fill_water"
+  | "fill_soil"
+  | "assembly"
   | "final";
 
 export type VisualProfile =
@@ -120,6 +125,9 @@ export interface BlueprintStepCard {
   discard_cm?: number;
   total_cm?: number;
   base_width_cm?: number;
+  hole_cm?: number;
+  pebbles_cm?: number;
+  soil_cm?: number;
   show_discard?: boolean;
   visual_archetype?: VisualArchetype;
   scene_objects?: SceneObject[];
