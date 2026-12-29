@@ -43,21 +43,62 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
+function formatFriendlyApiMessage(raw: string): string {
+  const trimmed = raw.trim();
+  // Parse embedded Gemini JSON error strings cleanly so raw JSON never leaks to UI
+  const jsonStart = trimmed.indexOf("{");
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(trimmed.slice(jsonStart)) as {
+        error?: { code?: number; message?: string; status?: string };
+        message?: string;
+      };
+      const code = parsed.error?.code;
+      const innerMsg = parsed.error?.message || parsed.message;
+      if (code === 429) {
+        return "Daily vision request limit reached. Please try again shortly.";
+      }
+      if (code === 503 || code === 504) {
+        return "The vision service is temporarily busy. Please tap Retry in a few seconds.";
+      }
+      if (innerMsg) {
+        return innerMsg.split(".")[0].trim() + ".";
+      }
+    } catch {
+      // Not valid JSON; continue to pattern checks
+    }
+  }
+
+  if (/429|quota|rate limit/i.test(trimmed)) {
+    return "Daily vision request limit reached. Please try again shortly.";
+  }
+  if (/503|high demand|unavailable|overloaded/i.test(trimmed)) {
+    return "The vision service is temporarily busy. Please tap Retry in a few seconds.";
+  }
+  if (/timed out|deadline|504|aborted/i.test(trimmed)) {
+    return "The vision request took too long to respond. Please tap Retry.";
+  }
+  return trimmed.replace(/^gemini-[\w.-]+:\s*/i, "");
+}
+
 function extractReadableError(err: unknown): string {
   if (err instanceof Error) {
-    // Unwrap nested AggregateError if ever thrown
-    if (err.name === "AggregateError" && "errors" in err && Array.isArray((err as AggregateError).errors)) {
+    if (
+      err.name === "AggregateError" &&
+      "errors" in err &&
+      Array.isArray((err as AggregateError).errors)
+    ) {
       const inner = (err as AggregateError).errors[0];
-      if (inner instanceof Error) return inner.message;
+      if (inner instanceof Error) return formatFriendlyApiMessage(inner.message);
     }
-    return err.message;
+    return formatFriendlyApiMessage(err.message);
   }
-  return String(err || "Unknown AI service error");
+  return formatFriendlyApiMessage(String(err || "Vision analysis could not complete."));
 }
 
 /**
- * Generates structured JSON sequentially with gemini-4-hydrogen as primary
- * and clean readable error reporting (never "All promises were rejected").
+ * Generates structured JSON using gemini-3.8-flash as the sole primary model
+ * (no gemini-4-hydrogen), with fast-lite backup only if 3.8-flash fails.
  */
 export async function generateStructuredJsonWithFailover(params: {
   apiKey: string;
@@ -94,9 +135,8 @@ export async function generateStructuredJsonWithFailover(params: {
   };
 
   const sequence: Array<{ model: string; capMs: number }> = [
-    { model: "gemini-4-hydrogen", capMs: 10000 },
-    { model: "gemini-3.8-flash", capMs: 9000 },
-    { model: "gemini-3.5-flash-lite", capMs: 9000 },
+    { model: "gemini-3.8-flash", capMs: 18000 },
+    { model: "gemini-3.5-flash-lite", capMs: 12000 },
   ];
 
   const errors: string[] = [];
@@ -105,12 +145,12 @@ export async function generateStructuredJsonWithFailover(params: {
       return await callModel(candidate.model, candidate.capMs);
     } catch (err) {
       const readable = extractReadableError(err);
-      errors.push(`${candidate.model}: ${readable}`);
+      errors.push(readable);
       console.warn(`[gemini] ${candidate.model} failed ->`, readable);
     }
   }
 
-  throw new Error(errors[0] || "Vision service failed to respond.");
+  throw new Error(errors[0] || "Vision service is temporarily unavailable. Please retry.");
 }
 
 export const ALL_ARCHETYPES: VisualArchetype[] = [

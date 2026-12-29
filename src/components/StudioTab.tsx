@@ -80,6 +80,26 @@ async function urlToBase64(
   return { base64, mimeType };
 }
 
+function cleanClientErrorMessage(raw: string, fallback: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  const jsonStart = trimmed.indexOf("{");
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(trimmed.slice(jsonStart)) as {
+        error?: { message?: string };
+        message?: string;
+      };
+      const msg = parsed.error?.message || parsed.message;
+      if (msg) return msg.split(".")[0].trim() + ".";
+    } catch {
+      // Ignore parse failure and strip braces fallback
+    }
+    return fallback;
+  }
+  return trimmed;
+}
+
 function readFileAsDataUrl(file: File): Promise<UploadedPhotoData> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -300,7 +320,10 @@ export function StudioTab({
         const msg = isTimeout
           ? t.studio.loader.timeoutError
           : err instanceof Error
-            ? err.message
+            ? cleanClientErrorMessage(
+                err.message,
+                "Could not analyze photo(s). Please tap Retry."
+              )
             : "Could not analyze photo(s). Please retry.";
         setAnalysisError(msg);
         onShowToast(msg);
@@ -410,7 +433,10 @@ export function StudioTab({
         const msg = isTimeout
           ? t.studio.loader.timeoutError
           : err instanceof Error
-            ? err.message
+            ? cleanClientErrorMessage(
+                err.message,
+                "Could not build technical manual. Please tap Retry."
+              )
             : "Could not build technical manual. Please retry.";
         setAnalysisError(msg);
         onShowToast(msg);
