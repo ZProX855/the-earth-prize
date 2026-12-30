@@ -212,7 +212,10 @@ export function createVertexNanoBananaProvider(): ImageProvider {
               `[vertex-ai] ${target.model} failed (${res.status}):`,
               lastErrorMsg.slice(0, 140)
             );
-            if (res.status === 401 || res.status === 403) {
+            if (res.status === 401) {
+              throw new ImageProviderError(lastErrorMsg, "AUTH_FAILED", 502);
+            }
+            if (res.status === 403 && target.model !== VERTEX_PRIMARY_IMAGE_MODEL) {
               throw new ImageProviderError(lastErrorMsg, "AUTH_FAILED", 502);
             }
           }
