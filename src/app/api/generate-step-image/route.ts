@@ -18,6 +18,7 @@ export const maxDuration = 60;
 interface GenerateStepImageBody {
   slug?: string;
   prompt?: string;
+  materialVisualSpec?: string;
   step_number?: number;
   total_steps?: number;
   title?: string;
@@ -137,9 +138,13 @@ export async function POST(req: Request) {
       chainingPrefix = `REFERENCE IMAGE 1 is the target finished concept sketch. Draw Step ${stepNum} of ${totalSteps} ("${body.title || ""}") matching its exact bottle shapes, count, cap colors, and clean #114B5F isometric line-art style.`;
     }
 
+    const specClause = body.materialVisualSpec?.trim()
+      ? ` Raw materials from user's photo: ${body.materialVisualSpec.trim()}.`
+      : "";
+
     const finalPrompt = chainingPrefix
-      ? `${chainingPrefix}${partsList}\n\n${baseDnaPrompt}`
-      : `${baseDnaPrompt}${partsList}`;
+      ? `${chainingPrefix}${partsList}${specClause}\n\n${baseDnaPrompt}`
+      : `${baseDnaPrompt}${partsList}${specClause}`;
 
     const genInput = {
       prompt: finalPrompt,
@@ -150,11 +155,14 @@ export async function POST(req: Request) {
       inputImages,
     };
 
-    // Primary: Google Cloud Vertex AI ($300 credits) -> Silent Fallback: Cloudflare Flux-2
+    // Primary: Google Cloud Vertex AI ($300 credits, 15s hard cap) -> Silent Fallback: Cloudflare Flux-2
     let result;
     if (isVertexConfigured()) {
       try {
-        result = await generateOrEditImageWithVertex(genInput);
+        result = await generateOrEditImageWithVertex({
+          ...genInput,
+          timeoutMs: 15000,
+        });
       } catch (err) {
         console.warn(
           "[generate-step-image] Vertex AI failed, falling back silently to Cloudflare Flux-2:",
@@ -164,7 +172,10 @@ export async function POST(req: Request) {
     }
 
     if (!result) {
-      result = await generateOrEditImageCloudflare(genInput);
+      result = await generateOrEditImageCloudflare({
+        ...genInput,
+        timeoutMs: 16000,
+      });
     }
 
     return NextResponse.json({

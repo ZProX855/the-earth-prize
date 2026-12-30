@@ -101,6 +101,8 @@ export async function POST(req: Request) {
 Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
 NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
 MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (strictly IGNORE any calibration coin, reference card, white card, or 8.5×5.4 cm ID/credit card as a build material — use them ONLY for cm scale calibration and do NOT include them in items_detected). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
+REAL-WORLD FUNCTION RULE: A smooth plastic drinking straw CANNOT wick water upward by capillary action—for planters, use a strip of cotton cloth, string, or paper towel as a wick, OR use a plastic straw strictly as a top-down gravity drip/aeration tube, perch, or frame rod.
+ALSO extract "material_visual_spec": one concise visual summary of exact raw-material shapes, ridges, bottle base shapes, cap colors, straw bends, and box texture from the photo (e.g. "ribbed clear 600ml PET water bottles with horizontal ridges, blue screw caps, 5-petaloid bottom base, colored bent plastic straws, brown corrugated open kraft cardboard box").
 Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}. Tool constraint: "${tools.join(", ")}".${exclusionRule}
 
 Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
@@ -108,6 +110,7 @@ ${catalogSlugIndex}
 
 Return STRICT COMPACT JSON ONLY:
 {
+  "material_visual_spec": string,
   "items_detected": [
     {
       "id": string,
@@ -157,6 +160,7 @@ Return STRICT COMPACT JSON ONLY:
     });
 
     interface RawIdeasResponse {
+      material_visual_spec?: string;
       items_detected?: Array<{
         id?: string;
         label?: string;
@@ -223,6 +227,22 @@ Return STRICT COMPACT JSON ONLY:
     );
     const itemsDetected =
       filteredWasteItems.length > 0 ? filteredWasteItems : rawDetectedItems;
+
+    const synthesizedSpec = itemsDetected
+      .map((item) => {
+        const qty = item.quantity ?? 1;
+        const colorHint = item.cap_color
+          ? ` with ${item.cap_color} cap`
+          : item.accent_color
+            ? ` (${item.accent_color})`
+            : "";
+        return `${qty}x ${item.label}${colorHint}`;
+      })
+      .join(", ");
+    const materialVisualSpec =
+      parsed.material_visual_spec?.trim() ||
+      synthesizedSpec ||
+      "recycled household packaging materials";
 
     // Score & verify ALL catalog ideas against real detected materials & quantities
     const topCompatible = selectTopCatalogCandidates(itemsDetected, {
@@ -322,19 +342,21 @@ Return STRICT COMPACT JSON ONLY:
         estimated_time_min: entry.estimatedMinutes,
         waste_diverted_g: entry.wasteDivertedG,
         co2_prevented_g: entry.co2PreventedG,
-        visual_prompt: entry.sketchPrompt,
+        visual_prompt: `${entry.sketchPrompt} Exact photo materials to preserve: ${materialVisualSpec}.`,
         fallback_image: entry.sketchImage,
         sketchImage: entry.sketchImage,
         realisticImage: entry.realisticImage,
         usedSummary: candidate.usedSummary,
         leftoverSummary: candidate.leftoverSummary,
         materialTags: Object.keys(entry.minMaterials),
+        materialVisualSpec,
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });
 
     return NextResponse.json({
       fallback: false,
+      material_visual_spec: materialVisualSpec,
       items_detected: itemsDetected,
       safety_status: {
         is_safe: parsed.safety_status?.is_safe ?? true,

@@ -196,6 +196,9 @@ export function BlueprintCarousel({
         [num]: { ...prev[num], status: "generating", error: undefined },
       }));
 
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+
       try {
         const targetSketch =
           blueprint.sketchImage && blueprint.sketchImage.startsWith("data:")
@@ -205,6 +208,7 @@ export function BlueprintCarousel({
         const res = await fetch("/api/generate-step-image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             slug: bpSlug,
             step_number: num,
@@ -215,6 +219,7 @@ export function BlueprintCarousel({
             card_type: step.card_type,
             keep_cm: step.keep_cm,
             discard_cm: step.discard_cm,
+            materialVisualSpec: blueprint.materialVisualSpec,
             prompt: step.visual_prompt || step.instruction,
             previous_step_image:
               previousStepDataUrl && previousStepDataUrl.startsWith("data:")
@@ -238,21 +243,25 @@ export function BlueprintCarousel({
         }));
         return data.imageUrl;
       } catch (err) {
+        const isAbort = err instanceof DOMException && err.name === "AbortError";
         setStepImages((prev) => ({
           ...prev,
           [num]: {
             ...prev[num],
             status: "error",
-            error:
-              err instanceof Error
+            error: isAbort
+              ? "Step illustration timed out (25s). Tap Regenerate Step."
+              : err instanceof Error
                 ? err.message
                 : "Could not generate step illustration.",
           },
         }));
         return undefined;
+      } finally {
+        clearTimeout(timer);
       }
     },
-    [bpSlug, blueprint.sketchImage, blueprint.steps.length]
+    [bpSlug, blueprint.sketchImage, blueprint.materialVisualSpec, blueprint.steps.length]
   );
 
   // SEQUENTIAL REFERENCE CHAINING:
@@ -304,13 +313,18 @@ export function BlueprintCarousel({
           ? [{ base64: blueprint.sketchImage }]
           : undefined;
 
+    const realisticController = new AbortController();
+    const realisticTimer = setTimeout(() => realisticController.abort(), 25000);
+
     fetch("/api/generate-visual", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: realisticController.signal,
       body: JSON.stringify({
         slug: bpSlug,
         mode: "realistic",
         projectTitle: blueprint.project_title,
+        materialVisualSpec: blueprint.materialVisualSpec,
         itemsDetected: blueprint.items_detected,
         guidance: 5.0,
         ...(sketchInput ? { inputImages: sketchInput } : {}),
@@ -334,14 +348,18 @@ export function BlueprintCarousel({
       })
       .catch((err) => {
         if (!cancelled) {
+          const isAbort = err instanceof DOMException && err.name === "AbortError";
           setPreviewError(
-            err instanceof Error
-              ? err.message
-              : "Visual generation could not complete right now."
+            isAbort
+              ? "Realistic preview timed out (25s)."
+              : err instanceof Error
+                ? err.message
+                : "Visual generation could not complete right now."
           );
         }
       })
       .finally(() => {
+        clearTimeout(realisticTimer);
         if (!cancelled) {
           setIsGeneratingPreview(false);
         }
@@ -349,11 +367,14 @@ export function BlueprintCarousel({
 
     return () => {
       cancelled = true;
+      realisticController.abort();
+      clearTimeout(realisticTimer);
     };
   }, [
     finishView,
     bpSlug,
     blueprint.project_title,
+    blueprint.materialVisualSpec,
     blueprint.items_detected,
     blueprint.sketchImage,
     generatedPreviews.realistic,

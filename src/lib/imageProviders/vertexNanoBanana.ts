@@ -130,7 +130,7 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       const width = input.width ?? 1024;
       const height = input.height ?? 768;
       const aspectRatio = aspectRatioFromSize(width, height);
-      const timeoutMs = input.timeoutMs ?? 45000;
+      const timeoutMs = input.timeoutMs ?? 15000;
       const accessToken = await getVertexAccessToken(rawCreds);
       const hasInputImages =
         Array.isArray(input.inputImages) && input.inputImages.length > 0;
@@ -216,8 +216,8 @@ export function createVertexNanoBananaProvider(): ImageProvider {
           }
         }
 
-        // 2. Fallback for pure text-to-image: Imagen 3 on Vertex AI
-        if (!hasInputImages) {
+        // 2. Fallback for pure text-to-image: Imagen 3 on Vertex AI (skip if timeout already aborted!)
+        if (!hasInputImages && !controller.signal.aborted) {
           const imagenEndpoint = `${vertexHost(location)}/v1/projects/${encodeURIComponent(projectId)}/locations/${encodeURIComponent(location)}/publishers/google/models/${VERTEX_FALLBACK_IMAGEN_MODEL}:predict`;
           const res = await fetch(imagenEndpoint, {
             method: "POST",

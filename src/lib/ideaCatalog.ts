@@ -134,7 +134,7 @@ const CARDBOARD_SPECS: RawIdeaSpec[] = [
 
 // 25 PET Bottle ideas
 const PET_SPECS: RawIdeaSpec[] = [
-  ["pet-self-watering-planter", "Self-Watering Herb Planter", "Inverted ribbed funnel nested above a clear water reservoir fed by a capillary wick.", "Gardening", "self_watering_planter", { pet_bottle: 1 }, ["plastic_cap", "straw"], "easy", 18, 120, "a cutaway clear ribbed PET bottle self-watering herb planter with inverted funnel and wick", "a clear ribbed PET bottle self-watering basil planter with jute base band, blue cap, wick, and green herb"],
+  ["pet-self-watering-planter", "Self-Watering Herb Planter", "Inverted ribbed funnel nested above a clear water reservoir fed by a cotton cloth or string wick.", "Gardening", "self_watering_planter", { pet_bottle: 1 }, ["plastic_cap"], "easy", 18, 120, "a cutaway clear ribbed PET plastic bottle self-watering herb planter with inverted funnel, blue cap, and a twisted cotton string or cloth strip wick dipping down into clean water below (NO plastic straw wick)", "a clear ribbed PET bottle self-watering basil planter with jute base band, inverted bottle funnel with blue cap, cotton string wick dipping into water below soil, and vibrant green basil"],
   ["pet-vertical-herb-pod", "Tiered Vertical Herb Pod", "Side-cut hanging bottle pods chained vertically for balcony mint and herbs.", "Gardening", "vertical_planter", { pet_bottle: 2 }, ["plastic_cap"], "medium", 28, 210, "two stacked horizontal PET bottle planter pods suspended on vertical cords", "two tiered horizontal clear PET bottle herb pods hung with natural jute cord on a white wall"],
   ["pet-hanging-planter", "Minimalist Hanging Planter", "Trimmed ribbed bottle base suspended on three balanced cords for trailing greenery.", "Gardening", "vertical_planter", { pet_bottle: 1 }, [], "easy", 15, 90, "a trimmed clear PET bottle base hanging planter suspended by three cords", "a trimmed clear PET bottle hanging planter wrapped in sage cord with trailing green pothos"],
   ["pet-seed-starter-tray", "Vented Seed Starter Mini-Dome", "Bottom potting cup paired with the clear dome top as a humid germination cover.", "Gardening", "self_watering_planter", { pet_bottle: 2 }, ["plastic_cap"], "easy", 18, 170, "two clear PET bottle mini-greenhouse seed starter cups with vented dome lids", "clean trimmed clear PET bottle seed starters holding sprouts under clear humidity domes"],
@@ -232,7 +232,7 @@ const HYBRID_SPECS: RawIdeaSpec[] = [
   ["combo-twin-bottle-desk-station", "Twin-Bottle Cardboard Desk Station", "Two trimmed bottle cups anchored snugly inside a notched folded kraft tray base.", "Home Office", "desk_caddy", { pet_bottle: 2, cardboard: 1 }, ["paper"], "easy", 22, 280, "EXACTLY 2 clear transparent ribbed 600ml PET plastic bottle lower-halves cut open at 11 cm height standing side by side — NO 3rd cup, NO extra pocket — seated neatly inside a shallow folded corrugated kraft cardboard tray base with pens inside", "EXACTLY 2 clear trimmed ribbed 600ml PET plastic bottle cups accented with thin kraft paper bands and matte sage rim tape — NO 3rd cup — nested inside a folded corrugated kraft cardboard desk tray holding minimalist pens"],
   ["combo-triple-bottle-wall-rack", "Triple-Pod Modular Storage Wall", "Three staggered bottle compartments framed against a reinforced kraft backing board.", "Wall Storage", "vertical_planter", { pet_bottle: 3, cardboard: 1 }, ["plastic_cap"], "medium", 32, 390, "a single flat upright corrugated kraft cardboard wall backing panel holding three clear transparent ribbed 600ml PET plastic bottle lower-halves cut open at the top, arranged strictly in a triangle layout with two side-by-side pockets on the lower row and one single pocket centered directly above them (total count: three pockets), holding pencils and scissors with zero plants or leaves", "a flat upright corrugated kraft cardboard wall backing board edged in sage linen tape mounting three clear transparent ribbed 600ml PET plastic bottle organizer pockets wrapped at the cut rims with neat kraft trim, arranged strictly in a triangle layout with two side-by-side pockets on the bottom row and one single pocket centered above them (total count: three pockets), holding studio stationery"],
   ["combo-bottle-straw-cap-bird-feeder", "Straw-Perch Gravity Bird Feeder", "Inverted seed hopper with capped neck and bent-straw perch crossing cleanly through.", "Outdoor", "bird_feeder", { pet_bottle: 1, straw: 1, plastic_cap: 1 }, [], "medium", 24, 150, "EXACTLY 1 clear transparent ribbed 600ml PET plastic bottle standing upright with its blue threaded plastic cap screwed onto the top neck, filled halfway with small bird seeds, with EXACTLY 1 plastic bent drinking straw passing cleanly straight through two aligned opposite circular holes pierced through the lower bottle wall as a perch beneath two small feeding cutouts", "EXACTLY 1 clean transparent ribbed 600ml PET plastic bottle bird feeder with blue cap, matte sage painted lower rim band, visible birdseed inside, and EXACTLY 1 recycled plastic straw passing straight through two aligned opposite circular holes in the lower bottle wall as a perch"],
-  ["combo-bottle-straw-herb-planter", "Self-Watering Straw-Wick Herb Pod", "Twin bottle halves paired with a trimmed straw wick passing straight through the cap.", "Gardening", "self_watering_planter", { pet_bottle: 2, straw: 1, plastic_cap: 1 }, [], "easy", 22, 220, "a cutaway real clear transparent ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot): the inverted ribbed upper bottle funnel with its blue threaded plastic cap rests cleanly inside the clear lower bottle half water reservoir, with EXACTLY 1 slender trimmed plastic straw passing straight through a center hole in the blue cap down into pale blue water below, holding dark soil and small green basil leaves in the clear bottle funnel above", "a real crystal-clear ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot) finished with a natural jute twine base band: the inverted top bottle funnel with its blue plastic cap nests inside the clear lower water reservoir, EXACTLY 1 straight straw wick passes through the cap into clean water, and lush green basil grows in soil above"],
+  ["combo-bottle-straw-herb-planter", "Top-Down Drip & Aeration Herb Planter", "Twin ribbed bottle halves with a bent-straw pour/aeration tube and a cotton cloth strip through the cap.", "Gardening", "self_watering_planter", { pet_bottle: 2, straw: 1, plastic_cap: 1 }, [], "easy", 22, 220, "a cutaway real clear transparent ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot): the inverted ribbed upper bottle funnel with its blue threaded plastic cap holds dark soil and small green basil leaves above a clear lower bottle water reservoir, with a folded cotton cloth strip wick through the cap hole AND 1 bent plastic straw inserted cleanly from the top soil edge as a root aeration & top-down watering funnel tube", "a real crystal-clear ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot) finished with a natural jute twine base band: the inverted top bottle funnel with blue cap holds lush basil in dark soil, a cotton strip passes through the cap into clean water, and 1 colorful bent plastic straw sits angled neatly in the soil rim as a top-down watering & aeration tube"],
   ["combo-cardboard-paper-frame", "Layered Architectural Relief Frame", "Stepped kraft backing overlaid with crisp folded white paper geometric reliefs.", "Decor", "cardboard_mail_pocket", { cardboard: 1, paper: 1 }, [], "easy", 25, 130, "a single square stepped corrugated kraft cardboard shadow-box frame containing crisp layered geometric folded white paper triangles arranged in subtle 3D relief", "a minimalist framed architectural relief art piece combining a corrugated kraft box frame with matte sage inner border and folded white paper geometric triangles"],
   ["combo-cardboard-paper-drawer-liner", "Paper-Lined Drawer Grid Organizer", "Sturdy slotted kraft box panels wrapped neatly in smooth matte paper lining.", "Closet & Desk", "cardboard_desk_tray", { cardboard: 1, paper: 1 }, [], "easy", 24, 175, "a shallow rectangular corrugated kraft cardboard drawer organizer box with intersecting slotted grid walls neatly lined inside with crisp pale mint and white matte paper", "a boutique matte-paper-lined corrugated kraft cardboard drawer organizer with crisp grid cells holding minimalist stationery"],
   ["combo-cardboard-cap-mosaic-tray", "Cap-Mosaic Framed Valet Tray", "Shallow folded kraft border tray showcasing a neat patterned cap inlay base.", "Decor", "cap_mosaic", { cardboard: 1, plastic_cap: 6 }, ["paper"], "medium", 28, 145, "a shallow square corrugated kraft cardboard tray with folded rim walls holding EXACTLY 6 round blue, teal, and mint plastic bottle caps arranged cleanly in a flat 2x3 mosaic inlay on the tray floor", "a crisp kraft-bordered desk valet tray whose interior base is neatly inlaid with EXACTLY 6 flat blue, teal, and white plastic bottle caps and subtle edge trim"],
@@ -325,7 +325,7 @@ function formatMaterialSummary(
 export function evaluateCatalogCompatibility(
   entry: CatalogIdeaEntry,
   detectedCounts: Partial<Record<CatalogMaterialKey, number>>,
-  options: { goal?: string; excludeSet?: Set<string> } = {}
+  options: { goal?: string; excludeSet?: Set<string>; relaxed?: boolean } = {}
 ): ScoredCatalogCandidate | null {
   const keysPresent = (Object.keys(detectedCounts) as CatalogMaterialKey[]).filter(
     (k) => (detectedCounts[k] ?? 0) > 0
@@ -380,34 +380,39 @@ export function evaluateCatalogCompatibility(
   );
   const utilizationRatio = totalDetectedQty > 0 ? totalUsedQty / totalDetectedQty : 1;
 
-  // Hard Disqualifier 3: When 5+ total items are uploaded, ban trivial tiny ideas (e.g., 2x Cap clip)
+  // Hard Disqualifier 3: When 5+ total items are uploaded, ban low-yield trivial ideas (<100g or <40% utilization)
   const isTinySingleGroupIdea =
-    (entry.group === "plastic_cap" || entry.group === "straw") && totalMinUsed <= 2;
-  if (totalDetectedQty >= 5 && isTinySingleGroupIdea && utilizationRatio < 0.35) {
-    return null;
+    (entry.group === "plastic_cap" || entry.group === "straw") && totalMinUsed <= 3;
+  if (totalDetectedQty >= 5 && !options.relaxed) {
+    if (isTinySingleGroupIdea) return null;
+    if (entry.wasteDivertedG < 100 && Object.keys(entry.minMaterials).length <= 1) {
+      return null;
+    }
+    if (utilizationRatio < 0.4 && entry.wasteDivertedG < 100) {
+      return null;
+    }
   }
 
   // Score: heavily reward high-yield, multi-material, functionally rich concepts
   let score = 20;
   score += totalMinUsed * 16;
   score += totalUsedQty * 8;
-  score += Object.keys(entry.minMaterials).length * 28;
-  score += optionalMatched * 10;
-  if (entry.group === "hybrid") score += 32;
+  score += Object.keys(entry.minMaterials).length * 32;
+  score += optionalMatched * 12;
+  score += Math.min(40, Math.round(entry.wasteDivertedG / 10));
+  if (entry.group === "hybrid") score += 38;
 
   // Strong utilization threshold bonus/penalty when user uploads larger hauls (5+ items)
   if (totalDetectedQty >= 5) {
     if (utilizationRatio >= 0.5) {
-      score += 65;
+      score += 70;
     } else if (utilizationRatio >= 0.4) {
-      score += 40;
-    } else if (utilizationRatio < 0.3) {
-      score -= 90;
+      score += 45;
     } else {
-      score -= 40;
+      score -= 100;
     }
-    if (totalUsedQty <= 2) {
-      score -= 80;
+    if (totalUsedQty <= 2 || entry.wasteDivertedG < 100) {
+      score -= 110;
     }
   }
 
@@ -469,10 +474,30 @@ export function selectTopCatalogCandidates(
     evaluateCatalogCompatibility(entry, counts, {
       goal: options.goal,
       excludeSet,
+      relaxed: false,
     })
   )
     .filter((c): c is ScoredCatalogCandidate => c !== null)
     .sort((a, b) => b.score - a.score);
+
+  if (scored.length < limit) {
+    const relaxedScored = IDEA_CATALOG.map((entry) =>
+      evaluateCatalogCompatibility(entry, counts, {
+        goal: options.goal,
+        excludeSet,
+        relaxed: true,
+      })
+    )
+      .filter((c): c is ScoredCatalogCandidate => c !== null)
+      .sort((a, b) => b.score - a.score);
+    const seen = new Set(scored.map((c) => c.entry.slug));
+    for (const candidate of relaxedScored) {
+      if (!seen.has(candidate.entry.slug)) {
+        scored.push(candidate);
+        seen.add(candidate.entry.slug);
+      }
+    }
+  }
 
   const picked: ScoredCatalogCandidate[] = [];
   const usedSlugs = new Set<string>();

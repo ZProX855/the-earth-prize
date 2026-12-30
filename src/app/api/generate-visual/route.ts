@@ -27,6 +27,7 @@ interface JsonVisualRequest {
   projectTitle?: string;
   visualArchetype?: VisualArchetype;
   itemsDetected?: DetectedWasteItem[];
+  materialVisualSpec?: string;
   width?: number;
   height?: number;
   guidance?: number;
@@ -97,6 +98,7 @@ export async function POST(req: Request) {
     let mode: VisualMode = "sketch";
     let customPrompt = "";
     let projectTitle = "";
+    let materialVisualSpec = "";
     let itemsDetected: DetectedWasteItem[] = [];
     let width = 1024;
     let height = 768;
@@ -114,6 +116,7 @@ export async function POST(req: Request) {
           : "sketch";
       customPrompt = String(form.get("prompt") ?? "").trim();
       projectTitle = String(form.get("projectTitle") ?? "").trim();
+      materialVisualSpec = String(form.get("materialVisualSpec") ?? "").trim();
       const w = Number(form.get("width"));
       const h = Number(form.get("height"));
       if (Number.isFinite(w) && w >= 256 && w <= 1536) width = Math.round(w);
@@ -142,6 +145,7 @@ export async function POST(req: Request) {
       mode = body.mode === "realistic" ? "realistic" : "sketch";
       customPrompt = (body.prompt ?? "").trim();
       projectTitle = (body.projectTitle ?? "").trim();
+      materialVisualSpec = (body.materialVisualSpec ?? "").trim();
       itemsDetected = Array.isArray(body.itemsDetected) ? body.itemsDetected : [];
       if (
         typeof body.width === "number" &&
@@ -204,13 +208,16 @@ export async function POST(req: Request) {
     let finalPrompt = customPrompt;
 
     if (!isExplicitEdit) {
+      const specClause = materialVisualSpec
+        ? ` Depict these exact raw materials from the user's photo: ${materialVisualSpec}.`
+        : "";
       if (catalogEntry && !customPrompt) {
         finalPrompt =
-          mode === "realistic"
+          (mode === "realistic"
             ? applyStyleDna(catalogEntry.realisticPrompt, "realistic")
-            : catalogEntry.sketchPrompt;
+            : catalogEntry.sketchPrompt) + specClause;
       } else if (customPrompt) {
-        finalPrompt = applyStyleDna(customPrompt, mode);
+        finalPrompt = applyStyleDna(customPrompt, mode) + specClause;
       } else {
         const materials =
           itemsDetected.length > 0
@@ -218,10 +225,11 @@ export async function POST(req: Request) {
                 .map((i) => `${i.quantity ?? 1} ${i.label} (${i.material})`)
                 .join(", ")
             : "recycled household materials";
-        finalPrompt = applyStyleDna(
-          `${projectTitle || "upcycled home organizer"} crafted cleanly from ${materials}`,
-          mode
-        );
+        finalPrompt =
+          applyStyleDna(
+            `${projectTitle || "upcycled home organizer"} crafted cleanly from ${materials}`,
+            mode
+          ) + specClause;
       }
     } else if (!finalPrompt) {
       return NextResponse.json(
@@ -256,13 +264,16 @@ export async function POST(req: Request) {
       inputImages: finalInputImages,
     };
 
-    // 4. Primary: Google Cloud Vertex AI ($300 credits) -> Silent Fallback: Cloudflare Flux-2
+    // 4. Primary: Google Cloud Vertex AI ($300 credits, hard 15s cap) -> Silent Fallback: Cloudflare Flux-2 (16s cap)
     let result;
     let vertexErrMessage = "";
 
     if (isVertexConfigured()) {
       try {
-        result = await generateOrEditImageWithVertex(genInput);
+        result = await generateOrEditImageWithVertex({
+          ...genInput,
+          timeoutMs: 15000,
+        });
       } catch (err) {
         vertexErrMessage = err instanceof Error ? err.message : String(err);
         console.warn(
@@ -274,7 +285,10 @@ export async function POST(req: Request) {
 
     if (!result) {
       try {
-        result = await generateOrEditImageCloudflare(genInput);
+        result = await generateOrEditImageCloudflare({
+          ...genInput,
+          timeoutMs: 16000,
+        });
       } catch (cfErr) {
         if (cfErr instanceof ImageProviderError) {
           throw cfErr;

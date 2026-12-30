@@ -461,6 +461,8 @@ export function StudioTab({
           steps: aiData.steps,
           finishing_tips: aiData.finishing_tips,
           best_finish_prompt: aiData.best_finish_prompt,
+          materialVisualSpec:
+            aiData.materialVisualSpec || idea.materialVisualSpec,
           stepImagesEnabled: Boolean(aiData.stepImagesEnabled ?? true),
           sourceMaterial:
             aiData.items_detected?.[0]?.material || selectedSample.material,

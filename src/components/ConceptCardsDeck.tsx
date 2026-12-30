@@ -13,7 +13,7 @@ import {
   Palette,
   RefreshCw,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hasSketchAsset } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
@@ -58,17 +58,98 @@ export function ConceptCardsDeck({
   );
   const [genErrors, setGenErrors] = useState<Record<string, string>>({});
   const requestedSlugsRef = useRef<Set<string>>(new Set());
+  const onSketchGeneratedRef = useRef(onSketchGenerated);
+  const itemsDetectedRef = useRef(itemsDetected);
+
+  useEffect(() => {
+    onSketchGeneratedRef.current = onSketchGenerated;
+  }, [onSketchGenerated]);
+
+  useEffect(() => {
+    itemsDetectedRef.current = itemsDetected;
+  }, [itemsDetected]);
 
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
 
-  // Preload local catalog sketches AND automatically fire parallel Flux-2 requests for missing ones
+  const generateSketchForIdea = useCallback(async (idea: ConceptIdea) => {
+    const slug = idea.slug?.trim().toLowerCase() || "";
+    if (!slug) return;
+
+    setPendingSlugs((prev) => {
+      const next = new Set(prev);
+      next.add(slug);
+      return next;
+    });
+    setGenErrors((prev) => {
+      if (!prev[slug]) return prev;
+      const copy = { ...prev };
+      delete copy[slug];
+      return copy;
+    });
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+
+    try {
+      const res = await fetch("/api/generate-visual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          slug,
+          mode: "sketch",
+          projectTitle: idea.title,
+          materialVisualSpec: idea.materialVisualSpec,
+          itemsDetected: itemsDetectedRef.current,
+          guidance: 5.0,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        imageUrl?: string;
+        imageDataUrl?: string;
+        error?: string;
+      };
+      const url = data.imageDataUrl || data.imageUrl;
+      if (!res.ok || !url) {
+        throw new Error(data.error || "Could not generate sketch.");
+      }
+      setGeneratedSketches((prev) => ({ ...prev, [slug]: url }));
+      onSketchGeneratedRef.current?.(slug, url);
+    } catch (err) {
+      const isAbort = err instanceof DOMException && err.name === "AbortError";
+      setGenErrors((prev) => ({
+        ...prev,
+        [slug]: isAbort
+          ? "Preview timed out (20s). Tap Retry Sketch."
+          : err instanceof Error
+            ? err.message
+            : "Could not generate sketch right now.",
+      }));
+    } finally {
+      clearTimeout(timer);
+      setPendingSlugs((prev) => {
+        const next = new Set(prev);
+        next.delete(slug);
+        return next;
+      });
+    }
+  }, []);
+
+  const batchSignature = ideas.map((i) => i.slug || i.id).join("|");
+  const ideasSnapshotRef = useRef(ideas);
+
+  useEffect(() => {
+    ideasSnapshotRef.current = ideas;
+  }, [ideas]);
+
+  // Preload local sketches AND fire capped parallel requests (concurrency=2) ONLY once per concept batch
   useEffect(() => {
     if (typeof window === "undefined") return;
-    let cancelled = false;
+    const batchIdeas = ideasSnapshotRef.current;
 
     const toGenerate: ConceptIdea[] = [];
-    for (const idea of ideas) {
+    for (const idea of batchIdeas) {
       const slug = idea.slug?.trim().toLowerCase() || "";
       if (!slug) continue;
       if (hasSketchAsset(slug) && idea.sketchImage) {
@@ -84,68 +165,22 @@ export function ConceptCardsDeck({
 
     if (toGenerate.length === 0) return;
 
-    setPendingSlugs((prev) => {
-      const next = new Set(prev);
-      toGenerate.forEach((i) => {
-        if (i.slug) next.add(i.slug.trim().toLowerCase());
-      });
-      return next;
-    });
+    const concurrency = 2;
+    let cursor = 0;
+    const runWorker = async () => {
+      while (cursor < toGenerate.length) {
+        const nextIdea = toGenerate[cursor++];
+        if (!nextIdea) break;
+        await generateSketchForIdea(nextIdea);
+      }
+    };
 
     void Promise.all(
-      toGenerate.map(async (idea) => {
-        const slug = idea.slug!.trim().toLowerCase();
-        try {
-          const res = await fetch("/api/generate-visual", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              slug,
-              mode: "sketch",
-              projectTitle: idea.title,
-              itemsDetected,
-              guidance: 5.0,
-            }),
-          });
-          const data = (await res.json().catch(() => ({}))) as {
-            imageUrl?: string;
-            imageDataUrl?: string;
-            error?: string;
-          };
-          const url = data.imageDataUrl || data.imageUrl;
-          if (!res.ok || !url) {
-            throw new Error(data.error || "Could not generate sketch.");
-          }
-          if (!cancelled) {
-            setGeneratedSketches((prev) => ({ ...prev, [slug]: url }));
-            onSketchGenerated?.(slug, url);
-          }
-        } catch (err) {
-          if (!cancelled) {
-            setGenErrors((prev) => ({
-              ...prev,
-              [slug]:
-                err instanceof Error
-                  ? err.message
-                  : "Could not generate sketch right now.",
-            }));
-          }
-        } finally {
-          if (!cancelled) {
-            setPendingSlugs((prev) => {
-              const next = new Set(prev);
-              next.delete(slug);
-              return next;
-            });
-          }
-        }
-      })
+      Array.from({ length: Math.min(concurrency, toGenerate.length) }, () =>
+        runWorker()
+      )
     );
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ideas, itemsDetected, onSketchGenerated]);
+  }, [batchSignature, generateSketchForIdea]);
 
   if (!currentIdea) return null;
 
@@ -347,7 +382,7 @@ export function ConceptCardsDeck({
                           </span>
                         ))}
                       </div>
-                      {isGeneratingCurrent && (
+                      {isGeneratingCurrent ? (
                         <span
                           data-drafting-shimmer="true"
                           className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/85 px-3 py-1 text-[10px] font-bold text-[#114B5F]"
@@ -355,7 +390,16 @@ export function ConceptCardsDeck({
                           <span className="h-1.5 w-1.5 animate-ping rounded-full bg-[#119DA4]" />
                           {lang === "ar" ? "جاري إعداد الرسم…" : "Drafting illustration…"}
                         </span>
-                      )}
+                      ) : currentError && slugKey ? (
+                        <button
+                          type="button"
+                          onClick={() => void generateSketchForIdea(currentIdea)}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3 py-1.5 text-[10px] font-bold text-[#C9FFE2] shadow-sm transition-transform hover:scale-105"
+                        >
+                          <RefreshCw size={11} />
+                          <span>{lang === "ar" ? "إعادة الرسم" : "Retry Sketch"}</span>
+                        </button>
+                      ) : null}
                     </div>
 
                     {isGeneratingCurrent && (

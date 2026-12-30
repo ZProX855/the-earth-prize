@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T17:30:10.193Z",
+  "generatedAt": "2026-12-30T19:51:59.545Z",
   "totalIdeas": 108,
   "counts": {
     "sketchExisting": 32,
@@ -265,8 +265,8 @@
       "archetype": "self_watering_planter",
       "sketchPath": "public/images/concepts/sketch/pet-self-watering-planter.webp",
       "realisticPath": "public/images/concepts/realistic/pet-self-watering-planter.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway clear ribbed PET bottle self-watering herb planter with inverted funnel and wick, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a clear ribbed PET bottle self-watering basil planter with jute base band, blue cap, wick, and green herb, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway clear ribbed PET plastic bottle self-watering herb planter with inverted funnel, blue cap, and a twisted cotton string or cloth strip wick dipping down into clean water below (NO plastic straw wick), clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a clear ribbed PET bottle self-watering basil planter with jute base band, inverted bottle funnel with blue cap, cotton string wick dipping into water below soil, and vibrant green basil, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "pet-vertical-herb-pod",
@@ -1040,13 +1040,13 @@
     },
     {
       "slug": "combo-bottle-straw-herb-planter",
-      "title": "Self-Watering Straw-Wick Herb Pod",
+      "title": "Top-Down Drip & Aeration Herb Planter",
       "category": "Gardening",
       "archetype": "self_watering_planter",
       "sketchPath": "public/images/concepts/sketch/combo-bottle-straw-herb-planter.webp",
       "realisticPath": "public/images/concepts/realistic/combo-bottle-straw-herb-planter.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway real clear transparent ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot): the inverted ribbed upper bottle funnel with its blue threaded plastic cap rests cleanly inside the clear lower bottle half water reservoir, with EXACTLY 1 slender trimmed plastic straw passing straight through a center hole in the blue cap down into pale blue water below, holding dark soil and small green basil leaves in the clear bottle funnel above, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a real crystal-clear ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot) finished with a natural jute twine base band: the inverted top bottle funnel with its blue plastic cap nests inside the clear lower water reservoir, EXACTLY 1 straight straw wick passes through the cap into clean water, and lush green basil grows in soil above, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a cutaway real clear transparent ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot): the inverted ribbed upper bottle funnel with its blue threaded plastic cap holds dark soil and small green basil leaves above a clear lower bottle water reservoir, with a folded cotton cloth strip wick through the cap hole AND 1 bent plastic straw inserted cleanly from the top soil edge as a root aeration & top-down watering funnel tube, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a real crystal-clear ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot) finished with a natural jute twine base band: the inverted top bottle funnel with blue cap holds lush basil in dark soil, a cotton strip passes through the cap into clean water, and 1 colorful bent plastic straw sits angled neatly in the soil rim as a top-down watering & aeration tube, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-cardboard-paper-frame",

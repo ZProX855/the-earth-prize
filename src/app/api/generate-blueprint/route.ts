@@ -31,6 +31,7 @@ interface GenerateBlueprintBody {
     slug?: string;
     sketchImage?: string;
     realisticImage?: string;
+    materialVisualSpec?: string;
     title: string;
     description: string;
     visual_archetype?: VisualArchetype;
@@ -140,35 +141,39 @@ export async function POST(req: Request) {
     const langRule =
       language === "ar"
         ? "ALL user-facing strings MUST be clear Modern Standard Arabic. Keep labels natural Arabic (NO underscores). Keep visual_prompt in English."
-        : "ALL user-facing strings MUST be simple, direct, kid-friendly English (short active sentences, e.g. 'Take two clean clear plastic PET bottles and cut horizontally 2 cm from the top rim.'). Use clean human labels like 'Cap 1', 'Bottle 1', 'Straw 1' (NEVER snake_case like plastic_cap_1).";
+        : "ALL user-facing strings MUST use super simple, direct, kid-friendly English that a 10-year-old can follow immediately — 1 or 2 short action-first sentences per step (e.g. 'Rinse the bottles and dry them well.', 'Draw a line 12 cm up from the bottom.', 'Ask an adult to help cut along the line with scissors.'). Use clean human labels like 'Cap 1', 'Bottle 1', 'Straw 1' (NEVER snake_case).";
+
+    const materialSpecLine = body.selectedIdea?.materialVisualSpec
+      ? `\nExact raw materials in user's photo (preserve these exact shapes/colors in every visual_prompt): ${body.selectedIdea.materialVisualSpec}.`
+      : "";
 
     const systemInstruction = `Lead Circular Fabrication Engineer. ${langRule}
-MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (ignore the calibration coin as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
+MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (strictly IGNORE any calibration coin or card as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws not in detected items.
+REAL-WORLD FUNCTION RULE: Plastic straws CANNOT wick water upward by capillary action—for planters, use a folded cotton cloth strip, cotton string, or paper towel as a wick through the cap, OR use a plastic straw strictly as a top-down gravity watering/aeration tube.
 NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design specifically uses a flat cardboard joint or bottle cap screw.
-Create a COMPLETE, ZERO-SKIPPED-DETAIL STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
-Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${goldenContext}${feedbackContext}
+Create a KID-FRIENDLY, ULTRA-CLEAR STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
+Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}
 
-DYNAMIC MICRO-STEP RULES (6 to 10 clear, kid-friendly single-action steps — NEVER skip physical actions):
-Include dedicated steps whenever applicable to the build:
-- Step 1 ("inventory"): List exact quantities, human-readable item labels, visual_profile, and cm sizes.
-- Measuring & marking ("measure_mark") with total_cm, keep_cm, base_width_cm.
-- Cutting bottle/box ("cut_prep") with keep_cm, discard_cm, show_discard: true.
-- Trimming/discarding the bent elbow of a straw ("trim_straw") stating exact kept straight cm.
-- Punching center hole in cap ("punch_hole") with exact hole_cm.
-- Threading/joining ("thread_straw"), glue application & cure time ("glue_cure"), fill steps ("fill_water" / "fill_soil") if planter.
-- Assembly alignment ("assembly") and Final safety check ("final").
+CONCISE STEP COUNT RULE (STRICTLY 5 TO 7 STEPS MAX — NEVER bloat into 8+ steps):
+Combine small prep motions into clean logical milestones so there are strictly 5, 6, or 7 cards total:
+- Step 1 ("inventory"): Gather, rinse, and dry your exact parts (list exact counts & cm sizes).
+- Step 2 ("measure_mark"): Draw clear lines and hole marks with exact cm measurements.
+- Step 3 ("cut_prep"): Ask an adult for help cutting along marked lines (include keep_cm, discard_cm, show_discard: true).
+- Step 4–6 ("punch_hole" / "assembly" / "glue_cure" / "fill_soil" / "fill_water"): Put parts together clearly step by step with exact cm levels or glue drying time.
+- Last Step ("final"): Check sharp edges, stability, and how to use it safely.
 
 CRITICAL VISUAL_PROMPT RULE (required on EVERY step):
 Write a detailed, exact "visual_prompt" in English matching this exact editorial line-art catalog template:
-"Minimalist editorial catalog line-art illustration of [exact step action and physical parts], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero logos, 4:3 composition."
+"Minimalist editorial catalog line-art illustration of [exact step action and physical parts matching the photo's exact bottle/cap/straw/box shapes], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero logos, 4:3 composition."
 For ANY cutting/trimming step, explicitly append: "The cut line marked clearly with a dashed line and labeled with '[X] cm', cutting the [target part], with clearly visible parts to keep and parts to discard, in precise isometric line-art style."
 
 MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
-1) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
-2) Every bent straw / cap hole / edge-smoothing / dry-fit / glue curing duration is its own separate atomic step.
-3) Final step explicitly checks rim finger-safety, balance stability, and material suitability.
-4) Zero snake_case strings in target_items or titles, NEVER use vague placeholder labels like "Top Detail" or "Base Unit".
-5) STRICT DOMAIN CONSISTENCY: NEVER output "wick", "soil", or "water reservoir" unless this project is a planter ("self_watering_planter" / "vertical_planter").
+1) Total steps array length MUST be between 5 and 7 inclusive.
+2) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
+3) NEVER claim a plastic straw wicks water upward by capillary action.
+4) Final step explicitly checks rim finger-safety, balance stability, and material suitability.
+5) Zero snake_case strings in target_items or titles, NEVER use vague labels like "Top Detail" or "Base Unit".
+6) STRICT DOMAIN CONSISTENCY: NEVER output "wick", "soil", or "water reservoir" unless this project is a planter ("self_watering_planter" / "vertical_planter").
 
 Return STRICT COMPACT JSON:
 {
@@ -581,6 +586,7 @@ ${JSON.stringify(parsed)}`;
       fallback: false,
       blueprint: {
         slug: body.selectedIdea?.slug,
+        materialVisualSpec: body.selectedIdea?.materialVisualSpec,
         sketchImage:
           body.selectedIdea?.sketchImage ||
           (body.selectedIdea?.slug
