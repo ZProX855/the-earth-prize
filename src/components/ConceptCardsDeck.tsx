@@ -25,6 +25,7 @@ interface ConceptCardsDeckProps {
   itemsDetected: DetectedWasteItem[];
   safetyBadge: string;
   onSelectIdea: (idea: ConceptIdea) => void;
+  onSketchGenerated?: (slug: string, dataUrl: string) => void;
   onRefreshIdeas: () => void;
   isRefreshing?: boolean;
   onBack: () => void;
@@ -37,6 +38,7 @@ export function ConceptCardsDeck({
   itemsDetected,
   safetyBadge,
   onSelectIdea,
+  onSketchGenerated,
   onRefreshIdeas,
   isRefreshing = false,
   onBack,
@@ -116,6 +118,7 @@ export function ConceptCardsDeck({
           }
           if (!cancelled) {
             setGeneratedSketches((prev) => ({ ...prev, [slug]: url }));
+            onSketchGenerated?.(slug, url);
           }
         } catch (err) {
           if (!cancelled) {
@@ -142,7 +145,7 @@ export function ConceptCardsDeck({
     return () => {
       cancelled = true;
     };
-  }, [ideas, itemsDetected]);
+  }, [ideas, itemsDetected, onSketchGenerated]);
 
   if (!currentIdea) return null;
 

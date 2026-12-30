@@ -461,7 +461,7 @@ export function StudioTab({
           steps: aiData.steps,
           finishing_tips: aiData.finishing_tips,
           best_finish_prompt: aiData.best_finish_prompt,
-          muapiConfigured: Boolean(aiData.muapiConfigured),
+          stepImagesEnabled: Boolean(aiData.stepImagesEnabled ?? true),
           sourceMaterial:
             aiData.items_detected?.[0]?.material || selectedSample.material,
           toolLevel,
@@ -1119,6 +1119,15 @@ export function StudioTab({
                 itemsDetected={detectedItems}
                 safetyBadge={safetyBadge}
                 onSelectIdea={handleGenerateBlueprintForIdea}
+                onSketchGenerated={(slug, dataUrl) => {
+                  setConceptIdeas((prev) =>
+                    prev.map((item) =>
+                      item.slug?.toLowerCase() === slug.toLowerCase()
+                        ? { ...item, sketchImage: dataUrl }
+                        : item
+                    )
+                  );
+                }}
                 onRefreshIdeas={handleShowDifferentIdeas}
                 onBack={() => setStage(2)}
                 t={t}

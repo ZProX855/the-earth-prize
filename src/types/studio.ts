@@ -179,7 +179,7 @@ export interface BlueprintPlan {
   steps: BlueprintStepCard[];
   finishing_tips: string[];
   best_finish_prompt: string;
-  muapiConfigured?: boolean;
+  stepImagesEnabled?: boolean;
   // UI Metadata
   sourceMaterial: string;
   toolLevel: ToolOption;

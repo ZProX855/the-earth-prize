@@ -219,7 +219,7 @@ export async function generateStructuredJsonWithFailover(params: {
   // Provider 1: Gemini Primary (gemini-3.8-flash)
   if (params.geminiKey) {
     try {
-      return { text: await callGeminiModel("gemini-3.8-flash", 10000) };
+      return { text: await callGeminiModel("gemini-3.8-flash", 15000) };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       failures.push(msg);

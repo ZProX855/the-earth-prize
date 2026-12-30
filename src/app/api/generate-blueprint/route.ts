@@ -10,11 +10,7 @@ import {
   parseModelJson,
 } from "@/lib/gemini";
 import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
-import {
-  ensureStepVisualPromptDNA,
-  generateStepImageWithMuapi,
-  isMuapiConfigured,
-} from "@/lib/imageProviders/muapiNanoBanana";
+import { ensureStepVisualPromptDNA } from "@/lib/styleReferences";
 import type {
   DetectedWasteItem,
   StepCardType,
@@ -574,37 +570,7 @@ ${JSON.stringify(parsed)}`;
       );
     }
 
-    const muapiConfigured = isMuapiConfigured();
-    // Optional synchronous dispatch when caller explicitly sets dispatchStepImages: true
-    const finalSteps =
-      body.dispatchStepImages && muapiConfigured
-        ? await Promise.all(
-            normalizedSteps.map(async (step) => {
-              try {
-                const imgRes = await generateStepImageWithMuapi({
-                  prompt: step.visual_prompt,
-                  aspectRatio: "4:3",
-                  pollIntervalMs: 2000,
-                  timeoutMs: 28000,
-                });
-                return {
-                  ...step,
-                  step_image_url: imgRes.imageUrl,
-                  step_image_status: "ready" as const,
-                };
-              } catch (err) {
-                return {
-                  ...step,
-                  step_image_status: "error" as const,
-                  step_image_error:
-                    err instanceof Error
-                      ? err.message
-                      : "Step illustration failed.",
-                };
-              }
-            })
-          )
-        : normalizedSteps;
+    const finalSteps = normalizedSteps;
 
     const projectTitle =
       parsed.project_title ||
@@ -650,7 +616,7 @@ ${JSON.stringify(parsed)}`;
           ? parsed.tools_required
           : tools,
         steps: finalSteps,
-        muapiConfigured,
+        stepImagesEnabled: true,
         finishing_tips:
           Array.isArray(parsed.finishing_tips) &&
           parsed.finishing_tips.length > 0

@@ -1,10 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import {
   AlertTriangle,
   Award,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Download,
   Droplets,
@@ -22,7 +24,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BlueprintCanvas } from "@/components/BlueprintCanvas";
 import {
   hasRealisticAsset,
   hasSketchAsset,
@@ -115,10 +116,11 @@ export function BlueprintCarousel({
   lang,
   isSavedView = false,
 }: BlueprintCarouselProps) {
-  const [activeJumpIdx, setActiveJumpIdx] = useState(0);
-  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const pillRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Per-step Muapi Nano-Banana-3 illustration states
+  // Cached per-step Vertex AI editorial line-art illustrations (Reference Chained)
   const [stepImages, setStepImages] = useState<Record<number, StepImageState>>(
     () => {
       const init: Record<number, StepImageState> = {};
@@ -132,7 +134,12 @@ export function BlueprintCarousel({
       return init;
     }
   );
-  const autoDispatchedRef = useRef<Set<string>>(new Set());
+  const stepImagesRef = useRef<Record<number, StepImageState>>(stepImages);
+  useEffect(() => {
+    stepImagesRef.current = stepImages;
+  }, [stepImages]);
+
+  const chainStartedRef = useRef<Set<string>>(new Set());
 
   // Finishing & Dual-Visual state
   const [finishView, setFinishView] = useState<"sketch" | "realistic">("sketch");
@@ -150,7 +157,7 @@ export function BlueprintCarousel({
   const [editFile, setEditFile] = useState<File | null>(null);
   const requestedRealisticRef = useRef<Set<string>>(new Set());
 
-  // Save/Download confirmation
+  // Save/Download notice
   const [savedLocallyNotice, setSavedLocallyNotice] = useState(false);
 
   // Feedback & Rating Memory state
@@ -161,9 +168,28 @@ export function BlueprintCarousel({
   const [feedbackSent, setFeedbackSent] = useState(false);
 
   const totalSteps = blueprint.steps.length;
+  const currentStep = blueprint.steps[activeIndex] ?? blueprint.steps[0];
+  const currentStepImage = stepImages[currentStep.step_number] ?? {
+    status: "idle" as const,
+  };
+  const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
 
-  const generateSingleStepImage = useCallback(
-    async (step: BlueprintStepCard) => {
+  useEffect(() => {
+    const pill = pillRefs.current[activeIndex];
+    if (pill) {
+      pill.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+  }, [activeIndex]);
+
+  const generateStepImageChained = useCallback(
+    async (
+      step: BlueprintStepCard,
+      previousStepDataUrl?: string
+    ): Promise<string | undefined> => {
       const num = step.step_number;
       setStepImages((prev) => ({
         ...prev,
@@ -171,18 +197,30 @@ export function BlueprintCarousel({
       }));
 
       try {
+        const targetSketch =
+          blueprint.sketchImage && blueprint.sketchImage.startsWith("data:")
+            ? blueprint.sketchImage
+            : undefined;
+
         const res = await fetch("/api/generate-step-image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            slug: bpSlug,
             step_number: num,
+            total_steps: blueprint.steps.length,
             title: step.title,
             instruction: step.instruction,
+            target_items: step.target_items,
             card_type: step.card_type,
             keep_cm: step.keep_cm,
             discard_cm: step.discard_cm,
             prompt: step.visual_prompt || step.instruction,
-            aspect_ratio: "4:3",
+            previous_step_image:
+              previousStepDataUrl && previousStepDataUrl.startsWith("data:")
+                ? previousStepDataUrl
+                : undefined,
+            target_sketch_image: targetSketch,
           }),
         });
         const data = (await res.json().catch(() => ({}))) as {
@@ -198,6 +236,7 @@ export function BlueprintCarousel({
           ...prev,
           [num]: { url: data.imageUrl, status: "ready", error: undefined },
         }));
+        return data.imageUrl;
       } catch (err) {
         setStepImages((prev) => ({
           ...prev,
@@ -210,39 +249,45 @@ export function BlueprintCarousel({
                 : "Could not generate step illustration.",
           },
         }));
+        return undefined;
       }
     },
-    []
+    [bpSlug, blueprint.sketchImage, blueprint.steps.length]
   );
 
-  // Automatically dispatch Muapi Nano-Banana-3 step illustrations when MUAPI_KEY is configured
+  // SEQUENTIAL REFERENCE CHAINING:
+  // Step 1 references final `sketchImage` -> Step N references Step N-1 + final `sketchImage`
   useEffect(() => {
-    if (isSavedView || !blueprint.muapiConfigured) return;
-    if (autoDispatchedRef.current.has(blueprint.id)) return;
-    autoDispatchedRef.current.add(blueprint.id);
+    if (isSavedView || blueprint.stepImagesEnabled === false) return;
+    if (chainStartedRef.current.has(blueprint.id)) return;
+    chainStartedRef.current.add(blueprint.id);
 
-    const queue = blueprint.steps.filter((s) => !s.step_image_url);
-    if (queue.length === 0) return;
-
-    const concurrency = 3;
-    let cursor = 0;
-    const worker = async () => {
-      while (cursor < queue.length) {
-        const current = queue[cursor++];
-        if (!current) break;
-        await generateSingleStepImage(current);
+    let cancelled = false;
+    const runChain = async () => {
+      let prevImageUrl: string | undefined = undefined;
+      for (const step of blueprint.steps) {
+        if (cancelled) break;
+        const existing = stepImagesRef.current[step.step_number]?.url || step.step_image_url;
+        if (existing) {
+          prevImageUrl = existing;
+          continue;
+        }
+        const generated = await generateStepImageChained(step, prevImageUrl);
+        if (generated) {
+          prevImageUrl = generated;
+        }
       }
     };
 
-    void Promise.all(
-      Array.from({ length: Math.min(concurrency, queue.length) }, () => worker())
-    );
-  }, [blueprint.id, blueprint.muapiConfigured, blueprint.steps, isSavedView, generateSingleStepImage]);
+    void runChain();
+    return () => {
+      cancelled = true;
+    };
+  }, [blueprint.id, blueprint.stepImagesEnabled, blueprint.steps, isSavedView, generateStepImageChained]);
 
-  // Automatically fetch missing Realistic Finish via Cloudflare Flux-2 when selected
+  // Automatically fetch missing Realistic Finish via Vertex AI using THAT exact concept's sketch
   useEffect(() => {
     if (finishView !== "realistic") return;
-    const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
     if (!bpSlug) return;
     if (hasRealisticAsset(bpSlug) || generatedPreviews.realistic) return;
     if (requestedRealisticRef.current.has(bpSlug)) return;
@@ -307,7 +352,7 @@ export function BlueprintCarousel({
     };
   }, [
     finishView,
-    blueprint.slug,
+    bpSlug,
     blueprint.project_title,
     blueprint.items_detected,
     blueprint.sketchImage,
@@ -345,12 +390,27 @@ export function BlueprintCarousel({
     }
   };
 
-  const jumpToStep = (idx: number) => {
-    setActiveJumpIdx(idx);
-    const el = cardRefs.current[idx];
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const goTo = (nextIdx: number) => {
+    if (nextIdx < 0 || nextIdx >= totalSteps) return;
+    setDirection(nextIdx > activeIndex ? 1 : -1);
+    setActiveIndex(nextIdx);
+  };
+
+  const handleDragEnd = (
+    _event: MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo
+  ) => {
+    if (info.offset.x < -50 && activeIndex < totalSteps - 1) {
+      goTo(activeIndex + 1);
+    } else if (info.offset.x > 50 && activeIndex > 0) {
+      goTo(activeIndex - 1);
     }
+  };
+
+  const handleRegenerateCurrentStep = () => {
+    const prevStep = activeIndex > 0 ? blueprint.steps[activeIndex - 1] : undefined;
+    const prevUrl = prevStep ? stepImages[prevStep.step_number]?.url : undefined;
+    void generateStepImageChained(currentStep, prevUrl);
   };
 
   const handleDownloadAndSave = () => {
@@ -387,7 +447,7 @@ export function BlueprintCarousel({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${blueprint.slug || "circular-blueprint"}-manual.html`;
+      a.download = `${bpSlug || "circular-blueprint"}-manual.html`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -413,12 +473,15 @@ export function BlueprintCarousel({
   };
 
   const co2Kg = (blueprint.impact_metrics.co2_prevented_g / 1000).toFixed(2);
+  const readyCount = blueprint.steps.filter(
+    (s) => stepImages[s.step_number]?.status === "ready"
+  ).length;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
+      transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
       className="space-y-4"
     >
       {/* Header Summary Card */}
@@ -457,7 +520,6 @@ export function BlueprintCarousel({
           {blueprint.safety_status.warning}
         </p>
 
-        {/* Estimated Impact Pill + Step Count */}
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#49974E]/25 bg-[#F4F8F7] px-3 py-1.5 text-xs font-bold text-[#49974E]">
             <Leaf size={13} />
@@ -469,47 +531,353 @@ export function BlueprintCarousel({
             ~{blueprint.impact_metrics.estimated_value_saved_egp} EGP
           </span>
           <span className="rounded-full border border-[#DCE6E4] bg-white px-3 py-1.5 text-[11px] font-bold text-[#114B5F]">
-            {totalSteps} {lang === "ar" ? "خطوات" : "steps"}
+            {readyCount}/{totalSteps}{" "}
+            {lang === "ar" ? "صور جاهزة" : "illustrations"}
           </span>
         </div>
+      </div>
 
-        {/* Download / Save Blueprint CTA */}
-        <div className="mt-4 flex gap-2">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.97 }}
-            onClick={handleDownloadAndSave}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#49974E] py-3 text-xs font-bold text-white shadow-[0_8px_20px_rgba(73,151,78,0.24)]"
-          >
-            <Download size={15} />
-            <span>
-              {savedLocallyNotice || builtConfirmed
-                ? lang === "ar"
-                  ? "تم الحفظ وتحميل المخطط"
-                  : "Saved — Download Again"
-                : lang === "ar"
-                  ? "حفظ وتحميل المخطط"
-                  : "Download / Save Blueprint"}
+      {/* Sleek Single-Card Blueprint Carousel (NO vertical SVG timeline) */}
+      <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
+        {/* Carousel Navigation Header */}
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <span className="rounded-full bg-[#C9FFE2] px-3 py-1 text-[11px] font-bold text-[#114B5F]">
+            {cardBadgeLabel(currentStep.card_type)}
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              disabled={activeIndex === 0}
+              onClick={() => goTo(activeIndex - 1)}
+              aria-label="Previous step"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] text-[#114B5F] disabled:opacity-35"
+            >
+              <ChevronLeft size={16} />
+            </motion.button>
+            <span className="min-w-[66px] text-center text-xs font-bold text-[#114B5F]">
+              Step {activeIndex + 1} / {totalSteps}
             </span>
-          </motion.button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              disabled={activeIndex === totalSteps - 1}
+              onClick={() => goTo(activeIndex + 1)}
+              aria-label="Next step"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] text-[#114B5F] disabled:opacity-35"
+            >
+              <ChevronRight size={16} />
+            </motion.button>
+          </div>
         </div>
 
-        {/* Quick-Jump Step Pills */}
-        <div className="no-scrollbar mt-3.5 flex items-center gap-1.5 overflow-x-auto border-t border-[#DCE6E4] pt-3">
+        {/* Smooth Progress Bar */}
+        <div className="mb-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F4F8F7]">
+          <motion.div
+            animate={{
+              width: `${Math.round(((activeIndex + 1) / Math.max(1, totalSteps)) * 100)}%`,
+            }}
+            transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+            className="h-full rounded-full bg-gradient-to-r from-[#119DA4] to-[#49974E]"
+          />
+        </div>
+
+        {/* Active Step Card */}
+        <div className="overflow-hidden">
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={`${blueprint.id}-step-${currentStep.step_number}-${activeIndex}`}
+              custom={direction}
+              initial={{ opacity: 0, x: direction > 0 ? 22 : -22 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: direction > 0 ? -22 : 22 }}
+              transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.18}
+              onDragEnd={handleDragEnd}
+              className="cursor-grab space-y-3.5 active:cursor-grabbing"
+            >
+              {/* Real Generated 4:3 Editorial Line-Art Illustration (Zero inline SVG fallback) */}
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
+                {currentStepImage.url ? (
+                  <>
+                    <img
+                      src={currentStepImage.url}
+                      alt={`Step ${currentStep.step_number}: ${currentStep.title}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <a
+                      href={currentStepImage.url}
+                      download={`${bpSlug || "blueprint"}-step-${currentStep.step_number}.png`}
+                      aria-label="Download step illustration"
+                      className="absolute bottom-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE6E4] bg-white/95 text-[#114B5F] shadow-sm hover:scale-105"
+                    >
+                      <Download size={14} />
+                    </a>
+                  </>
+                ) : (
+                  <div
+                    className="relative flex h-full w-full flex-col items-center justify-center px-5 text-center"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(to right, rgba(17,75,95,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.05) 1px, transparent 1px)",
+                      backgroundSize: "24px 24px",
+                    }}
+                  >
+                    {currentStepImage.status === "error" ? (
+                      <>
+                        <AlertTriangle size={24} className="mb-2 text-amber-600" />
+                        <p className="text-xs font-bold text-[#114B5F]">
+                          {lang === "ar"
+                            ? "تعذر رسم هذه الخطوة"
+                            : "Illustration temporarily unavailable"}
+                        </p>
+                        {currentStepImage.error && (
+                          <p className="mt-1 max-w-[260px] text-[10px] text-[#4A6068]">
+                            {currentStepImage.error}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleRegenerateCurrentStep}
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
+                        >
+                          <RefreshCw size={12} />
+                          <span>{lang === "ar" ? "إعادة المحاولة" : "Retry Step"}</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Loader2
+                          size={26}
+                          className="mb-2.5 animate-spin text-[#119DA4]"
+                        />
+                        <p className="text-xs font-bold text-[#114B5F]">
+                          {currentStepImage.status === "generating"
+                            ? lang === "ar"
+                              ? `جاري رسم الخطوة ${currentStep.step_number}…`
+                              : `Illustrating Step ${currentStep.step_number}…`
+                            : lang === "ar"
+                              ? `الخطوة ${currentStep.step_number} في الانتظار…`
+                              : `Queued Step ${currentStep.step_number}…`}
+                        </p>
+                        <p className="mt-1 max-w-[240px] text-[10px] text-[#4A6068]">
+                          {currentStep.step_number === 1
+                            ? lang === "ar"
+                              ? "مطابقة الخامات الأصلية وأسلوب الكتالوج"
+                              : "Matching starting materials to target sketch"
+                            : lang === "ar"
+                              ? `البناء تدريجياً من الخطوة ${currentStep.step_number - 1}`
+                              : `Chaining geometry directly from Step ${currentStep.step_number - 1}`}
+                        </p>
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#C9FFE2]/28 to-transparent"
+                        />
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Title + Materials */}
+              <div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {currentStep.target_items.map((target) => (
+                    <span
+                      key={target}
+                      className="rounded-full bg-[#114B5F] px-2.5 py-0.5 text-[10px] font-bold text-[#C9FFE2]"
+                    >
+                      {formatHumanLabel(target, lang)}
+                    </span>
+                  ))}
+                </div>
+                <h3 className="mt-2 font-serif text-lg font-semibold leading-snug text-[#114B5F]">
+                  Step {currentStep.step_number}: {currentStep.title}
+                </h3>
+              </div>
+
+              {/* Exact cm Measurement Pills */}
+              {(currentStep.total_cm ||
+                currentStep.keep_cm ||
+                currentStep.discard_cm ||
+                currentStep.hole_cm ||
+                currentStep.pebbles_cm ||
+                currentStep.soil_cm) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {currentStep.total_cm && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                      <Ruler size={11} className="text-[#119DA4]" />
+                      Total: {currentStep.total_cm} cm
+                    </span>
+                  )}
+                  {currentStep.keep_cm && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                      {currentStep.card_type === "fill_water" ? (
+                        <Droplets size={11} className="text-[#119DA4]" />
+                      ) : (
+                        <Scissors size={11} className="text-[#49974E]" />
+                      )}
+                      Keep: {currentStep.keep_cm} cm
+                    </span>
+                  )}
+                  {currentStep.discard_cm && (
+                    <span className="rounded-full border border-dashed border-[#4A6068]/40 bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-semibold text-[#4A6068]">
+                      Discard: {currentStep.discard_cm} cm
+                    </span>
+                  )}
+                  {currentStep.hole_cm && (
+                    <span className="rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                      Hole Ø: {currentStep.hole_cm} cm
+                    </span>
+                  )}
+                  {currentStep.pebbles_cm && (
+                    <span className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                      Pebbles: {currentStep.pebbles_cm} cm
+                    </span>
+                  )}
+                  {currentStep.soil_cm && (
+                    <span className="rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                      Soil: {currentStep.soil_cm} cm
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Short Clear Instruction */}
+              <p className="rounded-2xl bg-[#F4F8F7] p-3.5 text-xs leading-relaxed text-[#4A6068]">
+                {currentStep.instruction}
+              </p>
+
+              {/* Materials & Tools Snapshot on Step 1 */}
+              {currentStep.card_type === "inventory" && (
+                <div className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {blueprint.items_detected.map((item) => (
+                      <span
+                        key={item.id}
+                        className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
+                      >
+                        {(item.quantity ?? 1) > 1 ? `${item.quantity}× ` : "1× "}
+                        {formatHumanLabel(item.label, lang)} • {item.dimensions_cm}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {blueprint.tools_required.map((tool) => (
+                      <span
+                        key={tool}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2]/65 px-2.5 py-0.5 text-[10px] font-semibold text-[#114B5F]"
+                      >
+                        <Wrench size={10} className="text-[#119DA4]" />
+                        {tool}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Regenerate Active Step + Next/Prev Hint */}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={currentStepImage.status === "generating"}
+                  onClick={handleRegenerateCurrentStep}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-1.5 text-[11px] font-bold text-[#114B5F] transition-colors hover:border-[#119DA4] hover:bg-[#C9FFE2]/40 disabled:opacity-55"
+                >
+                  <RefreshCw
+                    size={12}
+                    className={`text-[#119DA4] ${currentStepImage.status === "generating" ? "animate-spin" : ""}`}
+                  />
+                  <span>
+                    {currentStepImage.status === "generating"
+                      ? lang === "ar"
+                        ? "جاري…"
+                        : "Drawing…"
+                      : lang === "ar"
+                        ? "إعادة رسم الخطوة"
+                        : "Regenerate Step"}
+                  </span>
+                </button>
+
+                {activeIndex < totalSteps - 1 && (
+                  <button
+                    type="button"
+                    onClick={() => goTo(activeIndex + 1)}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
+                  >
+                    <span>{lang === "ar" ? "التالي" : "Next Step"}</span>
+                    <ChevronRight size={13} />
+                  </button>
+                )}
+              </div>
+
+              {/* Final Step CTA */}
+              {(currentStep.card_type === "final" ||
+                activeIndex === totalSteps - 1) && (
+                <div className="space-y-3 border-t border-[#DCE6E4] pt-3">
+                  <div className="flex items-center justify-between rounded-2xl bg-[#C9FFE2]/65 px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <Award size={16} className="text-[#49974E]" />
+                      <span className="text-xs font-bold text-[#114B5F]">
+                        {blueprint.impact_metrics.waste_diverted_g}g{" "}
+                        {t.studio.concepts.wasteSaved}
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold text-[#49974E]">
+                      -{co2Kg}kg CO₂
+                    </span>
+                  </div>
+
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    onClick={handleDownloadAndSave}
+                    className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-bold shadow-[0_10px_24px_rgba(73,151,78,0.28)] transition-colors ${
+                      builtConfirmed || savedLocallyNotice
+                        ? "bg-[#114B5F] text-[#C9FFE2]"
+                        : "bg-[#49974E] text-white"
+                    }`}
+                  >
+                    <Hammer size={16} />
+                    <span>
+                      {isSavedView
+                        ? t.studio.blueprint.verifiedInActivity
+                        : builtConfirmed || savedLocallyNotice
+                          ? lang === "ar"
+                            ? "تم الحفظ والتحميل"
+                            : "Saved — Download Manual"
+                          : lang === "ar"
+                            ? "حفظ وتحميل المخطط"
+                            : "Download / Save Blueprint"}
+                    </span>
+                  </motion.button>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Scrollable Numbered Step Pills (1 2 3 4...) */}
+        <div className="no-scrollbar mt-4 flex items-center gap-1.5 overflow-x-auto border-t border-[#DCE6E4] pt-3">
           {blueprint.steps.map((s, idx) => {
-            const imgState = stepImages[s.step_number];
-            const isActive = idx === activeJumpIdx;
-            const isReady = imgState?.status === "ready";
+            const isCurrent = idx === activeIndex;
+            const imgReady = stepImages[s.step_number]?.status === "ready";
             return (
               <button
-                key={`jump-${s.step_number}-${idx}`}
+                key={`${s.step_number}-${idx}`}
+                ref={(el) => {
+                  pillRefs.current[idx] = el;
+                }}
                 type="button"
-                onClick={() => jumpToStep(idx)}
+                onClick={() => goTo(idx)}
                 aria-label={`View step ${idx + 1}`}
                 className={`flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-bold transition-all ${
-                  isActive
+                  isCurrent
                     ? "bg-[#119DA4] text-white shadow-sm"
-                    : isReady
+                    : imgReady
                       ? "bg-[#C9FFE2] text-[#114B5F]"
                       : "border border-[#DCE6E4] bg-[#F4F8F7] text-[#4A6068]"
                 }`}
@@ -521,276 +889,7 @@ export function BlueprintCarousel({
         </div>
       </div>
 
-      {/* Vertical Step-by-Step Card Timeline */}
-      <div className="relative space-y-4">
-        {/* Continuous Vertical Timeline Track */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-6 start-[15px] top-6 w-[2px] bg-gradient-to-b from-[#119DA4]/50 via-[#49974E]/35 to-[#DCE6E4]"
-        />
-
-        {blueprint.steps.map((step, idx) => {
-          const imgState = stepImages[step.step_number] ?? {
-            status: "idle" as const,
-          };
-          const isGeneratingStep = imgState.status === "generating";
-          const hasStepImage = Boolean(imgState.url);
-
-          return (
-            <motion.div
-              key={`${blueprint.id}-step-${step.step_number}-${idx}`}
-              ref={(el) => {
-                cardRefs.current[idx] = el;
-              }}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.35,
-                delay: Math.min(idx * 0.04, 0.25),
-                ease: EASE_EDITORIAL,
-              }}
-              className="relative flex gap-3"
-            >
-              {/* Timeline Milestone Dot */}
-              <div className="relative z-10 flex w-8 shrink-0 flex-col items-center pt-4">
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold shadow-sm transition-colors ${
-                    hasStepImage
-                      ? "bg-[#49974E] text-white"
-                      : isGeneratingStep
-                        ? "animate-pulse bg-[#119DA4] text-white"
-                        : "border border-[#119DA4]/40 bg-white text-[#114B5F]"
-                  }`}
-                >
-                  {step.step_number}
-                </span>
-              </div>
-
-              {/* Step Card */}
-              <div className="min-w-0 flex-1 space-y-3 rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_24px_rgb(17,75,95,0.06)]">
-                {/* Step Title & Badge */}
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                      {cardBadgeLabel(step.card_type)}
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#4A6068]">
-                      Fig. {String(step.step_number).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <h3 className="font-serif text-[17px] font-semibold leading-snug text-[#114B5F]">
-                    Step {step.step_number}: {step.title}
-                  </h3>
-                </div>
-
-                {/* 4:3 Editorial Line-Art Illustration (Muapi Nano-Banana-3 or BlueprintCanvas fallback) */}
-                <div className="relative overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
-                  {hasStepImage ? (
-                    <div className="aspect-[4/3] w-full overflow-hidden">
-                      <img
-                        src={imgState.url}
-                        alt={`Step ${step.step_number}: ${step.title}`}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  ) : isGeneratingStep ? (
-                    <div className="relative flex aspect-[4/3] w-full flex-col items-center justify-center bg-[#FAFDFC] px-4 text-center">
-                      <Loader2
-                        size={24}
-                        className="mb-2 animate-spin text-[#119DA4]"
-                      />
-                      <p className="text-xs font-bold text-[#114B5F]">
-                        {lang === "ar"
-                          ? `جاري رسم الخطوة ${step.step_number}…`
-                          : `Illustrating Step ${step.step_number}…`}
-                      </p>
-                      <p className="mt-0.5 text-[10px] text-[#4A6068]">
-                        {lang === "ar"
-                          ? "رسم خطي هندسي بدقة ٤:٣"
-                          : "Rendering 4:3 catalog line-art"}
-                      </p>
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#C9FFE2]/28 to-transparent"
-                      />
-                    </div>
-                  ) : (
-                    <BlueprintCanvas
-                      mode={step.card_type}
-                      visualArchetype={
-                        step.visual_archetype || blueprint.visual_archetype
-                      }
-                      step={step}
-                      sceneObjects={step.scene_objects}
-                      itemsDetected={blueprint.items_detected}
-                      title={blueprint.project_title}
-                    />
-                  )}
-                </div>
-
-                {/* Exact Measurement Pills */}
-                {(step.total_cm ||
-                  step.keep_cm ||
-                  step.discard_cm ||
-                  step.hole_cm ||
-                  step.pebbles_cm ||
-                  step.soil_cm) && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {step.total_cm && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                        <Ruler size={10} className="text-[#119DA4]" />
-                        Total: {step.total_cm} cm
-                      </span>
-                    )}
-                    {step.keep_cm && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                        {step.card_type === "fill_water" ? (
-                          <Droplets size={10} className="text-[#119DA4]" />
-                        ) : (
-                          <Scissors size={10} className="text-[#49974E]" />
-                        )}
-                        Keep: {step.keep_cm} cm
-                      </span>
-                    )}
-                    {step.discard_cm && (
-                      <span className="rounded-full border border-dashed border-[#4A6068]/40 bg-[#F4F8F7] px-2.5 py-0.5 text-[10px] font-semibold text-[#4A6068]">
-                        Discard: {step.discard_cm} cm
-                      </span>
-                    )}
-                    {step.hole_cm && (
-                      <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                        Hole Ø: {step.hole_cm} cm
-                      </span>
-                    )}
-                    {step.pebbles_cm && (
-                      <span className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                        Pebbles: {step.pebbles_cm} cm
-                      </span>
-                    )}
-                    {step.soil_cm && (
-                      <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                        Soil: {step.soil_cm} cm
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {/* Simple Direct Instruction */}
-                <p className="rounded-2xl bg-[#F4F8F7] p-3 text-xs leading-relaxed text-[#4A6068]">
-                  {step.instruction}
-                </p>
-
-                {/* Inventory Items / Tools Checklist on Step 1 */}
-                {step.card_type === "inventory" && (
-                  <div className="space-y-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] p-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      {blueprint.items_detected.map((item) => (
-                        <span
-                          key={item.id}
-                          className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
-                        >
-                          {(item.quantity ?? 1) > 1 ? `${item.quantity}× ` : "1× "}
-                          {formatHumanLabel(item.label, lang)} • {item.dimensions_cm}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {blueprint.tools_required.map((tool) => (
-                        <span
-                          key={tool}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2]/60 px-2.5 py-0.5 text-[10px] font-semibold text-[#114B5F]"
-                        >
-                          <Wrench size={10} className="text-[#119DA4]" />
-                          {tool}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {imgState.status === "error" && imgState.error && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] font-medium text-amber-900">
-                    {imgState.error}
-                  </p>
-                )}
-
-                {/* Per-Card Regenerate Step Action */}
-                <div className="flex items-center justify-between gap-2 border-t border-[#DCE6E4]/80 pt-2.5">
-                  <div className="flex flex-wrap gap-1">
-                    {step.target_items.slice(0, 2).map((target) => (
-                      <span
-                        key={target}
-                        className="rounded-full bg-[#114B5F] px-2 py-0.5 text-[9px] font-bold text-[#C9FFE2]"
-                      >
-                        {formatHumanLabel(target, lang)}
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isGeneratingStep}
-                    onClick={() => void generateSingleStepImage(step)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-1 text-[10px] font-bold text-[#114B5F] transition-colors hover:border-[#119DA4] hover:bg-[#C9FFE2]/40 disabled:opacity-55"
-                  >
-                    <RefreshCw
-                      size={11}
-                      className={`text-[#119DA4] ${isGeneratingStep ? "animate-spin" : ""}`}
-                    />
-                    <span>
-                      {isGeneratingStep
-                        ? lang === "ar"
-                          ? "جاري…"
-                          : "Drawing…"
-                        : lang === "ar"
-                          ? "إعادة رسم الخطوة"
-                          : "Regenerate Step"}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* Completion Summary Card */}
-      <div className="space-y-3 rounded-3xl border border-[#DCE6E4] bg-white p-5 shadow-[0_8px_30px_rgb(17,75,95,0.06)]">
-        <div className="flex items-center justify-between rounded-2xl bg-[#C9FFE2]/65 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Award size={16} className="text-[#49974E]" />
-            <span className="text-xs font-bold text-[#114B5F]">
-              {blueprint.impact_metrics.waste_diverted_g}g{" "}
-              {t.studio.concepts.wasteSaved}
-            </span>
-          </div>
-          <span className="text-xs font-bold text-[#49974E]">
-            -{co2Kg}kg CO₂
-          </span>
-        </div>
-
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.97 }}
-          onClick={handleDownloadAndSave}
-          className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-bold shadow-[0_10px_24px_rgba(73,151,78,0.28)] transition-colors ${
-            builtConfirmed
-              ? "bg-[#114B5F] text-[#C9FFE2]"
-              : "bg-[#49974E] text-white"
-          }`}
-        >
-          <Hammer size={16} />
-          <span>
-            {isSavedView
-              ? t.studio.blueprint.verifiedInActivity
-              : builtConfirmed
-                ? t.studio.blueprint.builtConfirmed
-                : t.studio.blueprint.iBuiltThis}
-          </span>
-        </motion.button>
-      </div>
-
-      {/* Finishing & Aesthetic Highlights Section */}
+      {/* Finishing & Aesthetic Highlights (Catalog Sketch ↔ Realistic Finish) */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-5 shadow-[0_8px_30px_rgb(17,75,95,0.06)]">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#C9FFE2] text-[#114B5F]">
@@ -821,7 +920,6 @@ export function BlueprintCarousel({
           ))}
         </ul>
 
-        {/* Dual-Visual Finishing Toggle: Local-First Catalog Sketch ↔ Auto Realistic Finish */}
         <div className="mt-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-1">
             <button
@@ -855,17 +953,17 @@ export function BlueprintCarousel({
           </div>
 
           {(() => {
-            const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
             const localSketchSrc =
               hasSketchAsset(bpSlug) &&
               !failedFinishImages.has(`/images/concepts/sketch/${bpSlug}.webp`)
-                ? blueprint.sketchImage || `/images/concepts/sketch/${bpSlug}.webp`
-                : "";
+                ? `/images/concepts/sketch/${bpSlug}.webp`
+                : blueprint.sketchImage?.startsWith("data:")
+                  ? blueprint.sketchImage
+                  : "";
             const localRealisticSrc =
               hasRealisticAsset(bpSlug) &&
               !failedFinishImages.has(`/images/concepts/realistic/${bpSlug}.webp`)
-                ? blueprint.realisticImage ||
-                  `/images/concepts/realistic/${bpSlug}.webp`
+                ? `/images/concepts/realistic/${bpSlug}.webp`
                 : "";
 
             const activePreviewSrc =
@@ -980,7 +1078,7 @@ export function BlueprintCarousel({
                         }
                       />
                     </div>
-                  ) : finishView === "realistic" ? (
+                  ) : (
                     <div
                       className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] px-5 text-center"
                       style={{
@@ -1002,9 +1100,9 @@ export function BlueprintCarousel({
                               : "Rendering realistic finish…"}
                           </>
                         ) : lang === "ar" ? (
-                          "المعاينة الواقعية غير متوفرة حالياً"
+                          "المعاينة قيد التجهيز"
                         ) : (
-                          "Realistic finish unavailable right now"
+                          "Select Realistic Finish to preview"
                         )}
                       </p>
                       {isGeneratingPreview && (
@@ -1014,13 +1112,6 @@ export function BlueprintCarousel({
                         />
                       )}
                     </div>
-                  ) : (
-                    <BlueprintCanvas
-                      mode="final"
-                      visualArchetype={blueprint.visual_archetype}
-                      itemsDetected={blueprint.items_detected}
-                      title={blueprint.project_title}
-                    />
                   )}
                 </div>
 
