@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
-import { hasSketchAsset } from "@/lib/conceptAssetManifest";
+import { getLocalSketchUrl } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -154,12 +154,13 @@ export function ConceptCardsDeck({
     const toGenerate: ConceptIdea[] = [];
     for (const idea of batchIdeas) {
       const slug = idea.slug?.trim().toLowerCase() || "";
-      if (!slug) continue;
-      if (hasSketchAsset(slug) && idea.sketchImage) {
+      const localUrl = getLocalSketchUrl(slug || idea.title);
+      if (localUrl) {
         const preload = new window.Image();
-        preload.src = idea.sketchImage;
+        preload.src = localUrl;
         continue;
       }
+      if (!slug) continue;
       // High-rated auto-cache check (4–5★): serve verified artwork instantaneously with ZERO API calls!
       const cached = getHighRatedAssets(slug);
       if (cached?.sketchImage) {
@@ -196,14 +197,12 @@ export function ConceptCardsDeck({
   if (!currentIdea) return null;
 
   const slugKey = currentIdea.slug?.trim().toLowerCase() || "";
+  const matchedLocalSketch = getLocalSketchUrl(slugKey || currentIdea.title);
   const generatedSketchUrl = slugKey ? generatedSketches[slugKey] : undefined;
   const hasLocalSketch =
-    Boolean(slugKey) &&
-    hasSketchAsset(slugKey) &&
-    !failedSketchSlugs.has(slugKey) &&
-    Boolean(currentIdea.sketchImage);
+    Boolean(matchedLocalSketch) && !failedSketchSlugs.has(slugKey || currentIdea.title);
   const activeSketchSrc = hasLocalSketch
-    ? currentIdea.sketchImage
+    ? matchedLocalSketch
     : generatedSketchUrl;
   const canRenderSketch = Boolean(activeSketchSrc);
   const isGeneratingCurrent = Boolean(slugKey && pendingSlugs.has(slugKey));

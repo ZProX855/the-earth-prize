@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { hasSketchAsset } from "@/lib/conceptAssetManifest";
+import { resolveLocalAssetSlug } from "@/lib/conceptAssetManifest";
 import {
   generateOrEditImage as generateOrEditImageCloudflare,
   ImageProviderError,
@@ -11,11 +11,7 @@ import {
   generateOrEditImageWithVertex,
   isVertexConfigured,
 } from "@/lib/imageProviders/vertexNanoBanana";
-import {
-  ensureStepVisualPromptDNA,
-  isSinglePartPrepStep,
-  ZERO_TEXT_RULE,
-} from "@/lib/styleReferences";
+import { buildStepDeltaEditPrompt } from "@/lib/skills/circularEngineeringSkill";
 
 export const maxDuration = 60;
 
@@ -31,9 +27,9 @@ interface GenerateStepImageBody {
   card_type?: string;
   keep_cm?: number;
   discard_cm?: number;
-  /** Optional data URL for Step N-1's generated illustration (current progress) */
+  /** Step N-1's generated illustration used as primary base for delta editing */
   previous_step_image?: string;
-  /** Optional data URL or local path for the target concept's sketch (final outcome) */
+  /** Target concept's sketch used to align the final step cleanly */
   target_sketch_image?: string;
 }
 
@@ -55,9 +51,9 @@ async function resolveSketchReference(
   if (providedTarget && providedTarget.startsWith("data:")) {
     return parseDataUrl(providedTarget);
   }
-  const cleanSlug = slug.trim().toLowerCase();
-  if (!cleanSlug || !hasSketchAsset(cleanSlug)) return null;
-  const filename = `${cleanSlug}.webp`;
+  const matchedSlug = resolveLocalAssetSlug(slug, "sketch");
+  if (!matchedSlug) return null;
+  const filename = `${matchedSlug}.webp`;
   try {
     const absPath = path.join(
       /*turbopackIgnore: true*/ process.cwd(),
@@ -96,81 +92,60 @@ export async function POST(req: Request) {
     const body = (await req.json()) as GenerateStepImageBody;
     const stepNum = Math.max(1, Math.round(Number(body.step_number) || 1));
     const totalSteps = Math.max(stepNum, Math.round(Number(body.total_steps) || 6));
-    const cutCm =
-      typeof body.keep_cm === "number" && body.keep_cm > 0
-        ? body.keep_cm
-        : typeof body.discard_cm === "number" && body.discard_cm > 0
-          ? body.discard_cm
-          : undefined;
+    const isFinalStep = body.card_type === "final" || stepNum >= totalSteps;
 
-    const baseDnaPrompt = ensureStepVisualPromptDNA({
-      rawPrompt: body.prompt,
-      title: body.title,
-      instruction: body.instruction,
-      cardType: body.card_type,
-      cutCm,
-    });
+    const bottleSpec =
+      body.materialVisualSpec?.trim() ||
+      "standard 600ml clear PET bottle with horizontal ribs and screw cap";
 
-    const isIsolatedPrepStep = isSinglePartPrepStep(
-      body.card_type,
-      body.title,
-      body.instruction
-    );
-
-    const inputImages: InputImageBlob[] = [];
     const prevBlob = body.previous_step_image
       ? parseDataUrl(body.previous_step_image)
       : null;
-    const targetBlob = await resolveSketchReference(
-      body.slug || "",
-      body.target_sketch_image,
-      req.url
-    );
+    const targetBlob = isFinalStep
+      ? await resolveSketchReference(
+          body.slug || "",
+          body.target_sketch_image,
+          req.url
+        )
+      : null;
 
-    const partsList =
-      Array.isArray(body.target_items) && body.target_items.length > 0
-        ? ` Active parts: ${body.target_items.join(", ")}.`
-        : "";
-
-    let chainingPrefix = "";
-    if (isIsolatedPrepStep) {
-      // CRITICAL FIX: For Step 2 (Mark), Step 3 (Cut), and single-part prep/punch/trim steps,
-      // DO NOT attach the finished multi-part wall organizer or assembly as a layout reference —
-      // that caused scissors cutting inside finished multi-part organizers!
-      chainingPrefix = `Show ONLY ONE single isolated bottle, cardboard piece, or straw being marked, cut, or punched by itself. NEVER draw the finished multi-part organizer, wall rack, or other assembled units beside it. ${ZERO_TEXT_RULE}`;
-    } else if (stepNum === 1 && targetBlob) {
-      inputImages.push(targetBlob);
-      chainingPrefix =
-        `REFERENCE IMAGE 1 is the target finished concept sketch. Draw Step 1 (starting inventory): lay out ONLY the uncut raw waste items needed to build that exact object, arranged neatly side by side with exact matching bottle shapes, cap colors, straw bends, and kraft cardboard style. Match its clean #114B5F editorial line-art style exactly. ${ZERO_TEXT_RULE}`;
-    } else if (stepNum >= 2 && prevBlob && targetBlob) {
-      inputImages.push(prevBlob, targetBlob);
-      chainingPrefix = `REFERENCE IMAGE 1 is the current progress from Step ${stepNum - 1}. REFERENCE IMAGE 2 is the target finished concept sketch. Show ONLY the new incremental action for Step ${stepNum} of ${totalSteps} ("${body.title || ""}"), strictly keeping the EXACT same item count, bottle shapes, cap colors, and line-art style from Reference Image 1 as it progresses accurately toward Reference Image 2. ${ZERO_TEXT_RULE}`;
-    } else if (prevBlob) {
+    // DELTA IMAGE-TO-IMAGE CHAIN:
+    // - Step 1: Pure isolated intact raw materials (ZERO premature features / NO targetBlob)
+    // - Step N (2 <= N < totalSteps): Reference ONLY Step N-1 (`prevBlob`) so bottle silhouette,
+    //   ridges, base, and camera angle stay locked while applying ONLY Step N's single delta!
+    // - Final Step: Align cleanly from Step N-1 (`prevBlob`) toward the approved target `sketchImage` (`targetBlob`).
+    const inputImages: InputImageBlob[] = [];
+    if (stepNum >= 2 && prevBlob) {
       inputImages.push(prevBlob);
-      chainingPrefix = `REFERENCE IMAGE 1 is the current progress from Step ${stepNum - 1}. Apply ONLY Step ${stepNum}'s action ("${body.title || ""}") while preserving the exact same bottle counts, raw material shapes, colors, and clean #114B5F isometric line-art style. ${ZERO_TEXT_RULE}`;
-    } else if (targetBlob) {
+    }
+    if (isFinalStep && targetBlob) {
       inputImages.push(targetBlob);
-      chainingPrefix = `REFERENCE IMAGE 1 is the target finished concept sketch. Draw Step ${stepNum} of ${totalSteps} ("${body.title || ""}") matching its exact bottle shapes, count, cap colors, and clean #114B5F isometric line-art style. ${ZERO_TEXT_RULE}`;
     }
 
-    const specClause = body.materialVisualSpec?.trim()
-      ? ` Raw materials from user's photo: ${body.materialVisualSpec.trim()}.`
-      : "";
-
-    const finalPrompt = chainingPrefix
-      ? `${chainingPrefix}${partsList}${specClause}\n\n${baseDnaPrompt}`
-      : `${baseDnaPrompt}${partsList}${specClause}`;
+    const finalPrompt = buildStepDeltaEditPrompt({
+      stepNum,
+      totalSteps,
+      cardType: body.card_type,
+      title: body.title,
+      instruction: body.instruction,
+      rawPrompt: body.prompt,
+      targetItems: body.target_items,
+      bottleSpec,
+      hasPrevStepImage: Boolean(stepNum >= 2 && prevBlob),
+      hasTargetSketch: Boolean(isFinalStep && targetBlob),
+    });
 
     const genInput = {
       prompt: finalPrompt,
       mode: "sketch" as const,
-      width: 1024,
-      height: 768,
+      width: 896,
+      height: 672,
+      imageSize: "1K" as const,
       guidance: 5.0,
       inputImages,
     };
 
-    // Primary: Google Cloud Vertex AI ($300 credits, 15s hard cap) -> Silent Fallback: Cloudflare Flux-2
+    // Primary: Google Cloud Vertex AI ($300 credits) -> Silent Fallback: Cloudflare Flux-2
     let result;
     if (isVertexConfigured()) {
       try {
@@ -199,8 +174,8 @@ export async function POST(req: Request) {
       imageUrl: result.imageDataUrl,
       provider: result.provider,
       model: result.model,
-      chainedFromPrevious: Boolean(prevBlob),
-      referencedTargetSketch: Boolean(targetBlob),
+      chainedFromPrevious: Boolean(stepNum >= 2 && prevBlob),
+      referencedTargetSketch: Boolean(isFinalStep && targetBlob),
     });
   } catch (err) {
     if (err instanceof ImageProviderError) {

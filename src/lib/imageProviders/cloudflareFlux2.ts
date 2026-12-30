@@ -13,6 +13,7 @@ export interface ImageGenerationInput {
   mode?: VisualMode;
   width?: number;
   height?: number;
+  imageSize?: "1K" | "2K";
   guidance?: number;
   seed?: number;
   inputImages?: InputImageBlob[];

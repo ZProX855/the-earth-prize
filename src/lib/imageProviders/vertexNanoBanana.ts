@@ -173,9 +173,15 @@ export function createVertexNanoBananaProvider(): ImageProvider {
               contents: [{ role: "user", parts }],
               generationConfig: {
                 responseModalities: ["IMAGE", "TEXT"],
-                imageConfig: {
-                  aspectRatio,
-                },
+                imageConfig:
+                  target.model === VERTEX_PRIMARY_IMAGE_MODEL && input.imageSize
+                    ? {
+                        aspectRatio,
+                        imageSize: input.imageSize,
+                      }
+                    : {
+                        aspectRatio,
+                      },
               },
             }),
           });

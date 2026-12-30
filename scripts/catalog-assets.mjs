@@ -15,6 +15,9 @@ fs.mkdirSync(REALISTIC_DIR, { recursive: true });
 const catalogSource = fs.readFileSync(CATALOG_PATH, "utf8");
 const tupleRegex = /\["([a-z0-9-]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(\{[^}]+\}),\s*\[([^\]]*)\],\s*"([^"]+)",\s*(\d+),\s*(\d+),\s*"([^"]+)",\s*"([^"]+)"\]/g;
 
+const SKILL_NEG =
+  "STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels.";
+
 const entries = [];
 let match;
 while ((match = tupleRegex.exec(catalogSource)) !== null) {
@@ -41,8 +44,8 @@ while ((match = tupleRegex.exec(catalogSource)) !== null) {
     archetype,
     sketchPath: `public/images/concepts/sketch/${slug}.webp`,
     realisticPath: `public/images/concepts/realistic/${slug}.webp`,
-    sketchPrompt: `${sketchSubject}. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO leftover materials, NO unused bottles, NO cardboard boxes unless part of the build, NO crumpled paper, NO loose caps, NO floating objects, NO disconnected leaves, NO background clutter, STRICTLY NO text, NO numbers, NO cm labels, NO arrows, NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image. 4:3 composition.`,
-    realisticPrompt: `${realisticSubject}. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO leftover materials, NO trash, NO unused bottles or boxes, NO loose caps, NO clutter, STRICTLY NO text, NO numbers, NO cm labels, NO arrows, NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image. 4:3 composition.`,
+    sketchPrompt: `${sketchSubject}. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. ${SKILL_NEG} 4:3 composition.`,
+    realisticPrompt: `${realisticSubject}. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). ${SKILL_NEG} 4:3 composition.`,
   });
 }
 
@@ -94,14 +97,136 @@ export const EXISTING_REALISTIC_SLUGS = new Set<string>([
 ${existingRealistic.map((s) => `  "${s}",`).join("\n")}
 ]);
 
+const CANONICAL_ASSET_ALIASES: Record<string, string> = {
+  "self-watering-planter": "pet-self-watering-planter",
+  "self-watering-herb-planter": "pet-self-watering-planter",
+  "herb-planter": "pet-self-watering-planter",
+  "bottle-planter": "pet-self-watering-planter",
+  "vertical-herb-pod": "pet-vertical-herb-pod",
+  "tiered-vertical-herb-pod": "pet-vertical-herb-pod",
+  "hanging-planter": "pet-hanging-planter",
+  "desk-pen-cup": "pet-desk-pen-cup",
+  "weighted-desk-pen-cup": "pet-desk-pen-cup",
+  "toothbrush-cup": "pet-toothbrush-cup",
+  "draining-toothbrush-tumbler": "pet-toothbrush-cup",
+  "cutlery-drainer": "pet-cutlery-drainer",
+  "twin-cutlery-drying-stand": "pet-cutlery-drainer",
+  "scoop-shovel": "pet-scoop-shovel",
+  "funnel-pourer": "pet-funnel-pourer",
+  "lantern-diffuser": "pet-lantern-diffuser-led",
+  "faceted-led-lantern-diffuser": "pet-lantern-diffuser-led",
+  "headphone-stand": "cardboard-headphone-stand",
+  "cantilever-headphone-stand": "cardboard-headphone-stand",
+  "bookends": "cardboard-bookends",
+  "weighted-l-brace-bookends": "cardboard-bookends",
+  "tablet-stand": "cardboard-tablet-stand",
+  "wide-base-tablet-easel": "cardboard-tablet-stand",
+  "phone-stand": "cardboard-phone-stand",
+  "slotted-a-frame-phone-stand": "cardboard-phone-stand",
+  "cable-box": "cardboard-cable-box",
+  "lidded-cable-management-box": "cardboard-cable-box",
+  "mail-pocket": "cardboard-mail-pocket",
+  "wall-mounted-mail-pocket": "cardboard-mail-pocket",
+  "magazine-holder": "cardboard-magazine-holder",
+  "diagonal-magazine-file-holder": "cardboard-magazine-holder",
+  "laptop-riser": "cardboard-laptop-riser",
+  "ventilated-laptop-riser": "cardboard-laptop-riser",
+  "drawer-divider": "cardboard-drawer-divider",
+  "modular-drawer-grid-divider": "cardboard-drawer-divider",
+  "desk-organizer": "cardboard-desk-organizer",
+  "multi-slot-desk-organizer": "cardboard-desk-organizer",
+  "acoustic-amplifier": "cardboard-acoustic-amplifier",
+  "passive-acoustic-horn-dock": "cardboard-acoustic-amplifier",
+  "watch-stand": "cardboard-watch-stand",
+  "tool-caddy": "cardboard-tool-caddy",
+  "wall-shelf-mini": "cardboard-wall-shelf-mini",
+  "cap-mosaic": "cap-mosaic-coaster",
+  "honeycomb-cap-coaster": "cap-mosaic-coaster",
+};
+
+const STOP_WORDS = new Set(["a", "an", "the", "of", "for", "and", "with", "mini", "diy", "upcycled"]);
+
+function tokenizeSlugOrTitle(input: string): string[] {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(/\\s+/)
+    .filter((t) => t.length >= 3 && !STOP_WORDS.has(t));
+}
+
+function inferFamilyPrefix(raw: string): "cardboard" | "pet" | "cap" | null {
+  const s = raw.toLowerCase();
+  if (s.startsWith("cardboard-") || /cardboard|kraft|corrugated/.test(s)) return "cardboard";
+  if (s.startsWith("pet-") || /bottle|planter|herb|toothbrush|cutlery|funnel|scoop|lantern/.test(s)) return "pet";
+  if (s.startsWith("cap-") || /mosaic|cap/.test(s)) return "cap";
+  return null;
+}
+
+/**
+ * Resolves exact, canonical-alias, or material-family keyword matches against
+ * existing local \`.webp\` assets so approved originals load in 0ms ($0 cost).
+ */
+export function resolveLocalAssetSlug(
+  slugOrTitle: string | undefined,
+  mode: "sketch" | "realistic"
+): string | null {
+  if (!slugOrTitle) return null;
+  const targetSet = mode === "realistic" ? EXISTING_REALISTIC_SLUGS : EXISTING_SKETCH_SLUGS;
+  const clean = slugOrTitle.trim().toLowerCase();
+
+  // 1. Exact canonical match
+  if (targetSet.has(clean)) return clean;
+
+  // 2. Normalized alias match
+  const kebab = clean.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  if (targetSet.has(kebab)) return kebab;
+
+  const aliased = CANONICAL_ASSET_ALIASES[clean] || CANONICAL_ASSET_ALIASES[kebab];
+  if (aliased && targetSet.has(aliased)) return aliased;
+
+  // Avoid cross-matching explicit bespoke multi-part combo slugs unless exact file exists
+  if (clean.startsWith("combo-")) return null;
+
+  // 3. Safe material-family fuzzy token match (>=2 meaningful shared tokens)
+  const family = inferFamilyPrefix(clean);
+  const inputTokens = new Set(tokenizeSlugOrTitle(clean));
+  if (inputTokens.size < 2) return null;
+
+  let bestSlug: string | null = null;
+  let bestScore = 0;
+
+  for (const candidate of targetSet) {
+    if (family && !candidate.startsWith(family + "-")) continue;
+    const candTokens = tokenizeSlugOrTitle(candidate);
+    let overlap = 0;
+    for (const tok of candTokens) {
+      if (inputTokens.has(tok)) overlap += 1;
+    }
+    if (overlap >= 2 && overlap / Math.max(2, candTokens.length - 1) >= 0.65 && overlap > bestScore) {
+      bestScore = overlap;
+      bestSlug = candidate;
+    }
+  }
+
+  return bestSlug;
+}
+
 export function hasSketchAsset(slug?: string): boolean {
-  if (!slug) return false;
-  return EXISTING_SKETCH_SLUGS.has(slug.trim().toLowerCase());
+  return resolveLocalAssetSlug(slug, "sketch") !== null;
 }
 
 export function hasRealisticAsset(slug?: string): boolean {
-  if (!slug) return false;
-  return EXISTING_REALISTIC_SLUGS.has(slug.trim().toLowerCase());
+  return resolveLocalAssetSlug(slug, "realistic") !== null;
+}
+
+export function getLocalSketchUrl(slug?: string): string | null {
+  const matched = resolveLocalAssetSlug(slug, "sketch");
+  return matched ? \`/images/concepts/sketch/\${matched}.webp\` : null;
+}
+
+export function getLocalRealisticUrl(slug?: string): string | null {
+  const matched = resolveLocalAssetSlug(slug, "realistic");
+  return matched ? \`/images/concepts/realistic/\${matched}.webp\` : null;
 }
 `;
 

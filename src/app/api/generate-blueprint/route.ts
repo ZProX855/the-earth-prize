@@ -9,11 +9,17 @@ import {
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
+import {
+  getLocalRealisticUrl,
+  getLocalSketchUrl,
+} from "@/lib/conceptAssetManifest";
 import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
 import {
-  ensureStepVisualPromptDNA,
-  ZERO_TEXT_RULE,
-} from "@/lib/styleReferences";
+  buildBlueprintSkillPrompt,
+  buildLockedPartSpec,
+  buildStepDeltaEditPrompt,
+} from "@/lib/skills/circularEngineeringSkill";
+import { ZERO_TEXT_RULE } from "@/lib/styleReferences";
 import type {
   DetectedWasteItem,
   StepCardType,
@@ -147,11 +153,19 @@ export async function POST(req: Request) {
         ? "ALL user-facing strings MUST be clear Modern Standard Arabic. Keep labels natural Arabic (NO underscores). Keep visual_prompt in English."
         : "ALL user-facing strings MUST use super simple, direct, kid-friendly English that a 10-year-old can follow immediately — 1 or 2 short action-first sentences per step (e.g. 'Rinse the bottles and dry them well.', 'Draw a line 12 cm up from the bottom.', 'Ask an adult to help cut along the line with scissors.'). Use clean human labels like 'Cap 1', 'Bottle 1', 'Straw 1' (NEVER snake_case).";
 
-    const materialSpecLine = body.selectedIdea?.materialVisualSpec
-      ? `\nExact raw materials in user's photo (preserve these exact shapes/colors in every visual_prompt): ${body.selectedIdea.materialVisualSpec}.`
-      : "";
+    const lockedBottleSpec = buildLockedPartSpec(
+      body.itemsDetected ?? [],
+      body.selectedIdea?.materialVisualSpec
+    );
+    const skillBlueprintBlock = buildBlueprintSkillPrompt({
+      title: body.selectedIdea?.title || "Upcycling Build",
+      archetype: resolvedArchetype,
+      bottleSpec: lockedBottleSpec,
+    });
+    const materialSpecLine = `\nLocked raw part spec ("bottleSpec" — preserve identical silhouette/ridges/base/cap across EVERY step): ${lockedBottleSpec}.`;
 
     const systemInstruction = `Lead Circular Fabrication Engineer. ${langRule}
+${skillBlueprintBlock}
 MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (strictly IGNORE any calibration coin or card as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws not in detected items.
 REAL-WORLD FUNCTION RULE: Plastic straws CANNOT wick water upward by capillary action—for planters, use a folded cotton cloth strip, cotton string, or paper towel as a wick through the cap, OR use a plastic straw strictly as a top-down gravity watering/aeration tube.
 NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design specifically uses a flat cardboard joint or bottle cap screw.
@@ -160,18 +174,18 @@ Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${gold
 
 CONCISE STEP COUNT RULE (STRICTLY 5 TO 7 STEPS MAX — NEVER bloat into 8+ steps):
 Combine small prep motions into clean logical milestones so there are strictly 5, 6, or 7 cards total:
-- Step 1 ("inventory"): Gather, rinse, and dry your exact parts (list exact counts & cm sizes).
-- Step 2 ("measure_mark"): Draw clear lines and hole marks with exact cm measurements.
-- Step 3 ("cut_prep"): Ask an adult for help cutting along marked lines (include keep_cm, discard_cm, show_discard: true).
-- Step 4–6 ("punch_hole" / "assembly" / "glue_cure" / "fill_soil" / "fill_water"): Put parts together clearly step by step with exact cm levels or glue drying time.
-- Last Step ("final"): Check sharp edges, stability, and how to use it safely.
+- Step 1 ("inventory"): Intact, uncut, un-holed raw parts ONLY matching bottleSpec (list exact counts & cm sizes; ZERO holes/cuts/glue/seeds).
+- Step 2 ("measure_mark"): Draw clear lines and hole marks with exact cm measurements on ONE isolated part (ZERO holes cut yet).
+- Step 3 ("cut_prep"): Ask an adult for help cutting/punching along marked lines (include keep_cm, discard_cm, show_discard: true). Holes appear ONLY starting here.
+- Step 4–6 ("punch_hole" / "assembly" / "glue_cure" / "fill_soil" / "fill_water"): Put parts together step by step. Glue appears ONLY as a tiny thin bead at the exact joint in glue_cure (NEVER giant melted puddles).
+- Last Step ("final"): Seeds/plants/pens/everyday items appear ONLY here inside the finished design; check finger safety and stability.
 
 CRITICAL VISUAL_PROMPT RULE (required on EVERY step):
 Write a detailed, exact "visual_prompt" in English matching this exact editorial line-art catalog template:
-"Single isolated illustration of [exact step action and physical parts matching the photo's exact bottle/cap/straw/box shapes], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view. ${ZERO_TEXT_RULE} 4:3 composition."
-- For Step 2 ("measure_mark") and Step 3 ("cut_prep" / "trim_straw" / "trim_punch"): depict ONLY ONE single clean isolated bottle or part being marked or cut by itself — NEVER show the finished multi-part wall organizer or assembly next to it.
+"Single isolated illustration of [exact step action matching locked bottleSpec], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view. ${ZERO_TEXT_RULE} 4:3 composition."
+- Step 1 MUST show intact, uncut, un-holed parts ONLY.
+- Step 2 & Step 3 MUST depict ONLY ONE single clean isolated part being marked or cut — NEVER show the finished multi-part wall organizer or premature seeds/plants.
 - NEVER ask the image to draw dashed measurement guides, arrows, numbers, or cm labels — ALL measurements are rendered strictly as UI pills below the image!
-- Any bottle used as a cup, pod, or planter MUST be cleanly cut open at the top (NO closed capped bottles sitting inside boxes).
 
 MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
 1) Total steps array length MUST be between 5 and 7 inclusive.
@@ -534,12 +548,7 @@ ${JSON.stringify(parsed)}`;
       const pebblesCm = Number(step.pebbles_cm);
       const soilCm = Number(step.soil_cm);
 
-      const cutCm =
-        Number.isFinite(keepCm) && keepCm > 0
-          ? keepCm
-          : Number.isFinite(discardCm) && discardCm > 0
-            ? discardCm
-            : undefined;
+      const rawStepsLen = (parsed.steps ?? []).length;
 
       return {
         step_number: step.step_number ?? index + 1,
@@ -547,12 +556,17 @@ ${JSON.stringify(parsed)}`;
         title: step.title || `Step ${index + 1}`,
         target_items: Array.isArray(step.target_items) ? step.target_items : [],
         instruction: step.instruction || "",
-        visual_prompt: ensureStepVisualPromptDNA({
-          rawPrompt: step.visual_prompt,
+        visual_prompt: buildStepDeltaEditPrompt({
+          stepNum: step.step_number ?? index + 1,
+          totalSteps: rawStepsLen || 6,
+          cardType,
           title: step.title,
           instruction: step.instruction,
-          cardType,
-          cutCm,
+          rawPrompt: step.visual_prompt,
+          targetItems: Array.isArray(step.target_items) ? step.target_items : [],
+          bottleSpec: lockedBottleSpec,
+          hasPrevStepImage: index > 0,
+          hasTargetSketch: index === (rawStepsLen || 6) - 1,
         }),
         cut_or_action_label:
           step.cut_or_action_label || step.title || `Step ${index + 1}`,
@@ -588,17 +602,24 @@ ${JSON.stringify(parsed)}`;
       body.selectedIdea?.title ||
       "Custom Upcycling Blueprint";
 
+    const localSketchMatch =
+      getLocalSketchUrl(body.selectedIdea?.slug || projectTitle) || undefined;
+    const localRealisticMatch =
+      getLocalRealisticUrl(body.selectedIdea?.slug || projectTitle) || undefined;
+
     return NextResponse.json({
       fallback: false,
       blueprint: {
         slug: body.selectedIdea?.slug,
-        materialVisualSpec: body.selectedIdea?.materialVisualSpec,
+        materialVisualSpec: lockedBottleSpec,
         sketchImage:
+          localSketchMatch ||
           body.selectedIdea?.sketchImage ||
           (body.selectedIdea?.slug
             ? `/images/concepts/sketch/${body.selectedIdea.slug}.webp`
             : undefined),
         realisticImage:
+          localRealisticMatch ||
           body.selectedIdea?.realisticImage ||
           (body.selectedIdea?.slug
             ? `/images/concepts/realistic/${body.selectedIdea.slug}.webp`

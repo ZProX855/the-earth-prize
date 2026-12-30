@@ -28,8 +28,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { RatingModal } from "@/components/RatingModal";
 import {
-  hasRealisticAsset,
-  hasSketchAsset,
+  getLocalRealisticUrl,
+  getLocalSketchUrl,
 } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
@@ -260,22 +260,31 @@ export function BlueprintCarousel({
     };
   }, [blueprint.id, blueprint.stepImagesEnabled, blueprint.steps, isSavedView, generateStepImageChained]);
 
-  // Automatically fetch missing Realistic Finish via Vertex AI using THAT exact concept's sketch
+  // Automatically pre-warm or fetch missing Realistic Finish at fast 1K tier
+  // (triggers when user enters Final Step OR taps Realistic Finish — zero duplicate requests)
+  const localMatchedRealistic = getLocalRealisticUrl(
+    bpSlug || blueprint.project_title
+  );
+  const shouldLoadRealistic =
+    finishView === "realistic" ||
+    activeIndex === totalSteps - 1 ||
+    currentStep.card_type === "final";
+
   useEffect(() => {
-    if (finishView !== "realistic") return;
-    if (!bpSlug) return;
-    if (isSavedView && (generatedPreviews.realistic || hasRealisticAsset(bpSlug))) return;
-    if (hasRealisticAsset(bpSlug) || generatedPreviews.realistic) return;
-    if (requestedRealisticRef.current.has(bpSlug)) return;
+    if (!shouldLoadRealistic) return;
+    const lookupKey = bpSlug || blueprint.project_title.trim().toLowerCase();
+    if (!lookupKey) return;
+    if (localMatchedRealistic || generatedPreviews.realistic) return;
+    if (requestedRealisticRef.current.has(lookupKey)) return;
 
     const cached = getHighRatedAssets(bpSlug);
     if (cached?.realisticImage) {
-      requestedRealisticRef.current.add(bpSlug);
+      requestedRealisticRef.current.add(lookupKey);
       setGeneratedPreviews((prev) => ({ ...prev, realistic: cached.realisticImage }));
       return;
     }
 
-    requestedRealisticRef.current.add(bpSlug);
+    requestedRealisticRef.current.add(lookupKey);
     let cancelled = false;
     setIsGeneratingPreview(true);
     setPreviewError(null);
@@ -297,6 +306,8 @@ export function BlueprintCarousel({
       body: JSON.stringify({
         slug: bpSlug,
         mode: "realistic",
+        width: 896,
+        height: 672,
         projectTitle: blueprint.project_title,
         materialVisualSpec: blueprint.materialVisualSpec,
         itemsDetected: blueprint.items_detected,
@@ -345,9 +356,9 @@ export function BlueprintCarousel({
       clearTimeout(realisticTimer);
     };
   }, [
-    finishView,
+    shouldLoadRealistic,
     bpSlug,
-    isSavedView,
+    localMatchedRealistic,
     blueprint.project_title,
     blueprint.materialVisualSpec,
     blueprint.items_detected,
@@ -413,15 +424,13 @@ export function BlueprintCarousel({
     const resolvedSketch =
       generatedPreviews.sketch ||
       blueprint.sketchImage ||
-      (bpSlug && hasSketchAsset(bpSlug)
-        ? `/images/concepts/sketch/${bpSlug}.webp`
-        : undefined);
+      getLocalSketchUrl(bpSlug || blueprint.project_title) ||
+      undefined;
     const resolvedRealistic =
       generatedPreviews.realistic ||
       blueprint.realisticImage ||
-      (bpSlug && hasRealisticAsset(bpSlug)
-        ? `/images/concepts/realistic/${bpSlug}.webp`
-        : undefined);
+      getLocalRealisticUrl(bpSlug || blueprint.project_title) ||
+      undefined;
     return {
       ...blueprint,
       sketchImage: resolvedSketch,
@@ -968,17 +977,22 @@ export function BlueprintCarousel({
           </div>
 
           {(() => {
+            const matchedLocalSketch = getLocalSketchUrl(
+              bpSlug || blueprint.project_title
+            );
+            const matchedLocalRealistic = getLocalRealisticUrl(
+              bpSlug || blueprint.project_title
+            );
             const localSketchSrc =
-              hasSketchAsset(bpSlug) &&
-              !failedFinishImages.has(`/images/concepts/sketch/${bpSlug}.webp`)
-                ? `/images/concepts/sketch/${bpSlug}.webp`
+              matchedLocalSketch && !failedFinishImages.has(matchedLocalSketch)
+                ? matchedLocalSketch
                 : blueprint.sketchImage?.startsWith("data:")
                   ? blueprint.sketchImage
                   : "";
             const localRealisticSrc =
-              hasRealisticAsset(bpSlug) &&
-              !failedFinishImages.has(`/images/concepts/realistic/${bpSlug}.webp`)
-                ? `/images/concepts/realistic/${bpSlug}.webp`
+              matchedLocalRealistic &&
+              !failedFinishImages.has(matchedLocalRealistic)
+                ? matchedLocalRealistic
                 : "";
 
             const activePreviewSrc =

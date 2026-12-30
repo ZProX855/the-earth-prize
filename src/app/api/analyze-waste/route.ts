@@ -15,6 +15,11 @@ import {
   IDEA_CATALOG,
   selectTopCatalogCandidates,
 } from "@/lib/ideaCatalog";
+import {
+  buildIdeaAnalysisSkillPrompt,
+  buildLockedPartSpec,
+  isLazyOrTrivialIdea,
+} from "@/lib/skills/circularEngineeringSkill";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -87,26 +92,33 @@ export async function POST(req: Request) {
           .filter(Boolean)
       : [];
 
-    const catalogSlugIndex = IDEA_CATALOG.map((e) => e.slug).join(", ");
+    const catalogSlugIndex = IDEA_CATALOG.filter(
+      (e) =>
+        !isLazyOrTrivialIdea({
+          slug: e.slug,
+          title: e.title,
+          description: e.shortDescription,
+        })
+    )
+      .map((e) => e.slug)
+      .join(", ");
 
     const langRule =
       language === "ar"
         ? "Write ALL user-facing text in clear Modern Standard Arabic. Keep object labels crisp Arabic (NO underscores)."
         : "Write ALL user-facing text in crisp, concise English. Use clean human labels like 'PET Bottle 1', 'Blue Cap', 'Bent Straw' (NEVER snake_case like plastic_cap_1).";
 
-    const exclusionRule =
-      excludeTitles.length > 0
-        ? `\nSTRICT EXCLUSION LIST (NEVER repeat or select these slugs/titles): ${excludeTitles.slice(-30).join(" | ")}.`
-        : "";
+    const skillBlock = buildIdeaAnalysisSkillPrompt({
+      goal,
+      tools,
+      excludeTitles,
+    });
 
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
 Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
 NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
-MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (strictly IGNORE any calibration coin, reference card, white card, or 8.5×5.4 cm ID/credit card as a build material — use them ONLY for cm scale calibration and do NOT include them in items_detected). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
-REAL-WORLD FUNCTION RULE: A smooth plastic drinking straw CANNOT wick water upward by capillary action—for planters, use a strip of cotton cloth, string, or paper towel as a wick, OR use a plastic straw strictly as a top-down gravity drip/aeration tube, perch, or frame rod. Every concept MUST have a real, practical everyday use (NEVER suggest decorative-only filler or closed capped bottles sitting inside boxes).
+${skillBlock}
 Every idea MUST include "purpose_summary": 1–2 short, practical sentences answering "Why build this?" (e.g., "Holds pens, markers, and scissors upright on your desk without tipping over.").
-ALSO extract "material_visual_spec": one concise visual summary of exact raw-material shapes, ridges, bottle base shapes, cap colors, straw bends, and box texture from the photo (e.g. "ribbed clear 600ml PET water bottles with horizontal ridges, blue screw caps, 5-petaloid bottom base, colored bent plastic straws, brown corrugated open kraft cardboard box").
-Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}. Tool constraint: "${tools.join(", ")}".${exclusionRule}
 
 Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
 ${catalogSlugIndex}
@@ -233,21 +245,14 @@ Return STRICT COMPACT JSON ONLY:
     const itemsDetected =
       filteredWasteItems.length > 0 ? filteredWasteItems : rawDetectedItems;
 
-    const synthesizedSpec = itemsDetected
-      .map((item) => {
-        const qty = item.quantity ?? 1;
-        const colorHint = item.cap_color
-          ? ` with ${item.cap_color} cap`
-          : item.accent_color
-            ? ` (${item.accent_color})`
-            : "";
-        return `${qty}x ${item.label}${colorHint}`;
-      })
-      .join(", ");
+    const synthesizedSpec = buildLockedPartSpec(
+      itemsDetected,
+      parsed.material_visual_spec
+    );
     const materialVisualSpec =
       parsed.material_visual_spec?.trim() ||
       synthesizedSpec ||
-      "recycled household packaging materials";
+      "standard 600ml clear PET bottle with horizontal ribs and screw cap";
 
     // Score & verify ALL catalog ideas against real detected materials & quantities
     const topCompatible = selectTopCatalogCandidates(itemsDetected, {
@@ -276,11 +281,14 @@ Return STRICT COMPACT JSON ONLY:
       const verified = getCatalogEntryBySlug(slug);
       const scored = compatibleBySlug.get(slug);
       if (!verified || !scored) continue;
-      // Reject nonsense descriptions (closed/capped bottles sitting inside boxes or decorative-only filler)
+      // Reject lazy/trivial or nonsense descriptions
       if (
-        /closed\s+capped|capped\s+bottle[s]?\s+(?:sitting|placed|inside)|decorative\s+only|no\s+purpose/i.test(
-          `${rawIdea.description || ""} ${rawIdea.purpose_summary || ""}`
-        )
+        isLazyOrTrivialIdea({
+          slug,
+          title: rawIdea.title,
+          description: rawIdea.description,
+          purposeSummary: rawIdea.purpose_summary,
+        })
       ) {
         continue;
       }
@@ -348,10 +356,9 @@ Return STRICT COMPACT JSON ONLY:
             : "Easy";
 
       // STRICTLY USED-ONLY spec — NEVER pass leftoverMaterials or full photo inventory into image prompts!
-      const usedOnlySpec = buildUsedOnlyMaterialSpec(
-        candidate.usedMaterials,
-        itemsDetected
-      );
+      const usedOnlySpec =
+        buildUsedOnlyMaterialSpec(candidate.usedMaterials, itemsDetected) ||
+        buildLockedPartSpec(itemsDetected, materialVisualSpec);
 
       return {
         id: `idea-${entry.slug}-${idx + 1}`,

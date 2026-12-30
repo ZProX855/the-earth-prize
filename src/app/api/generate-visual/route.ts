@@ -2,8 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import {
-  hasRealisticAsset,
-  hasSketchAsset,
+  resolveLocalAssetSlug,
 } from "@/lib/conceptAssetManifest";
 import {
   buildUsedOnlyMaterialSpec,
@@ -19,9 +18,13 @@ import {
   isVertexConfigured,
 } from "@/lib/imageProviders/vertexNanoBanana";
 import {
+  buildLockedPartSpec,
+  SKILL_STRICT_NEGATIVE_CONSTRAINTS,
+  SKILL_ZERO_TEXT_RULE,
+} from "@/lib/skills/circularEngineeringSkill";
+import {
   applyStyleDna,
   ISOLATION_REALISTIC_SUFFIX,
-  ZERO_TEXT_RULE,
   type VisualMode,
 } from "@/lib/styleReferences";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
@@ -61,11 +64,12 @@ function parseDataUrlToBytes(
  * realistic finish) — NEVER an unrelated planter or sample photo!
  */
 async function readOwnConceptSketch(
-  slug: string,
+  slugOrTitle: string,
   originUrl?: string
 ): Promise<InputImageBlob | null> {
-  if (!slug || !hasSketchAsset(slug)) return null;
-  const filename = `${slug}.webp`;
+  const matchedSlug = resolveLocalAssetSlug(slugOrTitle, "sketch");
+  if (!matchedSlug) return null;
+  const filename = `${matchedSlug}.webp`;
   try {
     const absPath = path.join(
       /*turbopackIgnore: true*/ process.cwd(),
@@ -194,21 +198,21 @@ export async function POST(req: Request) {
 
     const isExplicitEdit = inputImages.length > 0 && Boolean(customPrompt);
 
-    // 1. STRICT LOCAL-FIRST CHECK (ZERO API WASTE)
-    if (!isExplicitEdit && !bypassLocalCache && slug) {
-      const existsLocally =
-        mode === "realistic" ? hasRealisticAsset(slug) : hasSketchAsset(slug);
-      if (existsLocally) {
-        return NextResponse.json({
-          source: "local",
-          fallback: false,
-          imageUrl: `/images/concepts/${mode}/${slug}.webp`,
-          slug,
-          mode,
-          width: 1024,
-          height: 768,
-        });
-      }
+    // 1. STRICT LOCAL-FIRST CHECK (exact OR fuzzy/canonical local `.webp` match — 0ms, $0 API cost)
+    const matchedLocalSlug =
+      !isExplicitEdit && !bypassLocalCache
+        ? resolveLocalAssetSlug(slug || projectTitle, mode)
+        : null;
+    if (matchedLocalSlug) {
+      return NextResponse.json({
+        source: "local",
+        fallback: false,
+        imageUrl: `/images/concepts/${mode}/${matchedLocalSlug}.webp`,
+        slug: matchedLocalSlug,
+        mode,
+        width: 1024,
+        height: 768,
+      });
     }
 
     // 2. Build prompt with ZERO unrelated reference contamination
@@ -221,7 +225,7 @@ export async function POST(req: Request) {
         materialVisualSpec ||
         (catalogEntry
           ? buildUsedOnlyMaterialSpec(catalogEntry.minMaterials, itemsDetected)
-          : "");
+          : buildLockedPartSpec(itemsDetected));
       const specClause = usedOnlySpec
         ? ` ONLY depict these exact connected parts: ${usedOnlySpec}.`
         : "";
@@ -256,21 +260,26 @@ export async function POST(req: Request) {
     const finalInputImages: InputImageBlob[] = [...inputImages];
     if (!isExplicitEdit && mode === "realistic") {
       if (finalInputImages.length === 0) {
-        const ownSketch = await readOwnConceptSketch(slug, req.url);
+        const ownSketch = await readOwnConceptSketch(slug || projectTitle, req.url);
         if (ownSketch) {
           finalInputImages.push(ownSketch);
         }
       }
       if (finalInputImages.length > 0) {
-        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's exact structure, part count, orientation, open/cut openings, and placement. ${ZERO_TEXT_RULE}`;
+        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's exact structure, part count, orientation, open/cut openings, and placement. ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
       }
     }
+
+    // Fast 1K tier for Realistic Finish (and crisp 1K 4:3 fallback dimensions)
+    const targetWidth = mode === "realistic" ? 896 : width;
+    const targetHeight = mode === "realistic" ? 672 : height;
 
     const genInput = {
       prompt: finalPrompt,
       mode,
-      width,
-      height,
+      width: targetWidth,
+      height: targetHeight,
+      imageSize: (mode === "realistic" ? "1K" : undefined) as "1K" | undefined,
       guidance,
       seed,
       inputImages: finalInputImages,

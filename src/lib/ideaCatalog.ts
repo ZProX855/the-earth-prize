@@ -1,3 +1,13 @@
+import {
+  getLocalRealisticUrl,
+  getLocalSketchUrl,
+  hasRealisticAsset,
+  hasSketchAsset,
+} from "@/lib/conceptAssetManifest";
+import {
+  buildVisualIsolationSkillPrompt,
+  isLazyOrTrivialIdea,
+} from "@/lib/skills/circularEngineeringSkill";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export type CatalogMaterialKey =
@@ -96,10 +106,10 @@ function buildEntry(
     estimatedMinutes,
     wasteDivertedG,
     co2PreventedG: Math.round(wasteDivertedG * 2.4),
-    sketchImage: `/images/concepts/sketch/${slug}.webp`,
-    realisticImage: `/images/concepts/realistic/${slug}.webp`,
-    sketchPrompt: `${sketchSubject}. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO leftover materials, NO unused bottles, NO cardboard boxes unless part of the build, NO crumpled paper, NO loose caps, NO floating objects, NO disconnected leaves, NO background clutter, STRICTLY NO text, NO numbers, NO cm labels, NO arrows, NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image. 4:3 composition.`,
-    realisticPrompt: `${realisticSubject}. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO leftover materials, NO trash, NO unused bottles or boxes, NO loose caps, NO clutter, STRICTLY NO text, NO numbers, NO cm labels, NO arrows, NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image. 4:3 composition.`,
+    sketchImage: getLocalSketchUrl(slug) || `/images/concepts/sketch/${slug}.webp`,
+    realisticImage: getLocalRealisticUrl(slug) || `/images/concepts/realistic/${slug}.webp`,
+    sketchPrompt: buildVisualIsolationSkillPrompt(sketchSubject, "sketch"),
+    realisticPrompt: buildVisualIsolationSkillPrompt(realisticSubject, "realistic"),
   };
 }
 
@@ -367,6 +377,17 @@ export function evaluateCatalogCompatibility(
   const liquidPlanterRegex =
     /\b(water|liquid|hydro|planter|soil|basin|reservoir|terrarium|herb|vase|irrigator|sprinkler|rinse)\b/i;
 
+  // Hard Disqualifier 0: Reject lazy/trivial concepts (e.g., Twin-Bottle Cardboard Desk Station / uncut bottles in boxes)
+  if (
+    isLazyOrTrivialIdea({
+      slug: entry.slug,
+      title: entry.title,
+      description: entry.shortDescription,
+    })
+  ) {
+    return null;
+  }
+
   // Hard Disqualifier 1: No water/soil/planter ideas when only cardboard/paper detected
   if (isDryPaperOnly && (!entry.forbidsLiquids || liquidPlanterRegex.test(`${entry.title} ${entry.shortDescription}`))) {
     return null;
@@ -432,6 +453,13 @@ export function evaluateCatalogCompatibility(
   score += optionalMatched * 12;
   score += Math.min(40, Math.round(entry.wasteDivertedG / 10));
   if (entry.group === "hybrid") score += 38;
+
+  // Priority boost for verified designs with approved local `.webp` assets (0ms, $0 API cost!)
+  if (hasSketchAsset(entry.slug) && hasRealisticAsset(entry.slug)) {
+    score += 28;
+  } else if (hasSketchAsset(entry.slug)) {
+    score += 14;
+  }
 
   // Strong utilization threshold bonus/penalty when user uploads larger hauls (5+ items)
   if (totalDetectedQty >= 5) {
