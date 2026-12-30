@@ -10,7 +10,10 @@ import {
   parseModelJson,
 } from "@/lib/gemini";
 import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
-import { ensureStepVisualPromptDNA } from "@/lib/styleReferences";
+import {
+  ensureStepVisualPromptDNA,
+  ZERO_TEXT_RULE,
+} from "@/lib/styleReferences";
 import type {
   DetectedWasteItem,
   StepCardType,
@@ -32,6 +35,7 @@ interface GenerateBlueprintBody {
     sketchImage?: string;
     realisticImage?: string;
     materialVisualSpec?: string;
+    purposeSummary?: string;
     title: string;
     description: string;
     visual_archetype?: VisualArchetype;
@@ -164,8 +168,10 @@ Combine small prep motions into clean logical milestones so there are strictly 5
 
 CRITICAL VISUAL_PROMPT RULE (required on EVERY step):
 Write a detailed, exact "visual_prompt" in English matching this exact editorial line-art catalog template:
-"Minimalist editorial catalog line-art illustration of [exact step action and physical parts matching the photo's exact bottle/cap/straw/box shapes], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero logos, 4:3 composition."
-For ANY cutting/trimming step, explicitly append: "The cut line marked clearly with a dashed line and labeled with '[X] cm', cutting the [target part], with clearly visible parts to keep and parts to discard, in precise isometric line-art style."
+"Single isolated illustration of [exact step action and physical parts matching the photo's exact bottle/cap/straw/box shapes], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view. ${ZERO_TEXT_RULE} 4:3 composition."
+- For Step 2 ("measure_mark") and Step 3 ("cut_prep" / "trim_straw" / "trim_punch"): depict ONLY ONE single clean isolated bottle or part being marked or cut by itself — NEVER show the finished multi-part wall organizer or assembly next to it.
+- NEVER ask the image to draw dashed measurement guides, arrows, numbers, or cm labels — ALL measurements are rendered strictly as UI pills below the image!
+- Any bottle used as a cup, pod, or planter MUST be cleanly cut open at the top (NO closed capped bottles sitting inside boxes).
 
 MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
 1) Total steps array length MUST be between 5 and 7 inclusive.
@@ -598,6 +604,7 @@ ${JSON.stringify(parsed)}`;
             ? `/images/concepts/realistic/${body.selectedIdea.slug}.webp`
             : undefined),
         project_title: projectTitle,
+        purposeSummary: body.selectedIdea?.purposeSummary,
         visual_archetype: projectArchetype,
         difficulty: parsed.difficulty || "Easy",
         estimated_time_min: parsed.estimated_time_min ?? 20,

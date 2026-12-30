@@ -18,7 +18,12 @@ import {
   generateOrEditImageWithVertex,
   isVertexConfigured,
 } from "@/lib/imageProviders/vertexNanoBanana";
-import { applyStyleDna, type VisualMode } from "@/lib/styleReferences";
+import {
+  applyStyleDna,
+  ISOLATION_REALISTIC_SUFFIX,
+  ZERO_TEXT_RULE,
+  type VisualMode,
+} from "@/lib/styleReferences";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -246,14 +251,18 @@ export async function POST(req: Request) {
 
     // 3. STRICT REFERENCE RULE:
     //    - NEVER attach any unrelated photo/planter for `sketch` text-to-image!
-    //    - For `realistic`, attach ONLY that exact concept's OWN `sketch` image (if available)
-    //      to lock in identical build geometry, cut lines, and proportions.
+    //    - For `realistic`, ALWAYS attach THAT exact concept's OWN `sketch` image (either provided
+    //      by the client or read from disk) and strictly lock geometry, count, and orientation.
     const finalInputImages: InputImageBlob[] = [...inputImages];
-    if (!isExplicitEdit && mode === "realistic" && finalInputImages.length === 0) {
-      const ownSketch = await readOwnConceptSketch(slug, req.url);
-      if (ownSketch) {
-        finalInputImages.push(ownSketch);
-        finalPrompt = `Transform this exact line-art design sketch into a realistic finished studio product photograph while keeping the exact same object geometry, cut lines, openings, and proportions. ${finalPrompt}`;
+    if (!isExplicitEdit && mode === "realistic") {
+      if (finalInputImages.length === 0) {
+        const ownSketch = await readOwnConceptSketch(slug, req.url);
+        if (ownSketch) {
+          finalInputImages.push(ownSketch);
+        }
+      }
+      if (finalInputImages.length > 0) {
+        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's exact structure, part count, orientation, open/cut openings, and placement. ${ZERO_TEXT_RULE}`;
       }
     }
 

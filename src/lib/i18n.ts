@@ -227,7 +227,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       heroTitle: "Help us save the earth",
       tabs: {
         create: "Create",
-        activity: "Activity",
+        activity: "Saved",
         statistics: "Statistics",
       },
       steps: {
@@ -322,9 +322,9 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         bestFinishTitle: "Styled Final Finish Preview",
       },
       activity: {
-        heading: "Saved Blueprints",
+        heading: "Saved Library",
         newBlueprint: "+ New Blueprint",
-        backToActivity: "Back to Activity",
+        backToActivity: "Back to Saved",
       },
       stats: {
         weeklyMass: "Weekly Diverted Mass",
@@ -428,7 +428,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       heroTitle: "ساعدنا في حماية الأرض",
       tabs: {
         create: "إنشاء",
-        activity: "النشاط",
+        activity: "المحفوظات",
         statistics: "الإحصائيات",
       },
       steps: {

@@ -98,8 +98,8 @@ function buildEntry(
     co2PreventedG: Math.round(wasteDivertedG * 2.4),
     sketchImage: `/images/concepts/sketch/${slug}.webp`,
     realisticImage: `/images/concepts/realistic/${slug}.webp`,
-    sketchPrompt: `${sketchSubject}. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. STRICTLY NO leftover materials, NO unused bottles, NO cardboard boxes unless part of the build, NO crumpled paper, NO loose caps, NO floating objects, NO disconnected leaves, NO background clutter, NO text, NO labels, 4:3 composition.`,
-    realisticPrompt: `${realisticSubject}. Single isolated finished product photographed in a clean minimalist Scandinavian studio against a crisp matte #F4F7F6 off-white wall and tabletop, soft diffused natural window light, sharp corrugated kraft edge detail where cardboard is used, realistic contact shadow, subtle tasteful DIY finishing touches matching the exact sketch geometry. STRICTLY NO leftover materials, NO trash, NO unused bottles or boxes, NO loose caps, NO clutter, NO text, NO logos, 4:3 composition.`,
+    sketchPrompt: `${sketchSubject}. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO leftover materials, NO unused bottles, NO cardboard boxes unless part of the build, NO crumpled paper, NO loose caps, NO floating objects, NO disconnected leaves, NO background clutter, STRICTLY NO text, NO numbers, NO cm labels, NO arrows, NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image. 4:3 composition.`,
+    realisticPrompt: `${realisticSubject}. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO leftover materials, NO trash, NO unused bottles or boxes, NO loose caps, NO clutter, STRICTLY NO text, NO numbers, NO cm labels, NO arrows, NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image. 4:3 composition.`,
   };
 }
 
@@ -229,7 +229,7 @@ const JAR_SPECS: RawIdeaSpec[] = [
 
 // 8 Multi-Quantity & Hybrid Combo ideas (bringing total to 108 unique verified ideas!)
 const HYBRID_SPECS: RawIdeaSpec[] = [
-  ["combo-twin-bottle-desk-station", "Twin-Bottle Cardboard Desk Station", "Two trimmed bottle cups anchored snugly inside a notched folded kraft tray base.", "Home Office", "desk_caddy", { pet_bottle: 2, cardboard: 1 }, ["paper"], "easy", 22, 280, "EXACTLY 2 clear transparent ribbed 600ml PET plastic bottle lower-halves cut open at 11 cm height standing side by side — NO 3rd cup, NO extra pocket — seated neatly inside a shallow folded corrugated kraft cardboard tray base with pens inside", "EXACTLY 2 clear trimmed ribbed 600ml PET plastic bottle cups accented with thin kraft paper bands and matte sage rim tape — NO 3rd cup — nested inside a folded corrugated kraft cardboard desk tray holding minimalist pens"],
+  ["combo-twin-bottle-desk-station", "Twin-Bottle Cardboard Desk Station", "Two open-top trimmed bottle cups anchored snugly inside a notched folded kraft tray base to hold pens, markers, and scissors upright.", "Home Office", "desk_caddy", { pet_bottle: 2, cardboard: 1 }, ["paper"], "easy", 22, 280, "EXACTLY 2 clear transparent ribbed 600ml PET plastic bottle lower-halves cleanly cut completely open at the top with NO bottle caps and NO upper necks — NO 3rd cup, NO closed bottles — standing upright side by side inside a shallow folded corrugated kraft cardboard tray base holding pens, markers, and scissors", "EXACTLY 2 clear open-top trimmed ribbed 600ml PET plastic bottle cups (upper necks and caps completely removed, NO closed capped bottles) accented with thin kraft paper bands and matte sage rim tape — NO 3rd cup — nested snugly inside a folded corrugated kraft cardboard desk tray holding pens, markers, and scissors upright"],
   ["combo-triple-bottle-wall-rack", "Triple-Pod Modular Storage Wall", "Three staggered bottle compartments framed against a reinforced kraft backing board.", "Wall Storage", "vertical_planter", { pet_bottle: 3, cardboard: 1 }, ["plastic_cap"], "medium", 32, 390, "EXACTLY 3 staggered cut PET bottle pockets mounted firmly onto one flat vertical corrugated kraft cardboard backing panel (two side-by-side pockets on the lower row and one single pocket centered above). NO 4th or 5th pocket. NO loose floor trash, NO loose caps, zero plants or leaves, holding minimalist pens and scissors", "EXACTLY 3 staggered clear transparent ribbed 600ml PET bottle organizer pockets wrapped at cut rims in neat kraft trim, mounted firmly onto one flat vertical corrugated kraft cardboard backing board edged in sage linen tape (two side-by-side pockets on the bottom row and one centered above). NO 4th or 5th pocket. NO loose floor trash, NO loose caps, holding studio stationery"],
   ["combo-bottle-straw-cap-bird-feeder", "Straw-Perch Gravity Bird Feeder", "Inverted seed hopper with capped neck and bent-straw perch crossing cleanly through.", "Outdoor", "bird_feeder", { pet_bottle: 1, straw: 1, plastic_cap: 1 }, [], "medium", 24, 150, "EXACTLY 1 clear transparent ribbed 600ml PET plastic bottle standing upright with its blue threaded plastic cap screwed onto the top neck, filled halfway with small bird seeds, with EXACTLY 1 plastic bent drinking straw passing cleanly straight through two aligned opposite circular holes pierced through the lower bottle wall as a perch beneath two small feeding cutouts", "EXACTLY 1 clean transparent ribbed 600ml PET plastic bottle bird feeder with blue cap, matte sage painted lower rim band, visible birdseed inside, and EXACTLY 1 recycled plastic straw passing straight through two aligned opposite circular holes in the lower bottle wall as a perch"],
   ["combo-bottle-straw-herb-planter", "Top-Down Drip & Aeration Herb Planter", "Twin ribbed bottle halves with a bent-straw pour/aeration tube and a cotton cloth strip through the cap.", "Gardening", "self_watering_planter", { pet_bottle: 2, straw: 1, plastic_cap: 1 }, [], "easy", 22, 220, "a cutaway real clear transparent ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot): the inverted ribbed upper bottle funnel with its blue threaded plastic cap holds dark soil and small green basil leaves above a clear lower bottle water reservoir, with a folded cotton cloth strip wick through the cap hole AND 1 bent plastic straw inserted cleanly from the top soil edge as a root aeration & top-down watering funnel tube", "a real crystal-clear ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot) finished with a natural jute twine base band: the inverted top bottle funnel with blue cap holds lush basil in dark soil, a cotton strip passes through the cap into clean water, and 1 colorful bent plastic straw sits angled neatly in the soil rim as a top-down watering & aeration tube"],
@@ -567,4 +567,51 @@ export function selectTopCatalogCandidates(
   }
 
   return picked;
+}
+
+const CUSTOM_PURPOSE_SUMMARIES: Record<string, string> = {
+  "combo-twin-bottle-desk-station":
+    "Holds pens, markers, and scissors upright on your desk without tipping over, freeing up clutter in two clean open-top cups.",
+  "combo-triple-bottle-wall-rack":
+    "Moves stationery, brushes, and craft tools off your desk onto a tidy vertical wall board so your workspace stays clear.",
+  "combo-bottle-straw-cap-bird-feeder":
+    "Gives balcony or garden birds a dry, weather-shielded spot to eat seeds while keeping loose hulls off the floor.",
+  "combo-bottle-straw-herb-planter":
+    "Waters kitchen herbs steadily from a hidden bottom reservoir so fresh basil or mint stays green even if you forget a day.",
+  "pet-self-watering-planter":
+    "Keeps soil evenly moist using a cotton wick drawing water upward from the clear base, cutting daily watering effort.",
+  "pet-desk-pen-cup":
+    "Keeps everyday pens, highlighters, and scissors neatly grouped upright on your desk instead of rolling around.",
+  "cardboard-cable-box":
+    "Hides messy power strips and tangled charger bricks out of sight while guiding only the cords you need through clean side slots.",
+  "cardboard-mail-pocket":
+    "Collects incoming mail, bills, and keys in one slim wall spot by the door so important papers never get lost.",
+  "cardboard-phone-stand":
+    "Props your phone upright hands-free at a comfortable angle for video calls, study notes, or following recipes.",
+  "cardboard-magazine-holder":
+    "Keeps notebooks, folders, and magazines standing straight and easy to grab without sliding across your shelf.",
+  "cardboard-desk-organizer":
+    "Sorts pens, sticky notes, clips, and small tools into separate compartments so everything stays visible and within reach.",
+  "cardboard-headphone-stand":
+    "Lifts over-ear headphones off your desk surface to prevent cable bends, cushion flattening, and clutter.",
+  "cardboard-bookends":
+    "Stops paperbacks and textbooks from tipping over on open shelves using sturdy angled cardboard braces.",
+};
+
+export function getPurposeSummaryForEntry(
+  entry: CatalogIdeaEntry,
+  aiPurpose?: string
+): string {
+  const cleanedAi = aiPurpose?.trim();
+  if (
+    cleanedAi &&
+    cleanedAi.length >= 24 &&
+    !/closed\s+capped|decorative\s+only|sit(?:ting)?\s+inside\s+box/i.test(cleanedAi)
+  ) {
+    return cleanedAi;
+  }
+  if (CUSTOM_PURPOSE_SUMMARIES[entry.slug]) {
+    return CUSTOM_PURPOSE_SUMMARIES[entry.slug];
+  }
+  return `Solves everyday ${entry.category.toLowerCase()} clutter: ${entry.shortDescription}`;
 }

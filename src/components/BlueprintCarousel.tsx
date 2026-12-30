@@ -4,6 +4,7 @@ import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import {
   AlertTriangle,
   Award,
+  BookmarkCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
+import { RatingModal } from "@/components/RatingModal";
 import {
   hasRealisticAsset,
   hasSketchAsset,
@@ -32,12 +34,17 @@ import {
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
+import {
+  appendLocalFeedbackLog,
+  cacheHighRatedProjectAssets,
+  getHighRatedAssets,
+} from "@/lib/savedLibrary";
 import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
 
 interface BlueprintCarouselProps {
   blueprint: BlueprintPlan;
   builtConfirmed: boolean;
-  onBuiltThis: () => void;
+  onBuiltThis: (enriched?: BlueprintPlan) => void;
   onSubmitFeedback: (rating: number, note: string, tags?: string[]) => void;
   onReset: () => void;
   t: Translations;
@@ -49,62 +56,6 @@ interface StepImageState {
   url?: string;
   status: "idle" | "generating" | "ready" | "error";
   error?: string;
-}
-
-const LOCAL_BLUEPRINTS_KEY = "circular_saved_blueprints_v1";
-
-function buildPrintableBlueprintHtml(
-  blueprint: BlueprintPlan,
-  stepImages: Record<number, StepImageState>
-): string {
-  const esc = (s: string) =>
-    s
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-
-  const stepsHtml = blueprint.steps
-    .map((step) => {
-      const imgUrl = stepImages[step.step_number]?.url || step.step_image_url;
-      const pills = [
-        step.total_cm ? `Total: ${step.total_cm} cm` : "",
-        step.keep_cm ? `Keep: ${step.keep_cm} cm` : "",
-        step.discard_cm ? `Discard: ${step.discard_cm} cm` : "",
-        step.hole_cm ? `Hole Ø: ${step.hole_cm} cm` : "",
-      ]
-        .filter(Boolean)
-        .map(
-          (p) =>
-            `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#C9FFE2;color:#114B5F;font-size:12px;font-weight:700;margin-right:6px;">${esc(p)}</span>`
-        )
-        .join("");
-
-      return `
-        <section style="background:#FFFFFF;border:1px solid #DCE6E4;border-radius:18px;padding:18px;margin-bottom:16px;break-inside:avoid;">
-          <h3 style="margin:0 0 8px;color:#114B5F;font-size:18px;">Step ${step.step_number}: ${esc(step.title)}</h3>
-          ${pills ? `<div style="margin-bottom:10px;">${pills}</div>` : ""}
-          ${imgUrl ? `<img src="${esc(imgUrl)}" alt="Step ${step.step_number}" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;border:1px solid #DCE6E4;margin-bottom:10px;" />` : ""}
-          <p style="margin:0;color:#4A6068;font-size:14px;line-height:1.55;">${esc(step.instruction)}</p>
-        </section>`;
-    })
-    .join("\n");
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>${esc(blueprint.project_title)} — Circular Blueprint</title>
-</head>
-<body style="font-family:system-ui,-apple-system,sans-serif;background:#F4F8F7;color:#114B5F;max-width:760px;margin:0 auto;padding:24px;">
-  <header style="background:#114B5F;color:#FFFFFF;border-radius:20px;padding:22px;margin-bottom:20px;">
-    <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#C9FFE2;">Circular Blueprint Studio</p>
-    <h1 style="margin:0 0 8px;font-size:26px;">${esc(blueprint.project_title)}</h1>
-    <p style="margin:0;font-size:13px;color:#E6F5F0;">${blueprint.difficulty} • ${blueprint.estimated_time_min} min • Saves ${blueprint.impact_metrics.waste_diverted_g}g waste</p>
-  </header>
-  ${stepsHtml}
-</body>
-</html>`;
 }
 
 export function BlueprintCarousel({
@@ -121,14 +72,18 @@ export function BlueprintCarousel({
   const [direction, setDirection] = useState(1);
   const pillRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Cached per-step Vertex AI editorial line-art illustrations (Reference Chained)
+  const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
+
+  // Cached per-step Vertex AI editorial line-art illustrations (Saved view + 4–5★ Auto-Cache first!)
   const [stepImages, setStepImages] = useState<Record<number, StepImageState>>(
     () => {
+      const highRated = getHighRatedAssets(blueprint.slug);
       const init: Record<number, StepImageState> = {};
       for (const s of blueprint.steps) {
+        const storedUrl = s.step_image_url || highRated?.stepImages?.[s.step_number];
         init[s.step_number] = {
-          url: s.step_image_url,
-          status: s.step_image_url ? "ready" : s.step_image_status ?? "idle",
+          url: storedUrl,
+          status: storedUrl ? "ready" : s.step_image_status ?? "idle",
           error: s.step_image_error,
         };
       }
@@ -141,8 +96,9 @@ export function BlueprintCarousel({
   }, [stepImages]);
 
   const chainStartedRef = useRef<Set<string>>(new Set());
+  const [loadedSrcs, setLoadedSrcs] = useState<Set<string>>(() => new Set());
 
-  // Finishing & Dual-Visual state
+  // Finishing & Dual-Visual state (High-Rated Auto-Cache preloaded immediately)
   const [finishView, setFinishView] = useState<"sketch" | "realistic">("sketch");
   const [failedFinishImages, setFailedFinishImages] = useState<Set<string>>(
     () => new Set()
@@ -150,7 +106,13 @@ export function BlueprintCarousel({
   const [generatedPreviews, setGeneratedPreviews] = useState<{
     sketch?: string;
     realistic?: string;
-  }>({});
+  }>(() => {
+    const highRated = getHighRatedAssets(blueprint.slug);
+    return {
+      sketch: blueprint.sketchImage || highRated?.sketchImage,
+      realistic: blueprint.realisticImage || highRated?.realisticImage,
+    };
+  });
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [showEditPanel, setShowEditPanel] = useState(false);
@@ -158,22 +120,25 @@ export function BlueprintCarousel({
   const [editFile, setEditFile] = useState<File | null>(null);
   const requestedRealisticRef = useRef<Set<string>>(new Set());
 
-  // Save/Download notice
-  const [savedLocallyNotice, setSavedLocallyNotice] = useState(false);
+  // In-app Saved notice + Optional Export menu
+  const [savedLocallyNotice, setSavedLocallyNotice] = useState(Boolean(isSavedView));
+  const [showExportMenu, setShowExportMenu] = useState(false);
 
-  // Feedback & Rating Memory state
+  // Feedback & Lightweight Rating Modal (4–5★ auto-cache)
   const [showFeedbackBox, setShowFeedbackBox] = useState(false);
-  const [rating, setRating] = useState(5);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<(() => void) | null>(null);
+  const [hasRatedOrSkipped, setHasRatedOrSkipped] = useState(Boolean(blueprint.userRating));
+  const [rating, setRating] = useState(blueprint.userRating ?? 5);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [refineNote, setRefineNote] = useState("");
-  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState(Boolean(blueprint.userRating));
 
   const totalSteps = blueprint.steps.length;
   const currentStep = blueprint.steps[activeIndex] ?? blueprint.steps[0];
   const currentStepImage = stepImages[currentStep.step_number] ?? {
     status: "idle" as const,
   };
-  const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
 
   useEffect(() => {
     const pill = pillRefs.current[activeIndex];
@@ -299,8 +264,16 @@ export function BlueprintCarousel({
   useEffect(() => {
     if (finishView !== "realistic") return;
     if (!bpSlug) return;
+    if (isSavedView && (generatedPreviews.realistic || hasRealisticAsset(bpSlug))) return;
     if (hasRealisticAsset(bpSlug) || generatedPreviews.realistic) return;
     if (requestedRealisticRef.current.has(bpSlug)) return;
+
+    const cached = getHighRatedAssets(bpSlug);
+    if (cached?.realisticImage) {
+      requestedRealisticRef.current.add(bpSlug);
+      setGeneratedPreviews((prev) => ({ ...prev, realistic: cached.realisticImage }));
+      return;
+    }
 
     requestedRealisticRef.current.add(bpSlug);
     let cancelled = false;
@@ -374,6 +347,7 @@ export function BlueprintCarousel({
   }, [
     finishView,
     bpSlug,
+    isSavedView,
     blueprint.project_title,
     blueprint.materialVisualSpec,
     blueprint.items_detected,
@@ -435,9 +409,25 @@ export function BlueprintCarousel({
     void generateStepImageChained(currentStep, prevUrl);
   };
 
-  const handleDownloadAndSave = () => {
-    const enrichedBlueprint: BlueprintPlan = {
+  const buildEnrichedBlueprint = useCallback((): BlueprintPlan => {
+    const resolvedSketch =
+      generatedPreviews.sketch ||
+      blueprint.sketchImage ||
+      (bpSlug && hasSketchAsset(bpSlug)
+        ? `/images/concepts/sketch/${bpSlug}.webp`
+        : undefined);
+    const resolvedRealistic =
+      generatedPreviews.realistic ||
+      blueprint.realisticImage ||
+      (bpSlug && hasRealisticAsset(bpSlug)
+        ? `/images/concepts/realistic/${bpSlug}.webp`
+        : undefined);
+    return {
       ...blueprint,
+      sketchImage: resolvedSketch,
+      realisticImage: resolvedRealistic,
+      previewImage:
+        resolvedSketch || resolvedRealistic || blueprint.previewImage,
       steps: blueprint.steps.map((s) => ({
         ...s,
         step_image_url: stepImages[s.step_number]?.url || s.step_image_url,
@@ -445,38 +435,59 @@ export function BlueprintCarousel({
           stepImages[s.step_number]?.status || s.step_image_status,
       })),
     };
+  }, [blueprint, bpSlug, generatedPreviews.realistic, generatedPreviews.sketch, stepImages]);
 
-    try {
-      const existingRaw = localStorage.getItem(LOCAL_BLUEPRINTS_KEY);
-      const existing = existingRaw
-        ? (JSON.parse(existingRaw) as BlueprintPlan[])
-        : [];
-      const next = [
-        enrichedBlueprint,
-        ...existing.filter((b) => b.id !== enrichedBlueprint.id),
-      ].slice(0, 20);
-      localStorage.setItem(LOCAL_BLUEPRINTS_KEY, JSON.stringify(next));
-      setSavedLocallyNotice(true);
-    } catch {
-      // Ignore storage quota errors
+  const persistRatingAndAutoCache = useCallback(
+    (nextRating: number, note: string, tags?: string[]) => {
+      const enriched = buildEnrichedBlueprint();
+      const stepMap: Record<number, string> = {};
+      for (const s of enriched.steps) {
+        if (s.step_image_url) stepMap[s.step_number] = s.step_image_url;
+      }
+
+      if (nextRating >= 4) {
+        cacheHighRatedProjectAssets({
+          slug: bpSlug,
+          rating: nextRating,
+          sketchImage: enriched.sketchImage,
+          realisticImage: enriched.realisticImage,
+          stepImages: stepMap,
+        });
+      }
+
+      appendLocalFeedbackLog({
+        slug: bpSlug || undefined,
+        projectTitle: blueprint.project_title,
+        rating: nextRating,
+        note,
+        tags,
+      });
+
+      onSubmitFeedback(nextRating, note, tags);
+      setRating(nextRating);
+      setFeedbackSent(true);
+      setHasRatedOrSkipped(true);
+    },
+    [blueprint.project_title, bpSlug, buildEnrichedBlueprint, onSubmitFeedback]
+  );
+
+  // Save directly into persistent in-app `Saved` library — NO automatic raw .html download!
+  const handleSaveToLibrary = () => {
+    const enrichedBlueprint = buildEnrichedBlueprint();
+    setSavedLocallyNotice(true);
+    onBuiltThis(enrichedBlueprint);
+    if (!isSavedView && !hasRatedOrSkipped) {
+      setShowRatingModal(true);
     }
+  };
 
-    onBuiltThis();
-
-    try {
-      const html = buildPrintableBlueprintHtml(enrichedBlueprint, stepImages);
-      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${bpSlug || "circular-blueprint"}-manual.html`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-    } catch {
-      // Non-fatal
+  const handleRequestLeave = (leaveFn: () => void) => {
+    if (!isSavedView && !hasRatedOrSkipped) {
+      setPendingLeaveAction(() => leaveFn);
+      setShowRatingModal(true);
+      return;
     }
+    leaveFn();
   };
 
   const toggleFeedbackTag = (tag: string) => {
@@ -487,8 +498,7 @@ export function BlueprintCarousel({
 
   const handleFeedbackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmitFeedback(rating, refineNote, selectedTags);
-    setFeedbackSent(true);
+    persistRatingAndAutoCache(rating, refineNote, selectedTags);
     setShowFeedbackBox(false);
     setSelectedTags([]);
     setRefineNote("");
@@ -538,7 +548,15 @@ export function BlueprintCarousel({
         <h2 className="mt-3 font-serif text-[22px] font-semibold leading-snug text-[#114B5F]">
           {blueprint.project_title}
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#4A6068]">
+        {blueprint.purposeSummary && (
+          <p className="mt-1.5 rounded-2xl bg-[#F4F8F7] px-3 py-2 text-xs leading-snug text-[#114B5F]">
+            <span className="font-bold text-[#119DA4]">
+              {lang === "ar" ? "الهدف: " : "Why build this: "}
+            </span>
+            {blueprint.purposeSummary}
+          </p>
+        )}
+        <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
           {blueprint.safety_status.warning}
         </p>
 
@@ -624,17 +642,28 @@ export function BlueprintCarousel({
               {/* Real Generated 4:3 Editorial Line-Art Illustration (Zero inline SVG fallback) */}
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
                 {currentStepImage.url ? (
-                  <motion.div
-                    key={currentStepImage.url}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-                    className="h-full w-full"
-                  >
+                  <div className="relative h-full w-full">
+                    {!loadedSrcs.has(currentStepImage.url) && (
+                      <div className="absolute inset-0">
+                        <GeminiGradientLoader />
+                      </div>
+                    )}
                     <img
                       src={currentStepImage.url}
                       alt={`Step ${currentStep.step_number}: ${currentStep.title}`}
-                      className="h-full w-full object-cover"
+                      onLoad={() => {
+                        const url = currentStepImage.url;
+                        if (!url) return;
+                        setLoadedSrcs((prev) => {
+                          if (prev.has(url)) return prev;
+                          const next = new Set(prev);
+                          next.add(url);
+                          return next;
+                        });
+                      }}
+                      className={`relative h-full w-full object-cover transition-opacity duration-500 ${
+                        loadedSrcs.has(currentStepImage.url) ? "opacity-100" : "opacity-0"
+                      }`}
                     />
                     <a
                       href={currentStepImage.url}
@@ -644,7 +673,7 @@ export function BlueprintCarousel({
                     >
                       <Download size={14} />
                     </a>
-                  </motion.div>
+                  </div>
                 ) : currentStepImage.status === "error" ? (
                   <div className="flex h-full w-full flex-col items-center justify-center bg-[#FAFDFC] px-5 text-center">
                     <AlertTriangle size={22} className="mb-2 text-amber-600" />
@@ -814,24 +843,30 @@ export function BlueprintCarousel({
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.97 }}
-                    onClick={handleDownloadAndSave}
+                    onClick={handleSaveToLibrary}
                     className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-bold shadow-[0_10px_24px_rgba(73,151,78,0.28)] transition-colors ${
                       builtConfirmed || savedLocallyNotice
                         ? "bg-[#114B5F] text-[#C9FFE2]"
                         : "bg-[#49974E] text-white"
                     }`}
                   >
-                    <Hammer size={16} />
+                    {builtConfirmed || savedLocallyNotice ? (
+                      <BookmarkCheck size={16} />
+                    ) : (
+                      <Hammer size={16} />
+                    )}
                     <span>
                       {isSavedView
-                        ? t.studio.blueprint.verifiedInActivity
+                        ? lang === "ar"
+                          ? "محفوظ في مكتبتك"
+                          : "Saved in Your Library"
                         : builtConfirmed || savedLocallyNotice
                           ? lang === "ar"
-                            ? "تم الحفظ والتحميل"
-                            : "Saved — Download Manual"
+                            ? "تم الحفظ في المحفوظات"
+                            : "Saved to Library"
                           : lang === "ar"
-                            ? "حفظ وتحميل المخطط"
-                            : "Download / Save Blueprint"}
+                            ? "حفظ المخطط"
+                            : "Save Blueprint"}
                     </span>
                   </motion.button>
                 </div>
@@ -1044,17 +1079,26 @@ export function BlueprintCarousel({
                   </div>
 
                   {activePreviewSrc ? (
-                    <motion.div
-                      key={activePreviewSrc}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-                      className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white"
-                    >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white">
+                      {!loadedSrcs.has(activePreviewSrc) && (
+                        <div className="absolute inset-0">
+                          <GeminiGradientLoader />
+                        </div>
+                      )}
                       <img
                         src={activePreviewSrc}
                         alt={`${blueprint.project_title} ${finishView}`}
-                        className="h-full w-full object-cover"
+                        className={`relative h-full w-full object-cover transition-opacity duration-500 ${
+                          loadedSrcs.has(activePreviewSrc) ? "opacity-100" : "opacity-0"
+                        }`}
+                        onLoad={() =>
+                          setLoadedSrcs((prev) => {
+                            if (prev.has(activePreviewSrc)) return prev;
+                            const next = new Set(prev);
+                            next.add(activePreviewSrc);
+                            return next;
+                          })
+                        }
                         onError={() =>
                           setFailedFinishImages((prev) => {
                             const next = new Set(prev);
@@ -1063,7 +1107,7 @@ export function BlueprintCarousel({
                           })
                         }
                       />
-                    </motion.div>
+                    </div>
                   ) : isGeneratingPreview ? (
                     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4]">
                       <GeminiGradientLoader />
@@ -1194,22 +1238,26 @@ export function BlueprintCarousel({
 
       {/* Save Blueprint & AI Rating / Refinement Memory */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.06)]">
-        <div className="flex gap-2.5">
+        <div className="flex gap-2">
           <motion.button
             type="button"
             whileTap={{ scale: 0.96 }}
-            onClick={handleDownloadAndSave}
+            onClick={handleSaveToLibrary}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-colors ${
               builtConfirmed || savedLocallyNotice
                 ? "bg-[#49974E] text-white"
                 : "bg-[#C9FFE2] text-[#114B5F]"
             }`}
           >
-            <CheckCircle2 size={14} />
+            <BookmarkCheck size={14} />
             <span>
               {builtConfirmed || savedLocallyNotice
-                ? t.studio.blueprint.savedToActivity
-                : t.studio.blueprint.saveBlueprint}
+                ? lang === "ar"
+                  ? "محفوظ"
+                  : "Saved"
+                : lang === "ar"
+                  ? "حفظ المخطط"
+                  : "Save Blueprint"}
             </span>
           </motion.button>
 
@@ -1226,6 +1274,62 @@ export function BlueprintCarousel({
             <MessageSquarePlus size={14} className="text-[#119DA4]" />
             <span>{t.studio.blueprint.refineStep}</span>
           </motion.button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowExportMenu((v) => !v)}
+              aria-label="Export image options"
+              className="inline-flex h-full items-center justify-center gap-1 rounded-full border border-[#DCE6E4] bg-white px-3 py-2.5 text-xs font-bold text-[#114B5F]"
+            >
+              <Download size={13} className="text-[#119DA4]" />
+              <span>{lang === "ar" ? "تصدير" : "Export"}</span>
+            </button>
+            <AnimatePresence>
+              {showExportMenu && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                  className="absolute bottom-12 end-0 z-20 w-44 rounded-2xl border border-[#DCE6E4] bg-white p-1.5 shadow-[0_14px_34px_rgba(17,75,95,0.14)]"
+                >
+                  {currentStepImage.url && (
+                    <a
+                      href={currentStepImage.url}
+                      download={`${bpSlug || "blueprint"}-step-${currentStep.step_number}.png`}
+                      onClick={() => setShowExportMenu(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
+                    >
+                      <Download size={12} className="text-[#119DA4]" />
+                      <span>{lang === "ar" ? "تحميل صورة الخطوة" : "Step Image (PNG)"}</span>
+                    </a>
+                  )}
+                  {(generatedPreviews.realistic || blueprint.realisticImage) && (
+                    <a
+                      href={generatedPreviews.realistic || blueprint.realisticImage}
+                      download={`${bpSlug || "blueprint"}-realistic.png`}
+                      onClick={() => setShowExportMenu(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
+                    >
+                      <Download size={12} className="text-[#49974E]" />
+                      <span>{lang === "ar" ? "تحميل الصورة الواقعية" : "Realistic Image"}</span>
+                    </a>
+                  )}
+                  {(generatedPreviews.sketch || blueprint.sketchImage) && (
+                    <a
+                      href={generatedPreviews.sketch || blueprint.sketchImage}
+                      download={`${bpSlug || "blueprint"}-sketch.png`}
+                      onClick={() => setShowExportMenu(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
+                    >
+                      <Download size={12} className="text-[#114B5F]" />
+                      <span>{lang === "ar" ? "تحميل الرسم" : "Sketch Image"}</span>
+                    </a>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
 
         <AnimatePresence>
@@ -1308,13 +1412,37 @@ export function BlueprintCarousel({
         {!isSavedView && (
           <button
             type="button"
-            onClick={onReset}
+            onClick={() => handleRequestLeave(onReset)}
             className="mt-3 w-full text-center text-xs font-semibold text-[#119DA4]"
           >
             {t.studio.blueprint.scanAnother} →
           </button>
         )}
       </div>
+
+      <RatingModal
+        open={showRatingModal}
+        projectTitle={blueprint.project_title}
+        lang={lang}
+        onSubmit={(submittedRating, note) => {
+          persistRatingAndAutoCache(submittedRating, note);
+          setShowRatingModal(false);
+          if (pendingLeaveAction) {
+            const fn = pendingLeaveAction;
+            setPendingLeaveAction(null);
+            fn();
+          }
+        }}
+        onSkip={() => {
+          setHasRatedOrSkipped(true);
+          setShowRatingModal(false);
+          if (pendingLeaveAction) {
+            const fn = pendingLeaveAction;
+            setPendingLeaveAction(null);
+            fn();
+          }
+        }}
+      />
     </motion.div>
   );
 }

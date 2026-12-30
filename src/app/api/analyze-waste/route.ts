@@ -11,6 +11,7 @@ import {
 import {
   buildUsedOnlyMaterialSpec,
   getCatalogEntryBySlug,
+  getPurposeSummaryForEntry,
   IDEA_CATALOG,
   selectTopCatalogCandidates,
 } from "@/lib/ideaCatalog";
@@ -102,7 +103,8 @@ export async function POST(req: Request) {
 Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
 NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
 MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (strictly IGNORE any calibration coin, reference card, white card, or 8.5×5.4 cm ID/credit card as a build material — use them ONLY for cm scale calibration and do NOT include them in items_detected). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
-REAL-WORLD FUNCTION RULE: A smooth plastic drinking straw CANNOT wick water upward by capillary action—for planters, use a strip of cotton cloth, string, or paper towel as a wick, OR use a plastic straw strictly as a top-down gravity drip/aeration tube, perch, or frame rod.
+REAL-WORLD FUNCTION RULE: A smooth plastic drinking straw CANNOT wick water upward by capillary action—for planters, use a strip of cotton cloth, string, or paper towel as a wick, OR use a plastic straw strictly as a top-down gravity drip/aeration tube, perch, or frame rod. Every concept MUST have a real, practical everyday use (NEVER suggest decorative-only filler or closed capped bottles sitting inside boxes).
+Every idea MUST include "purpose_summary": 1–2 short, practical sentences answering "Why build this?" (e.g., "Holds pens, markers, and scissors upright on your desk without tipping over.").
 ALSO extract "material_visual_spec": one concise visual summary of exact raw-material shapes, ridges, bottle base shapes, cap colors, straw bends, and box texture from the photo (e.g. "ribbed clear 600ml PET water bottles with horizontal ridges, blue screw caps, 5-petaloid bottom base, colored bent plastic straws, brown corrugated open kraft cardboard box").
 Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}. Tool constraint: "${tools.join(", ")}".${exclusionRule}
 
@@ -132,7 +134,8 @@ Return STRICT COMPACT JSON ONLY:
     {
       "slug": string,
       "title": string,
-      "description": string
+      "description": string,
+      "purpose_summary": string
     }
   ]
 }`;
@@ -184,6 +187,7 @@ Return STRICT COMPACT JSON ONLY:
         slug?: string;
         title?: string;
         description?: string;
+        purpose_summary?: string;
       }>;
     }
 
@@ -260,7 +264,10 @@ Return STRICT COMPACT JSON ONLY:
     const usedSlugs = new Set<string>();
     const usedArchetypes = new Set<VisualArchetype>();
     const usedCategories = new Set<string>();
-    const localizedTextBySlug = new Map<string, { title?: string; description?: string }>();
+    const localizedTextBySlug = new Map<
+      string,
+      { title?: string; description?: string; purposeSummary?: string }
+    >();
 
     // First honor valid, high-impact, physically compatible, distinct-category slugs returned by the AI
     for (const rawIdea of parsed.ideas ?? []) {
@@ -269,6 +276,14 @@ Return STRICT COMPACT JSON ONLY:
       const verified = getCatalogEntryBySlug(slug);
       const scored = compatibleBySlug.get(slug);
       if (!verified || !scored) continue;
+      // Reject nonsense descriptions (closed/capped bottles sitting inside boxes or decorative-only filler)
+      if (
+        /closed\s+capped|capped\s+bottle[s]?\s+(?:sitting|placed|inside)|decorative\s+only|no\s+purpose/i.test(
+          `${rawIdea.description || ""} ${rawIdea.purpose_summary || ""}`
+        )
+      ) {
+        continue;
+      }
       const catKey = verified.category.toLowerCase();
       if (usedSlugs.has(slug) || excludeSet.has(slug)) continue;
       if (usedArchetypes.has(verified.archetype)) continue;
@@ -277,6 +292,7 @@ Return STRICT COMPACT JSON ONLY:
       localizedTextBySlug.set(slug, {
         title: rawIdea.title?.trim(),
         description: rawIdea.description?.trim(),
+        purposeSummary: rawIdea.purpose_summary?.trim(),
       });
       chosenCandidates.push(scored);
       usedSlugs.add(slug);
@@ -344,6 +360,7 @@ Return STRICT COMPACT JSON ONLY:
         category: entry.category,
         title,
         description,
+        purposeSummary: getPurposeSummaryForEntry(entry, aiCopy?.purposeSummary),
         visual_archetype: entry.archetype,
         difficulty,
         estimated_time_min: entry.estimatedMinutes,

@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  Bookmark,
   Camera,
   Check,
   ChevronRight,
@@ -451,6 +452,7 @@ export function StudioTab({
           sketchImage: aiData.sketchImage || idea.sketchImage,
           realisticImage: aiData.realisticImage || idea.realisticImage,
           project_title: aiData.project_title,
+          purposeSummary: aiData.purposeSummary || idea.purposeSummary,
           visual_archetype: aiData.visual_archetype || idea.visual_archetype,
           difficulty: aiData.difficulty,
           estimated_time_min: aiData.estimated_time_min,
@@ -548,6 +550,28 @@ export function StudioTab({
         </div>
 
         <div className="flex items-center gap-2">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.94 }}
+            onClick={() => {
+              setSubTab("activity");
+              setViewingSaved(null);
+            }}
+            aria-label="Open Saved Library"
+            className={`relative flex h-10 w-10 items-center justify-center rounded-full border shadow-[0_6px_20px_rgba(17,75,95,0.06)] transition-colors ${
+              subTab === "activity"
+                ? "border-[#119DA4]/40 bg-[#C9FFE2] text-[#114B5F]"
+                : "border-[#DCE6E4] bg-white text-[#114B5F]"
+            }`}
+          >
+            <Bookmark size={17} strokeWidth={1.75} />
+            {savedBlueprints.length > 0 && (
+              <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#114B5F] px-1 text-[9px] font-bold text-[#C9FFE2]">
+                {savedBlueprints.length}
+              </span>
+            )}
+          </motion.button>
+
           <motion.button
             type="button"
             whileTap={{ scale: 0.94 }}
@@ -662,7 +686,10 @@ export function StudioTab({
                   className="absolute inset-0 rounded-full bg-[#C9FFE2]"
                 />
               )}
-              <span className="relative z-10">{tab.label}</span>
+              <span className="relative z-10 inline-flex items-center justify-center gap-1">
+                {tab.key === "activity" && <Bookmark size={12} strokeWidth={2} />}
+                <span>{tab.label}</span>
+              </span>
             </button>
           );
         })}
@@ -1143,10 +1170,16 @@ export function StudioTab({
                 key={activeBlueprint.id}
                 blueprint={activeBlueprint}
                 builtConfirmed={builtConfirmed}
-                onBuiltThis={() => {
+                onBuiltThis={(enriched) => {
+                  const planToSave = enriched || activeBlueprint;
+                  setActiveBlueprint(planToSave);
                   setBuiltConfirmed(true);
-                  onSaveBlueprint(activeBlueprint);
-                  onShowToast(t.studio.blueprint.builtConfirmed);
+                  onSaveBlueprint(planToSave);
+                  onShowToast(
+                    lang === "ar"
+                      ? "تم حفظ المخطط بجميع الصور في مكتبتك"
+                      : "Saved with all images to your library!"
+                  );
                 }}
                 onSubmitFeedback={(rating, note, tags) => {
                   onSubmitFeedback(

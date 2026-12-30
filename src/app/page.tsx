@@ -19,6 +19,10 @@ import {
 import { type AppLanguage, DICTIONARY } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import {
+  loadSavedBlueprints,
+  saveBlueprintLocally,
+} from "@/lib/savedLibrary";
+import {
   fetchSavedBlueprintsFromDb,
   fetchUserProfile,
   getSupabaseClient,
@@ -75,6 +79,20 @@ export default function HomePage() {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = lang;
   }, [lang]);
+
+  // Hydrate full persistent `Saved` library from localStorage after mount (zero regeneration on reopen)
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      const localSaved = loadSavedBlueprints();
+      if (localSaved.length > 0) {
+        setSavedBlueprints((prev) => {
+          const localIds = new Set(localSaved.map((b) => b.id));
+          return [...localSaved, ...prev.filter((b) => !localIds.has(b.id))];
+        });
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, []);
 
   // Supabase Auth & Cloud Sync (runs only when Supabase keys are configured)
   useEffect(() => {
@@ -182,9 +200,11 @@ export default function HomePage() {
 
   const handleSaveBlueprint = useCallback(
     (plan: BlueprintPlan) => {
+      const { savedList } = saveBlueprintLocally(plan);
       setSavedBlueprints((prev) => {
-        if (prev.some((b) => b.id === plan.id)) return prev;
-        return [plan, ...prev];
+        const savedIds = new Set(savedList.map((b) => b.id));
+        const seedItems = prev.filter((b) => !savedIds.has(b.id));
+        return [...savedList, ...seedItems];
       });
       setActivities((prev) => [
         {

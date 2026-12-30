@@ -113,6 +113,7 @@ export interface ConceptIdea {
   slug?: string;
   title: string;
   description: string;
+  purposeSummary?: string;
   difficulty: "Easy" | "Medium" | "Hard";
   estimated_time_min: number;
   waste_diverted_g: number;
@@ -162,6 +163,7 @@ export interface BlueprintPlan {
   sketchImage?: string;
   realisticImage?: string;
   project_title: string;
+  purposeSummary?: string;
   visual_archetype?: VisualArchetype;
   difficulty: "Easy" | "Medium" | "Hard";
   estimated_time_min: number;
@@ -188,6 +190,8 @@ export interface BlueprintPlan {
   goal: GoalOption;
   previewImage: string;
   createdAt: string;
+  savedAt?: string;
+  userRating?: number;
   isLiveAi?: boolean;
 }
 

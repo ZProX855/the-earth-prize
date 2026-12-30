@@ -19,6 +19,7 @@ import { hasSketchAsset } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
+import { getHighRatedAssets } from "@/lib/savedLibrary";
 import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
 
 interface ConceptCardsDeckProps {
@@ -58,6 +59,7 @@ export function ConceptCardsDeck({
     () => new Set()
   );
   const [genErrors, setGenErrors] = useState<Record<string, string>>({});
+  const [loadedSrcs, setLoadedSrcs] = useState<Set<string>>(() => new Set());
   const requestedSlugsRef = useRef<Set<string>>(new Set());
   const onSketchGeneratedRef = useRef(onSketchGenerated);
   const itemsDetectedRef = useRef(itemsDetected);
@@ -156,6 +158,14 @@ export function ConceptCardsDeck({
       if (hasSketchAsset(slug) && idea.sketchImage) {
         const preload = new window.Image();
         preload.src = idea.sketchImage;
+        continue;
+      }
+      // High-rated auto-cache check (4–5★): serve verified artwork instantaneously with ZERO API calls!
+      const cached = getHighRatedAssets(slug);
+      if (cached?.sketchImage) {
+        requestedSlugsRef.current.add(slug);
+        setGeneratedSketches((prev) => ({ ...prev, [slug]: cached.sketchImage! }));
+        onSketchGeneratedRef.current?.(slug, cached.sketchImage);
         continue;
       }
       if (!requestedSlugsRef.current.has(slug)) {
@@ -320,18 +330,25 @@ export function ConceptCardsDeck({
                 className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] shadow-[0_8px_24px_rgba(17,75,95,0.06)]"
               >
                 {canRenderSketch && activeSketchSrc ? (
-                  <motion.div
-                    key={activeSketchSrc}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-                    className="h-full w-full"
-                  >
+                  <div className="relative h-full w-full">
+                    {!loadedSrcs.has(activeSketchSrc) && (
+                      <div className="absolute inset-0">
+                        <GeminiGradientLoader />
+                      </div>
+                    )}
                     <img
                       src={activeSketchSrc}
                       alt={currentIdea.title}
                       loading="eager"
                       decoding="async"
+                      onLoad={() =>
+                        setLoadedSrcs((prev) => {
+                          if (prev.has(activeSketchSrc)) return prev;
+                          const next = new Set(prev);
+                          next.add(activeSketchSrc);
+                          return next;
+                        })
+                      }
                       onError={() => {
                         if (!slugKey || !hasLocalSketch) return;
                         setFailedSketchSlugs((prev) => {
@@ -340,7 +357,9 @@ export function ConceptCardsDeck({
                           return next;
                         });
                       }}
-                      className="h-full w-full rounded-2xl object-cover"
+                      className={`relative h-full w-full rounded-2xl object-cover transition-opacity duration-500 ${
+                        loadedSrcs.has(activeSketchSrc) ? "opacity-100" : "opacity-0"
+                      }`}
                     />
                     <a
                       href={activeSketchSrc}
@@ -350,7 +369,7 @@ export function ConceptCardsDeck({
                     >
                       <Download size={14} />
                     </a>
-                  </motion.div>
+                  </div>
                 ) : currentError && !isGeneratingCurrent ? (
                   <div
                     data-architectural-fallback="true"
@@ -404,10 +423,20 @@ export function ConceptCardsDeck({
                 <h3 className="font-serif text-xl font-semibold leading-snug text-[#114B5F]">
                   {currentIdea.title}
                 </h3>
-                {/* Clean unwrapped description up to 3 lines — never truncated mid-word */}
+                {/* Clean unwrapped description — never truncated mid-word */}
                 <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
                   {currentIdea.description}
                 </p>
+                {currentIdea.purposeSummary && (
+                  <div className="mt-2.5 rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#119DA4]">
+                      {lang === "ar" ? "لماذا تصنع هذا؟" : "Why build this?"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#114B5F]">
+                      {currentIdea.purposeSummary}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
