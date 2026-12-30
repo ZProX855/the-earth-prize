@@ -103,7 +103,6 @@ export function ConceptCardsDeck({
               projectTitle: idea.title,
               itemsDetected,
               guidance: 5.0,
-              useStyleReference: true,
             }),
           });
           const data = (await res.json().catch(() => ({}))) as {

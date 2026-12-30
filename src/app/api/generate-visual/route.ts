@@ -7,15 +7,15 @@ import {
 } from "@/lib/conceptAssetManifest";
 import { getCatalogEntryBySlug } from "@/lib/ideaCatalog";
 import {
-  generateOrEditImage,
+  generateOrEditImage as generateOrEditImageCloudflare,
   ImageProviderError,
   type InputImageBlob,
 } from "@/lib/imageProviders/cloudflareFlux2";
 import {
-  applyStyleDna,
-  pickCanonicalReferencePath,
-  type VisualMode,
-} from "@/lib/styleReferences";
+  generateOrEditImageWithVertex,
+  isVertexConfigured,
+} from "@/lib/imageProviders/vertexNanoBanana";
+import { applyStyleDna, type VisualMode } from "@/lib/styleReferences";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -31,10 +31,8 @@ interface JsonVisualRequest {
   height?: number;
   guidance?: number;
   seed?: number;
-  useStyleReference?: boolean;
-  /** Optional base64 data URLs for image-to-image editing (`input_image_0`..`input_image_3`) */
+  /** Optional base64 data URLs for explicit editing OR passing the concept's own sketch */
   inputImages?: Array<{ base64: string; mimeType?: string; filename?: string }>;
-  /** Bypass local asset cache only when explicitly running a fresh edit or test */
   bypassLocalCache?: boolean;
 }
 
@@ -49,20 +47,23 @@ function parseDataUrlToBytes(
   return { data: new Uint8Array(buf), mimeType };
 }
 
-async function readCanonicalReference(
-  mode: VisualMode,
-  hintText: string,
+/**
+ * Loads ONLY that exact concept's OWN sketch `.webp` (when generating its matching
+ * realistic finish) — NEVER an unrelated planter or sample photo!
+ */
+async function readOwnConceptSketch(
+  slug: string,
   originUrl?: string
 ): Promise<InputImageBlob | null> {
-  const relPath = pickCanonicalReferencePath(mode, hintText);
-  const filename = path.basename(relPath);
+  if (!slug || !hasSketchAsset(slug)) return null;
+  const filename = `${slug}.webp`;
   try {
     const absPath = path.join(
       /*turbopackIgnore: true*/ process.cwd(),
       "public",
       "images",
       "concepts",
-      mode,
+      "sketch",
       filename
     );
     const buf = await fs.readFile(absPath);
@@ -72,10 +73,9 @@ async function readCanonicalReference(
       filename,
     };
   } catch {
-    // Fallback over HTTP on Vercel Serverless when public/ assets are served from CDN
     if (!originUrl) return null;
     try {
-      const publicUrl = new URL(`/images/concepts/${mode}/${filename}`, originUrl);
+      const publicUrl = new URL(`/images/concepts/sketch/${filename}`, originUrl);
       const res = await fetch(publicUrl.toString());
       if (!res.ok) return null;
       const buf = Buffer.from(await res.arrayBuffer());
@@ -102,7 +102,6 @@ export async function POST(req: Request) {
     let height = 768;
     let guidance: number = 5.0;
     let seed: number | undefined;
-    let useStyleReference = true;
     let bypassLocalCache = false;
     const inputImages: InputImageBlob[] = [];
 
@@ -123,7 +122,6 @@ export async function POST(req: Request) {
       if (Number.isFinite(g) && g > 0) guidance = g;
       const s = Number(form.get("seed"));
       if (Number.isFinite(s)) seed = Math.round(s);
-      useStyleReference = form.get("useStyleReference") !== "false";
       bypassLocalCache = form.get("bypassLocalCache") === "true";
 
       for (let i = 0; i < 4; i++) {
@@ -165,7 +163,6 @@ export async function POST(req: Request) {
       if (typeof body.seed === "number" && Number.isFinite(body.seed)) {
         seed = Math.round(body.seed);
       }
-      useStyleReference = body.useStyleReference !== false;
       bypassLocalCache = Boolean(body.bypassLocalCache);
 
       if (Array.isArray(body.inputImages)) {
@@ -183,10 +180,10 @@ export async function POST(req: Request) {
       }
     }
 
-    const isEditMode = inputImages.length > 0;
+    const isExplicitEdit = inputImages.length > 0 && Boolean(customPrompt);
 
     // 1. STRICT LOCAL-FIRST CHECK (ZERO API WASTE)
-    if (!isEditMode && !bypassLocalCache && slug) {
+    if (!isExplicitEdit && !bypassLocalCache && slug) {
       const existsLocally =
         mode === "realistic" ? hasRealisticAsset(slug) : hasSketchAsset(slug);
       if (existsLocally) {
@@ -202,15 +199,15 @@ export async function POST(req: Request) {
       }
     }
 
-    // 2. Build final prompt strictly preserving approved Style DNA for catalog generations
+    // 2. Build prompt with ZERO unrelated reference contamination
     const catalogEntry = getCatalogEntryBySlug(slug);
     let finalPrompt = customPrompt;
 
-    if (!isEditMode) {
+    if (!isExplicitEdit) {
       if (catalogEntry && !customPrompt) {
         finalPrompt =
           mode === "realistic"
-            ? catalogEntry.realisticPrompt
+            ? applyStyleDna(catalogEntry.realisticPrompt, "realistic")
             : catalogEntry.sketchPrompt;
       } else if (customPrompt) {
         finalPrompt = applyStyleDna(customPrompt, mode);
@@ -236,20 +233,20 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3. Always attach canonical local material-family reference as input_image_0 for style fidelity
+    // 3. STRICT REFERENCE RULE:
+    //    - NEVER attach any unrelated photo/planter for `sketch` text-to-image!
+    //    - For `realistic`, attach ONLY that exact concept's OWN `sketch` image (if available)
+    //      to lock in identical build geometry, cut lines, and proportions.
     const finalInputImages: InputImageBlob[] = [...inputImages];
-    if (!isEditMode && useStyleReference && finalInputImages.length === 0) {
-      const materialHint = [
-        catalogEntry?.group || "",
-        slug,
-        projectTitle,
-        ...itemsDetected.map((i) => `${i.material} ${i.label}`),
-      ].join(" ");
-      const refBlob = await readCanonicalReference(mode, materialHint, req.url);
-      if (refBlob) finalInputImages.push(refBlob);
+    if (!isExplicitEdit && mode === "realistic" && finalInputImages.length === 0) {
+      const ownSketch = await readOwnConceptSketch(slug, req.url);
+      if (ownSketch) {
+        finalInputImages.push(ownSketch);
+        finalPrompt = `Transform this exact line-art design sketch into a realistic finished studio product photograph while keeping the exact same object geometry, cut lines, openings, and proportions. ${finalPrompt}`;
+      }
     }
 
-    const result = await generateOrEditImage({
+    const genInput = {
       prompt: finalPrompt,
       mode,
       width,
@@ -257,10 +254,41 @@ export async function POST(req: Request) {
       guidance,
       seed,
       inputImages: finalInputImages,
-    });
+    };
+
+    // 4. Primary: Google Cloud Vertex AI ($300 credits) -> Silent Fallback: Cloudflare Flux-2
+    let result;
+    let vertexErrMessage = "";
+
+    if (isVertexConfigured()) {
+      try {
+        result = await generateOrEditImageWithVertex(genInput);
+      } catch (err) {
+        vertexErrMessage = err instanceof Error ? err.message : String(err);
+        console.warn(
+          "[generate-visual] Vertex AI failed, falling back silently to Cloudflare Flux-2:",
+          vertexErrMessage.slice(0, 180)
+        );
+      }
+    }
+
+    if (!result) {
+      try {
+        result = await generateOrEditImageCloudflare(genInput);
+      } catch (cfErr) {
+        if (cfErr instanceof ImageProviderError) {
+          throw cfErr;
+        }
+        throw new ImageProviderError(
+          vertexErrMessage || "Visual generation could not complete right now.",
+          "UPSTREAM_ERROR",
+          502
+        );
+      }
+    }
 
     return NextResponse.json({
-      source: "cloudflare",
+      source: result.provider,
       fallback: false,
       imageDataUrl: result.imageDataUrl,
       imageUrl: result.imageDataUrl,
@@ -271,7 +299,7 @@ export async function POST(req: Request) {
       height: result.height,
       slug: slug || undefined,
       mode,
-      isEdit: isEditMode,
+      isEdit: isExplicitEdit,
     });
   } catch (err) {
     if (err instanceof ImageProviderError) {

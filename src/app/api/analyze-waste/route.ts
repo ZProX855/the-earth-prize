@@ -100,7 +100,7 @@ export async function POST(req: Request) {
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
 Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
 NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
-MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (ignore the calibration coin as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
+MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (strictly IGNORE any calibration coin, reference card, white card, or 8.5×5.4 cm ID/credit card as a build material — use them ONLY for cm scale calibration and do NOT include them in items_detected). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
 Goal bias: ${goal === "Auto" ? "diverse functional artistry" : goal}. Tool constraint: "${tools.join(", ")}".${exclusionRule}
 
 Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
@@ -214,11 +214,11 @@ Return STRICT COMPACT JSON ONLY:
       }
     );
 
-    // Exclude scale-reference coin or card from build materials
+    // Exclude ALL scale-reference coins or cards from buildable materials, usedSummary, and leftoverSummary
     const filteredWasteItems = rawDetectedItems.filter(
       (i) =>
-        !/calibration|\bcoin\b|pound\s*coin|credit\s*card|بطاقة|عملة/i.test(
-          `${i.label} ${i.material}`
+        !/calibration|reference\s*card|white\s*card|scale\s*card|8\.5\s*[×x]\s*5\.4|business\s*card|\bcoin\b|pound\s*coin|credit\s*card|بطاقة|عملة|مرجع/i.test(
+          `${i.label} ${i.material} ${i.dimensions_cm}`
         )
     );
     const itemsDetected =

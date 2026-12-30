@@ -276,7 +276,11 @@ const MATERIAL_HUMAN_NAMES: Record<CatalogMaterialKey, string> = {
 
 export function classifyDetectedMaterialKey(item: DetectedWasteItem): CatalogMaterialKey | null {
   const blob = `${item.visual_profile ?? ""} ${item.label} ${item.material}`.toLowerCase();
-  if (/calibration|\bcoin\b|pound\s*coin|credit\s*card|بطاقة|عملة/.test(blob)) {
+  if (
+    /calibration|reference\s*card|white\s*card|scale\s*card|8\.5\s*[×x]\s*5\.4|business\s*card|\bcoin\b|pound\s*coin|credit\s*card|بطاقة|عملة|مرجع/i.test(
+      blob
+    )
+  ) {
     return null;
   }
   if (/straw|شفاط/.test(blob)) return "straw";

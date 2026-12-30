@@ -252,6 +252,13 @@ export function BlueprintCarousel({
     setIsGeneratingPreview(true);
     setPreviewError(null);
 
+    const sketchInput =
+      generatedPreviews.sketch && generatedPreviews.sketch.startsWith("data:")
+        ? [{ base64: generatedPreviews.sketch }]
+        : blueprint.sketchImage && blueprint.sketchImage.startsWith("data:")
+          ? [{ base64: blueprint.sketchImage }]
+          : undefined;
+
     fetch("/api/generate-visual", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -261,7 +268,7 @@ export function BlueprintCarousel({
         projectTitle: blueprint.project_title,
         itemsDetected: blueprint.items_detected,
         guidance: 5.0,
-        useStyleReference: true,
+        ...(sketchInput ? { inputImages: sketchInput } : {}),
       }),
     })
       .then(async (res) => {
@@ -303,7 +310,9 @@ export function BlueprintCarousel({
     blueprint.slug,
     blueprint.project_title,
     blueprint.items_detected,
+    blueprint.sketchImage,
     generatedPreviews.realistic,
+    generatedPreviews.sketch,
   ]);
 
   const cardBadgeLabel = (cardType: BlueprintStepCard["card_type"]) => {
