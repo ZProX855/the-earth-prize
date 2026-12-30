@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T17:23:46.199Z",
+  "generatedAt": "2026-12-30T17:30:10.193Z",
   "totalIdeas": 108,
   "counts": {
     "sketchExisting": 32,
@@ -1025,8 +1025,8 @@
       "archetype": "vertical_planter",
       "sketchPath": "public/images/concepts/sketch/combo-triple-bottle-wall-rack.webp",
       "realisticPath": "public/images/concepts/realistic/combo-triple-bottle-wall-rack.webp",
-      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a single flat upright corrugated kraft cardboard wall backing panel with EXACTLY 3 staggered cut open-top clear transparent ribbed 600ml PET plastic bottle pockets mounted onto it (2 pockets on the lower row and 1 centered pocket above, OR 3 diagonal staggered pockets) — STRICTLY 3 bottle pockets total, NO 4th pocket, NO extra row — holding pencils and scissors, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-      "realisticPrompt": "Minimalist studio product photography of a flat upright corrugated kraft cardboard wall backing board edged in sage linen tape mounting EXACTLY 3 staggered clear transparent ribbed 600ml PET plastic bottle organizer pockets wrapped at the cut rims with neat kraft trim — STRICTLY 3 pockets total, NO 4th pocket — holding studio stationery, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
+      "sketchPrompt": "Minimalist editorial catalog line-art illustration of a single flat upright corrugated kraft cardboard wall backing panel holding three clear transparent ribbed 600ml PET plastic bottle lower-halves cut open at the top, arranged strictly in a triangle layout with two side-by-side pockets on the lower row and one single pocket centered directly above them (total count: three pockets), holding pencils and scissors with zero plants or leaves, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
+      "realisticPrompt": "Minimalist studio product photography of a flat upright corrugated kraft cardboard wall backing board edged in sage linen tape mounting three clear transparent ribbed 600ml PET plastic bottle organizer pockets wrapped at the cut rims with neat kraft trim, arranged strictly in a triangle layout with two side-by-side pockets on the bottom row and one single pocket centered above them (total count: three pockets), holding studio stationery, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition."
     },
     {
       "slug": "combo-bottle-straw-cap-bird-feeder",
