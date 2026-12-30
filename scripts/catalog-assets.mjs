@@ -41,8 +41,8 @@ while ((match = tupleRegex.exec(catalogSource)) !== null) {
     archetype,
     sketchPath: `public/images/concepts/sketch/${slug}.webp`,
     realisticPath: `public/images/concepts/realistic/${slug}.webp`,
-    sketchPrompt: `Minimalist editorial catalog line-art illustration of ${sketchSubject}, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.`,
-    realisticPrompt: `Minimalist studio product photography of ${realisticSubject}, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition.`,
+    sketchPrompt: `${sketchSubject}. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. STRICTLY NO leftover materials, NO unused bottles, NO cardboard boxes unless part of the build, NO crumpled paper, NO loose caps, NO floating objects, NO disconnected leaves, NO background clutter, NO text, NO labels, 4:3 composition.`,
+    realisticPrompt: `${realisticSubject}. Single isolated finished product photographed in a clean minimalist Scandinavian studio against a crisp matte #F4F7F6 off-white wall and tabletop, soft diffused natural window light, sharp corrugated kraft edge detail where cardboard is used, realistic contact shadow, subtle tasteful DIY finishing touches matching the exact sketch geometry. STRICTLY NO leftover materials, NO trash, NO unused bottles or boxes, NO loose caps, NO clutter, NO text, NO logos, 4:3 composition.`,
   });
 }
 

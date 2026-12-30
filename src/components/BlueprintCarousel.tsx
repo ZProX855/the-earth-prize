@@ -24,6 +24,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import {
   hasRealisticAsset,
   hasSketchAsset,
@@ -623,7 +624,13 @@ export function BlueprintCarousel({
               {/* Real Generated 4:3 Editorial Line-Art Illustration (Zero inline SVG fallback) */}
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
                 {currentStepImage.url ? (
-                  <>
+                  <motion.div
+                    key={currentStepImage.url}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                    className="h-full w-full"
+                  >
                     <img
                       src={currentStepImage.url}
                       alt={`Step ${currentStep.step_number}: ${currentStep.title}`}
@@ -637,69 +644,21 @@ export function BlueprintCarousel({
                     >
                       <Download size={14} />
                     </a>
-                  </>
-                ) : (
-                  <div
-                    className="relative flex h-full w-full flex-col items-center justify-center px-5 text-center"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(to right, rgba(17,75,95,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.05) 1px, transparent 1px)",
-                      backgroundSize: "24px 24px",
-                    }}
-                  >
-                    {currentStepImage.status === "error" ? (
-                      <>
-                        <AlertTriangle size={24} className="mb-2 text-amber-600" />
-                        <p className="text-xs font-bold text-[#114B5F]">
-                          {lang === "ar"
-                            ? "تعذر رسم هذه الخطوة"
-                            : "Illustration temporarily unavailable"}
-                        </p>
-                        {currentStepImage.error && (
-                          <p className="mt-1 max-w-[260px] text-[10px] text-[#4A6068]">
-                            {currentStepImage.error}
-                          </p>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleRegenerateCurrentStep}
-                          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
-                        >
-                          <RefreshCw size={12} />
-                          <span>{lang === "ar" ? "إعادة المحاولة" : "Retry Step"}</span>
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <Loader2
-                          size={26}
-                          className="mb-2.5 animate-spin text-[#119DA4]"
-                        />
-                        <p className="text-xs font-bold text-[#114B5F]">
-                          {currentStepImage.status === "generating"
-                            ? lang === "ar"
-                              ? `جاري رسم الخطوة ${currentStep.step_number}…`
-                              : `Illustrating Step ${currentStep.step_number}…`
-                            : lang === "ar"
-                              ? `الخطوة ${currentStep.step_number} في الانتظار…`
-                              : `Queued Step ${currentStep.step_number}…`}
-                        </p>
-                        <p className="mt-1 max-w-[240px] text-[10px] text-[#4A6068]">
-                          {currentStep.step_number === 1
-                            ? lang === "ar"
-                              ? "مطابقة الخامات الأصلية وأسلوب الكتالوج"
-                              : "Matching starting materials to target sketch"
-                            : lang === "ar"
-                              ? `البناء تدريجياً من الخطوة ${currentStep.step_number - 1}`
-                              : `Chaining geometry directly from Step ${currentStep.step_number - 1}`}
-                        </p>
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#C9FFE2]/28 to-transparent"
-                        />
-                      </>
-                    )}
+                  </motion.div>
+                ) : currentStepImage.status === "error" ? (
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-[#FAFDFC] px-5 text-center">
+                    <AlertTriangle size={22} className="mb-2 text-amber-600" />
+                    <button
+                      type="button"
+                      onClick={handleRegenerateCurrentStep}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
+                    >
+                      <RefreshCw size={12} />
+                      <span>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</span>
+                    </button>
                   </div>
+                ) : (
+                  <GeminiGradientLoader />
                 )}
               </div>
 
@@ -1085,7 +1044,13 @@ export function BlueprintCarousel({
                   </div>
 
                   {activePreviewSrc ? (
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white">
+                    <motion.div
+                      key={activePreviewSrc}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                      className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-white"
+                    >
                       <img
                         src={activePreviewSrc}
                         alt={`${blueprint.project_title} ${finishView}`}
@@ -1098,39 +1063,31 @@ export function BlueprintCarousel({
                           })
                         }
                       />
+                    </motion.div>
+                  ) : isGeneratingPreview ? (
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4]">
+                      <GeminiGradientLoader />
                     </div>
                   ) : (
-                    <div
-                      className="relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] px-5 text-center"
-                      style={{
-                        backgroundImage:
-                          "linear-gradient(to right, rgba(17,75,95,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.04) 1px, transparent 1px)",
-                        backgroundSize: "24px 24px",
-                      }}
-                    >
+                    <div className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] px-5 text-center">
                       <Palette size={22} className="mb-2 text-[#119DA4]" />
                       <p className="font-serif text-sm font-semibold text-[#114B5F]">
                         {blueprint.project_title}
                       </p>
-                      <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/80 px-3 py-1 text-[11px] font-bold text-[#114B5F]">
-                        {isGeneratingPreview ? (
-                          <>
-                            <span className="h-1.5 w-1.5 animate-ping rounded-full bg-[#119DA4]" />
-                            {lang === "ar"
-                              ? "جاري تجهيز الشكل الواقعي…"
-                              : "Rendering realistic finish…"}
-                          </>
-                        ) : lang === "ar" ? (
-                          "المعاينة قيد التجهيز"
-                        ) : (
-                          "Select Realistic Finish to preview"
-                        )}
-                      </p>
-                      {isGeneratingPreview && (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#C9FFE2]/28 to-transparent"
-                        />
+                      {previewError && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            requestedRealisticRef.current.delete(bpSlug);
+                            setPreviewError(null);
+                            setFinishView("sketch");
+                            setTimeout(() => setFinishView("realistic"), 30);
+                          }}
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
+                        >
+                          <RefreshCw size={12} />
+                          <span>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</span>
+                        </button>
                       )}
                     </div>
                   )}

@@ -5,7 +5,10 @@ import {
   hasRealisticAsset,
   hasSketchAsset,
 } from "@/lib/conceptAssetManifest";
-import { getCatalogEntryBySlug } from "@/lib/ideaCatalog";
+import {
+  buildUsedOnlyMaterialSpec,
+  getCatalogEntryBySlug,
+} from "@/lib/ideaCatalog";
 import {
   generateOrEditImage as generateOrEditImageCloudflare,
   ImageProviderError,
@@ -208,8 +211,14 @@ export async function POST(req: Request) {
     let finalPrompt = customPrompt;
 
     if (!isExplicitEdit) {
-      const specClause = materialVisualSpec
-        ? ` Depict these exact raw materials from the user's photo: ${materialVisualSpec}.`
+      // STRICTLY use ONLY the materials required by this concept — never dump leftover photo inventory!
+      const usedOnlySpec =
+        materialVisualSpec ||
+        (catalogEntry
+          ? buildUsedOnlyMaterialSpec(catalogEntry.minMaterials, itemsDetected)
+          : "");
+      const specClause = usedOnlySpec
+        ? ` ONLY depict these exact connected parts: ${usedOnlySpec}.`
         : "";
       if (catalogEntry && !customPrompt) {
         finalPrompt =
@@ -219,15 +228,9 @@ export async function POST(req: Request) {
       } else if (customPrompt) {
         finalPrompt = applyStyleDna(customPrompt, mode) + specClause;
       } else {
-        const materials =
-          itemsDetected.length > 0
-            ? itemsDetected
-                .map((i) => `${i.quantity ?? 1} ${i.label} (${i.material})`)
-                .join(", ")
-            : "recycled household materials";
         finalPrompt =
           applyStyleDna(
-            `${projectTitle || "upcycled home organizer"} crafted cleanly from ${materials}`,
+            projectTitle || "upcycled home organizer",
             mode
           ) + specClause;
       }
@@ -272,7 +275,7 @@ export async function POST(req: Request) {
       try {
         result = await generateOrEditImageWithVertex({
           ...genInput,
-          timeoutMs: 15000,
+          timeoutMs: 19000,
         });
       } catch (err) {
         vertexErrMessage = err instanceof Error ? err.message : String(err);

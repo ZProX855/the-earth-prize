@@ -98,8 +98,8 @@ function buildEntry(
     co2PreventedG: Math.round(wasteDivertedG * 2.4),
     sketchImage: `/images/concepts/sketch/${slug}.webp`,
     realisticImage: `/images/concepts/realistic/${slug}.webp`,
-    sketchPrompt: `Minimalist editorial catalog line-art illustration of ${sketchSubject}, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.`,
-    realisticPrompt: `Minimalist studio product photography of ${realisticSubject}, soft natural window daylight on a clean #F4F7F6 neutral tabletop, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition.`,
+    sketchPrompt: `${sketchSubject}. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. STRICTLY NO leftover materials, NO unused bottles, NO cardboard boxes unless part of the build, NO crumpled paper, NO loose caps, NO floating objects, NO disconnected leaves, NO background clutter, NO text, NO labels, 4:3 composition.`,
+    realisticPrompt: `${realisticSubject}. Single isolated finished product photographed in a clean minimalist Scandinavian studio against a crisp matte #F4F7F6 off-white wall and tabletop, soft diffused natural window light, sharp corrugated kraft edge detail where cardboard is used, realistic contact shadow, subtle tasteful DIY finishing touches matching the exact sketch geometry. STRICTLY NO leftover materials, NO trash, NO unused bottles or boxes, NO loose caps, NO clutter, NO text, NO logos, 4:3 composition.`,
   };
 }
 
@@ -230,7 +230,7 @@ const JAR_SPECS: RawIdeaSpec[] = [
 // 8 Multi-Quantity & Hybrid Combo ideas (bringing total to 108 unique verified ideas!)
 const HYBRID_SPECS: RawIdeaSpec[] = [
   ["combo-twin-bottle-desk-station", "Twin-Bottle Cardboard Desk Station", "Two trimmed bottle cups anchored snugly inside a notched folded kraft tray base.", "Home Office", "desk_caddy", { pet_bottle: 2, cardboard: 1 }, ["paper"], "easy", 22, 280, "EXACTLY 2 clear transparent ribbed 600ml PET plastic bottle lower-halves cut open at 11 cm height standing side by side — NO 3rd cup, NO extra pocket — seated neatly inside a shallow folded corrugated kraft cardboard tray base with pens inside", "EXACTLY 2 clear trimmed ribbed 600ml PET plastic bottle cups accented with thin kraft paper bands and matte sage rim tape — NO 3rd cup — nested inside a folded corrugated kraft cardboard desk tray holding minimalist pens"],
-  ["combo-triple-bottle-wall-rack", "Triple-Pod Modular Storage Wall", "Three staggered bottle compartments framed against a reinforced kraft backing board.", "Wall Storage", "vertical_planter", { pet_bottle: 3, cardboard: 1 }, ["plastic_cap"], "medium", 32, 390, "a single flat upright corrugated kraft cardboard wall backing panel holding three clear transparent ribbed 600ml PET plastic bottle lower-halves cut open at the top, arranged strictly in a triangle layout with two side-by-side pockets on the lower row and one single pocket centered directly above them (total count: three pockets), holding pencils and scissors with zero plants or leaves", "a flat upright corrugated kraft cardboard wall backing board edged in sage linen tape mounting three clear transparent ribbed 600ml PET plastic bottle organizer pockets wrapped at the cut rims with neat kraft trim, arranged strictly in a triangle layout with two side-by-side pockets on the bottom row and one single pocket centered above them (total count: three pockets), holding studio stationery"],
+  ["combo-triple-bottle-wall-rack", "Triple-Pod Modular Storage Wall", "Three staggered bottle compartments framed against a reinforced kraft backing board.", "Wall Storage", "vertical_planter", { pet_bottle: 3, cardboard: 1 }, ["plastic_cap"], "medium", 32, 390, "EXACTLY 3 staggered cut PET bottle pockets mounted firmly onto one flat vertical corrugated kraft cardboard backing panel (two side-by-side pockets on the lower row and one single pocket centered above). NO 4th or 5th pocket. NO loose floor trash, NO loose caps, zero plants or leaves, holding minimalist pens and scissors", "EXACTLY 3 staggered clear transparent ribbed 600ml PET bottle organizer pockets wrapped at cut rims in neat kraft trim, mounted firmly onto one flat vertical corrugated kraft cardboard backing board edged in sage linen tape (two side-by-side pockets on the bottom row and one centered above). NO 4th or 5th pocket. NO loose floor trash, NO loose caps, holding studio stationery"],
   ["combo-bottle-straw-cap-bird-feeder", "Straw-Perch Gravity Bird Feeder", "Inverted seed hopper with capped neck and bent-straw perch crossing cleanly through.", "Outdoor", "bird_feeder", { pet_bottle: 1, straw: 1, plastic_cap: 1 }, [], "medium", 24, 150, "EXACTLY 1 clear transparent ribbed 600ml PET plastic bottle standing upright with its blue threaded plastic cap screwed onto the top neck, filled halfway with small bird seeds, with EXACTLY 1 plastic bent drinking straw passing cleanly straight through two aligned opposite circular holes pierced through the lower bottle wall as a perch beneath two small feeding cutouts", "EXACTLY 1 clean transparent ribbed 600ml PET plastic bottle bird feeder with blue cap, matte sage painted lower rim band, visible birdseed inside, and EXACTLY 1 recycled plastic straw passing straight through two aligned opposite circular holes in the lower bottle wall as a perch"],
   ["combo-bottle-straw-herb-planter", "Top-Down Drip & Aeration Herb Planter", "Twin ribbed bottle halves with a bent-straw pour/aeration tube and a cotton cloth strip through the cap.", "Gardening", "self_watering_planter", { pet_bottle: 2, straw: 1, plastic_cap: 1 }, [], "easy", 22, 220, "a cutaway real clear transparent ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot): the inverted ribbed upper bottle funnel with its blue threaded plastic cap holds dark soil and small green basil leaves above a clear lower bottle water reservoir, with a folded cotton cloth strip wick through the cap hole AND 1 bent plastic straw inserted cleanly from the top soil edge as a root aeration & top-down watering funnel tube", "a real crystal-clear ribbed 600ml PET plastic bottle cut cleanly in half (NO blue mesh basket, NO ceramic pot) finished with a natural jute twine base band: the inverted top bottle funnel with blue cap holds lush basil in dark soil, a cotton strip passes through the cap into clean water, and 1 colorful bent plastic straw sits angled neatly in the soil rim as a top-down watering & aeration tube"],
   ["combo-cardboard-paper-frame", "Layered Architectural Relief Frame", "Stepped kraft backing overlaid with crisp folded white paper geometric reliefs.", "Decor", "cardboard_mail_pocket", { cardboard: 1, paper: 1 }, [], "easy", 25, 130, "a single square stepped corrugated kraft cardboard shadow-box frame containing crisp layered geometric folded white paper triangles arranged in subtle 3D relief", "a minimalist framed architectural relief art piece combining a corrugated kraft box frame with matte sage inner border and folded white paper geometric triangles"],
@@ -308,6 +308,37 @@ export function normalizeMaterialCounts(
     counts[key] = (counts[key] ?? 0) + qty;
   }
   return counts;
+}
+
+/**
+ * Builds a STRICTLY USED-ONLY material description for a specific concept
+ * so leftover bottles, boxes, crumpled paper, or loose caps NEVER leak into image prompts.
+ */
+export function buildUsedOnlyMaterialSpec(
+  usedMaterials: Partial<Record<CatalogMaterialKey, number>>,
+  itemsDetected: DetectedWasteItem[]
+): string {
+  const usedKeys = (Object.keys(usedMaterials) as CatalogMaterialKey[]).filter(
+    (k) => (usedMaterials[k] ?? 0) > 0
+  );
+  if (usedKeys.length === 0) return "";
+
+  const parts: string[] = [];
+  for (const key of usedKeys) {
+    const qty = usedMaterials[key] ?? 1;
+    const sample = itemsDetected.find(
+      (item) => classifyDetectedMaterialKey(item) === key
+    );
+    if (sample) {
+      const capHint = sample.cap_color ? ` with ${sample.cap_color} screw cap` : "";
+      const accentHint =
+        !capHint && sample.accent_color ? ` (${sample.accent_color})` : "";
+      parts.push(`EXACTLY ${qty}× ${sample.label}${capHint}${accentHint}`);
+    } else {
+      parts.push(`EXACTLY ${qty}× ${MATERIAL_HUMAN_NAMES[key]}`);
+    }
+  }
+  return parts.join(", ");
 }
 
 function formatMaterialSummary(

@@ -9,6 +9,7 @@ import {
   parseModelJson,
 } from "@/lib/gemini";
 import {
+  buildUsedOnlyMaterialSpec,
   getCatalogEntryBySlug,
   IDEA_CATALOG,
   selectTopCatalogCandidates,
@@ -330,6 +331,12 @@ Return STRICT COMPACT JSON ONLY:
             ? "Medium"
             : "Easy";
 
+      // STRICTLY USED-ONLY spec — NEVER pass leftoverMaterials or full photo inventory into image prompts!
+      const usedOnlySpec = buildUsedOnlyMaterialSpec(
+        candidate.usedMaterials,
+        itemsDetected
+      );
+
       return {
         id: `idea-${entry.slug}-${idx + 1}`,
         slug: entry.slug,
@@ -342,14 +349,16 @@ Return STRICT COMPACT JSON ONLY:
         estimated_time_min: entry.estimatedMinutes,
         waste_diverted_g: entry.wasteDivertedG,
         co2_prevented_g: entry.co2PreventedG,
-        visual_prompt: `${entry.sketchPrompt} Exact photo materials to preserve: ${materialVisualSpec}.`,
+        visual_prompt: usedOnlySpec
+          ? `Parts strictly used: ${usedOnlySpec}. ${entry.sketchPrompt}`
+          : entry.sketchPrompt,
         fallback_image: entry.sketchImage,
         sketchImage: entry.sketchImage,
         realisticImage: entry.realisticImage,
         usedSummary: candidate.usedSummary,
         leftoverSummary: candidate.leftoverSummary,
         materialTags: Object.keys(entry.minMaterials),
-        materialVisualSpec,
+        materialVisualSpec: usedOnlySpec || undefined,
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });

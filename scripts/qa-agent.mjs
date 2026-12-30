@@ -117,7 +117,7 @@ async function main() {
         const heading = document.querySelector("h3");
         const box = document.querySelector('[data-concept-preview="true"]');
         const img = box?.querySelector("img");
-        const fallback = box?.querySelector('[data-architectural-fallback="true"]');
+        const fallback = box?.querySelector('[data-architectural-fallback="true"], [data-gemini-loader="true"]');
         const nav = document.querySelector('nav[aria-label="Primary navigation"]');
         const imgRect = img?.getBoundingClientRect();
         const fallbackRect = fallback?.getBoundingClientRect();

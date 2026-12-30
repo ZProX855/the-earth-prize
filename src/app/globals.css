@@ -56,3 +56,52 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Gemini-inspired 60fps orbiting ambient gradient loader */
+@keyframes orbital-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes orbital-spin-reverse {
+  0% {
+    transform: rotate(360deg) scale(1.02);
+  }
+  50% {
+    transform: rotate(180deg) scale(0.94);
+  }
+  100% {
+    transform: rotate(0deg) scale(1.02);
+  }
+}
+
+@keyframes mesh-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+.animate-orbital-spin {
+  animation: orbital-spin 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-orbital-spin-reverse {
+  animation: orbital-spin-reverse 5.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-mesh-breathe {
+  animation: mesh-breathe 4.4s ease-in-out infinite;
+}

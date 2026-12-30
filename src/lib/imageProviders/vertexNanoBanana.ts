@@ -6,8 +6,12 @@ import {
   type ImageResult,
 } from "@/lib/imageProviders/cloudflareFlux2";
 
-export const VERTEX_PRIMARY_IMAGE_MODEL = "gemini-2.5-flash-image";
-const VERTEX_FALLBACK_IMAGEN_MODEL = "imagen-3.0-generate-002";
+/**
+ * Primary Model: Gemini Nano Banana 3 (`gemini-nano-banana-3`) on Vertex AI `locations/global`.
+ * Runs strictly on the global endpoint via `v1beta1`.
+ */
+export const VERTEX_PRIMARY_IMAGE_MODEL = "gemini-nano-banana-3";
+const VERTEX_SECONDARY_IMAGE_MODEL = "gemini-2.5-flash-image";
 
 interface ServiceAccountCreds {
   client_email?: string;
@@ -59,12 +63,6 @@ async function getVertexAccessToken(rawJson: string): Promise<string> {
   return token;
 }
 
-function vertexHost(location: string): string {
-  return location === "global"
-    ? "https://aiplatform.googleapis.com"
-    : `https://${location}-aiplatform.googleapis.com`;
-}
-
 function aspectRatioFromSize(width: number, height: number): string {
   const ratio = width / Math.max(1, height);
   if (Math.abs(ratio - 4 / 3) < 0.08) return "4:3";
@@ -94,14 +92,6 @@ interface VertexGenerateContentResponse {
   error?: { code?: number; message?: string; status?: string };
 }
 
-interface VertexImagenResponse {
-  predictions?: Array<{
-    bytesBase64Encoded?: string;
-    mimeType?: string;
-  }>;
-  error?: { code?: number; message?: string; status?: string };
-}
-
 export function isVertexConfigured(): boolean {
   return Boolean(
     process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() &&
@@ -116,7 +106,7 @@ export function createVertexNanoBananaProvider(): ImageProvider {
 
     async generateOrEditImage(input: ImageGenerationInput): Promise<ImageResult> {
       const projectId = process.env.GCP_PROJECT_ID?.trim() || "";
-      const location = process.env.GCP_LOCATION?.trim() || "us-central1";
+      const regionalLocation = process.env.GCP_LOCATION?.trim() || "us-central1";
       const rawCreds = process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() || "";
 
       if (!projectId || !rawCreds) {
@@ -130,7 +120,7 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       const width = input.width ?? 1024;
       const height = input.height ?? 768;
       const aspectRatio = aspectRatioFromSize(width, height);
-      const timeoutMs = input.timeoutMs ?? 15000;
+      const timeoutMs = input.timeoutMs ?? 20000;
       const accessToken = await getVertexAccessToken(rawCreds);
       const hasInputImages =
         Array.isArray(input.inputImages) && input.inputImages.length > 0;
@@ -138,31 +128,41 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
+      const parts: Array<
+        | { text: string }
+        | { inlineData: { mimeType: string; data: string } }
+      > = [{ text: input.prompt }];
+
+      if (hasInputImages) {
+        for (const refImg of (input.inputImages ?? []).slice(0, 4)) {
+          parts.push({
+            inlineData: {
+              mimeType: refImg.mimeType || "image/webp",
+              data: Buffer.from(refImg.data).toString("base64"),
+            },
+          });
+        }
+      }
+
+      // Strictly target Nano Banana 3 on `locations/global` (`v1beta1`) first;
+      // fall back to `gemini-2.5-flash-image` only if Nano Banana 3 throws a hard error.
+      const targets = [
+        {
+          model: VERTEX_PRIMARY_IMAGE_MODEL,
+          url: `https://aiplatform.googleapis.com/v1beta1/projects/${encodeURIComponent(projectId)}/locations/global/publishers/google/models/${VERTEX_PRIMARY_IMAGE_MODEL}:generateContent`,
+        },
+        {
+          model: VERTEX_SECONDARY_IMAGE_MODEL,
+          url: `https://${regionalLocation === "global" ? "" : `${regionalLocation}-`}aiplatform.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/locations/${encodeURIComponent(regionalLocation)}/publishers/google/models/${VERTEX_SECONDARY_IMAGE_MODEL}:generateContent`,
+        },
+      ];
+
       try {
-        // 1. Primary: Gemini 2.5 Flash Image on Vertex AI (supports both text-to-image & inline editing)
-        const geminiModels = [VERTEX_PRIMARY_IMAGE_MODEL];
         let lastErrorMsg = "";
+        for (const target of targets) {
+          if (controller.signal.aborted) break;
 
-        for (const model of geminiModels) {
-          const endpoint = `${vertexHost(location)}/v1/projects/${encodeURIComponent(projectId)}/locations/${encodeURIComponent(location)}/publishers/google/models/${model}:generateContent`;
-
-          const parts: Array<
-            | { text: string }
-            | { inlineData: { mimeType: string; data: string } }
-          > = [{ text: input.prompt }];
-
-          if (hasInputImages) {
-            for (const refImg of (input.inputImages ?? []).slice(0, 4)) {
-              parts.push({
-                inlineData: {
-                  mimeType: refImg.mimeType || "image/webp",
-                  data: Buffer.from(refImg.data).toString("base64"),
-                },
-              });
-            }
-          }
-
-          const res = await fetch(endpoint, {
+          const res = await fetch(target.url, {
             method: "POST",
             headers: {
               Authorization: `Bearer ${accessToken}`,
@@ -183,7 +183,9 @@ export function createVertexNanoBananaProvider(): ImageProvider {
           if (res.ok) {
             const payload = (await res.json()) as VertexGenerateContentResponse;
             const imgPart = payload.candidates?.[0]?.content?.parts?.find(
-              (p) => typeof p.inlineData?.data === "string" && p.inlineData.data.length > 0
+              (p) =>
+                typeof p.inlineData?.data === "string" &&
+                p.inlineData.data.length > 0
             );
             if (imgPart?.inlineData?.data) {
               const base64 = imgPart.inlineData.data.trim();
@@ -194,69 +196,25 @@ export function createVertexNanoBananaProvider(): ImageProvider {
                 base64,
                 mimeType,
                 provider: "vertex-ai",
-                model,
+                model: target.model,
                 width,
                 height,
               };
             }
-            lastErrorMsg = "Vertex AI returned no image part.";
+            lastErrorMsg = `${target.model} returned no image data.`;
           } else {
             const errJson = (await res
               .json()
               .catch(() => null)) as VertexGenerateContentResponse | null;
             lastErrorMsg =
               errJson?.error?.message || `Vertex AI HTTP ${res.status}.`;
+            console.warn(
+              `[vertex-ai] ${target.model} failed (${res.status}):`,
+              lastErrorMsg.slice(0, 140)
+            );
             if (res.status === 401 || res.status === 403) {
-              throw new ImageProviderError(
-                lastErrorMsg,
-                "AUTH_FAILED",
-                502
-              );
+              throw new ImageProviderError(lastErrorMsg, "AUTH_FAILED", 502);
             }
-          }
-        }
-
-        // 2. Fallback for pure text-to-image: Imagen 3 on Vertex AI (skip if timeout already aborted!)
-        if (!hasInputImages && !controller.signal.aborted) {
-          const imagenEndpoint = `${vertexHost(location)}/v1/projects/${encodeURIComponent(projectId)}/locations/${encodeURIComponent(location)}/publishers/google/models/${VERTEX_FALLBACK_IMAGEN_MODEL}:predict`;
-          const res = await fetch(imagenEndpoint, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              "Content-Type": "application/json",
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              instances: [{ prompt: input.prompt }],
-              parameters: {
-                sampleCount: 1,
-                aspectRatio,
-              },
-            }),
-          });
-
-          if (res.ok) {
-            const payload = (await res.json()) as VertexImagenResponse;
-            const pred = payload.predictions?.[0];
-            if (pred?.bytesBase64Encoded) {
-              const base64 = pred.bytesBase64Encoded.trim();
-              const mimeType = pred.mimeType || detectMimeFromBase64(base64);
-              return {
-                imageDataUrl: `data:${mimeType};base64,${base64}`,
-                base64,
-                mimeType,
-                provider: "vertex-ai",
-                model: VERTEX_FALLBACK_IMAGEN_MODEL,
-                width,
-                height,
-              };
-            }
-          } else {
-            const errJson = (await res
-              .json()
-              .catch(() => null)) as VertexImagenResponse | null;
-            lastErrorMsg =
-              errJson?.error?.message || `Vertex Imagen HTTP ${res.status}.`;
           }
         }
 
@@ -271,7 +229,7 @@ export function createVertexNanoBananaProvider(): ImageProvider {
         if (err instanceof ImageProviderError) throw err;
         if (err instanceof DOMException && err.name === "AbortError") {
           throw new ImageProviderError(
-            "Vertex AI visual generation timed out.",
+            "Image generation timed out. Tap Retry.",
             "TIMEOUT",
             504
           );

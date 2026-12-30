@@ -1,10 +1,14 @@
 export type VisualMode = "sketch" | "realistic";
 
+export const ISOLATION_SKETCH_SUFFIX =
+  "Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. STRICTLY NO leftover materials, NO unused bottles, NO cardboard boxes unless part of the build, NO crumpled paper, NO loose caps, NO floating objects, NO disconnected leaves, NO background clutter, NO text, NO labels, 4:3 composition.";
+
+export const ISOLATION_REALISTIC_SUFFIX =
+  "Single isolated finished product photographed in a clean minimalist Scandinavian studio against a crisp matte #F4F7F6 off-white wall and tabletop, soft diffused natural window light, sharp corrugated kraft edge detail where cardboard is used, realistic contact shadow, subtle tasteful DIY finishing touches matching the exact sketch geometry. STRICTLY NO leftover materials, NO trash, NO unused bottles or boxes, NO loose caps, NO clutter, NO text, NO logos, 4:3 composition.";
+
 export const APPROVED_STYLE_DNA: Record<VisualMode, string> = {
-  sketch:
-    "Minimalist editorial catalog line-art illustration of {OBJECT}, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero labels, zero watermarks, 4:3 composition.",
-  realistic:
-    "Minimalist studio product photography of {OBJECT}, elevated with tasteful achievable DIY finishing touches matching the exact build geometry (such as a matte sage or terracotta acrylic paint band, wrapped natural jute twine accent, colored craft paper sleeve, neat trimmed rim tape, and clean hidden adhesive), resting on a clean #F4F7F6 neutral tabletop, soft natural window daylight, Kinfolk and Scandinavian editorial aesthetic, subtle contact shadow, zero text, zero logos, zero watermarks, 4:3 composition.",
+  sketch: `{OBJECT}. ${ISOLATION_SKETCH_SUFFIX}`,
+  realistic: `{OBJECT}. ${ISOLATION_REALISTIC_SUFFIX}`,
 };
 
 export function applyStyleDna(
@@ -16,35 +20,40 @@ export function applyStyleDna(
 
   if (
     mode === "sketch" &&
-    /Minimalist editorial catalog line-art illustration/i.test(cleanObject)
+    /Single isolated finished product centered/i.test(cleanObject)
   ) {
     return cleanObject;
   }
   if (
     mode === "realistic" &&
-    /tasteful achievable DIY finishing touches/i.test(cleanObject)
+    /clean minimalist Scandinavian studio/i.test(cleanObject)
   ) {
     return cleanObject;
   }
 
-  // Strip older realistic framing so the elevated DIY finishing DNA applies cleanly
-  const strippedObject =
-    mode === "realistic"
-      ? cleanObject
-          .replace(/^Minimalist studio product photography of\s*/i, "")
-          .replace(
-            /,?\s*soft natural window daylight on a clean #F4F7F6 neutral tabletop.*$/i,
-            ""
-          )
-          .trim()
-      : cleanObject;
+  const strippedObject = cleanObject
+    .replace(
+      /^Minimalist editorial catalog line-art illustration of\s*/i,
+      ""
+    )
+    .replace(/^Minimalist studio product photography of\s*/i, "")
+    .replace(
+      /,?\s*clean uniform #114B5F dark-teal strokes.*$/i,
+      ""
+    )
+    .replace(
+      /,?\s*soft natural window daylight on a clean #F4F7F6 neutral tabletop.*$/i,
+      ""
+    )
+    .replace(/\.+$/, "")
+    .trim();
 
   return APPROVED_STYLE_DNA[mode].replace("{OBJECT}", strippedObject);
 }
 
 /**
- * Guarantees every step's visual prompt strictly enforces the approved
- * editorial catalog line-art DNA, exact cm cut callouts, and material consistency.
+ * Guarantees every blueprint step prompt strictly enforces single-object isolation,
+ * realistic physics, exact cm cut callouts, and zero leftover trash.
  */
 export function ensureStepVisualPromptDNA(params: {
   rawPrompt?: string;
@@ -58,9 +67,10 @@ export function ensureStepVisualPromptDNA(params: {
     params.instruction?.trim() ||
     params.title?.trim() ||
     "upcycling preparation step"
-  ).trim();
+  )
+    .replace(/\.+$/, "")
+    .trim();
 
-  const hasDna = /#114B5F/i.test(baseAction) && /#FAFDFC/i.test(baseAction);
   const isCutStep =
     params.cardType === "cut_prep" ||
     params.cardType === "trim_straw" ||
@@ -73,15 +83,8 @@ export function ensureStepVisualPromptDNA(params: {
       : "measured cm";
 
   const cutClause = isCutStep
-    ? ` Mark the exact cut line clearly with a crisp dashed teal line and '${cutLabel}' bracket, showing both parts to keep and parts to discard.`
+    ? ` Mark the exact cut line clearly with a dashed teal line and '${cutLabel}' bracket, keeping parts clean and grounded.`
     : "";
 
-  const jointClause =
-    " Keep exact raw material counts and silhouettes identical across every step. No ropes or cords unless specified as a flat cardboard joint or cap screw.";
-
-  if (hasDna) {
-    return `${baseAction}${/dashed/i.test(baseAction) ? "" : cutClause}${/no ropes/i.test(baseAction) ? "" : jointClause}`;
-  }
-
-  return `Minimalist editorial catalog line-art illustration of ${baseAction}, clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero logos, zero watermarks, 4:3 composition.${cutClause}${jointClause}`;
+  return `Single isolated work-in-progress object showing: ${baseAction}.${cutClause} Centered on a clean solid #FAFDFC pure off-white background, isometric 3/4 view, crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically grounded with realistic gravity and contact points. STRICTLY NO leftover trash, NO unused bottles, NO crumpled paper, NO loose caps, NO floating objects, NO background clutter, NO text labels, 4:3 composition.`;
 }

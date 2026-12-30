@@ -14,6 +14,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { hasSketchAsset } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
@@ -89,7 +90,7 @@ export function ConceptCardsDeck({
     });
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
+    const timer = setTimeout(() => controller.abort(), 25000);
 
     try {
       const res = await fetch("/api/generate-visual", {
@@ -121,7 +122,7 @@ export function ConceptCardsDeck({
       setGenErrors((prev) => ({
         ...prev,
         [slug]: isAbort
-          ? "Preview timed out (20s). Tap Retry Sketch."
+          ? "Preview timed out (25s)."
           : err instanceof Error
             ? err.message
             : "Could not generate sketch right now.",
@@ -319,9 +320,14 @@ export function ConceptCardsDeck({
                 className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] shadow-[0_8px_24px_rgba(17,75,95,0.06)]"
               >
                 {canRenderSketch && activeSketchSrc ? (
-                  <>
+                  <motion.div
+                    key={activeSketchSrc}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
+                    className="h-full w-full"
+                  >
                     <img
-                      key={activeSketchSrc}
                       src={activeSketchSrc}
                       alt={currentIdea.title}
                       loading="eager"
@@ -344,71 +350,39 @@ export function ConceptCardsDeck({
                     >
                       <Download size={14} />
                     </a>
-                  </>
-                ) : (
+                  </motion.div>
+                ) : currentError && !isGeneratingCurrent ? (
                   <div
                     data-architectural-fallback="true"
-                    className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl bg-[#FAFDFC] p-4"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(to right, rgba(17,75,95,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(17,75,95,0.05) 1px, transparent 1px)",
-                      backgroundSize: "24px 24px",
-                    }}
+                    className="relative flex h-full w-full flex-col items-center justify-center rounded-2xl bg-[#FAFDFC] px-5 text-center"
                   >
-                    {/* Minimal corner drafting brackets */}
-                    <span className="pointer-events-none absolute left-2.5 top-2.5 h-3 w-3 border-l-2 border-t-2 border-[#119DA4]/40" />
-                    <span className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 border-r-2 border-t-2 border-[#119DA4]/40" />
-                    <span className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b-2 border-l-2 border-[#119DA4]/40" />
-                    <span className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 border-b-2 border-r-2 border-[#119DA4]/40" />
-
-                    <div className="pt-7">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2]/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#114B5F]">
-                        <Compass size={11} className="text-[#119DA4]" />
-                        {currentIdea.category || "Concept Blueprint"}
-                      </span>
-                      <p className="mt-2.5 font-serif text-xl font-semibold leading-snug text-[#114B5F]">
-                        {currentIdea.title}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {materialTags.slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-full border border-[#DCE6E4] bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
-                          >
-                            {formatMaterialTag(tag)}
-                          </span>
-                        ))}
-                      </div>
-                      {isGeneratingCurrent ? (
+                    <Compass size={22} className="mb-2 text-[#119DA4]" />
+                    <p className="font-serif text-base font-semibold leading-snug text-[#114B5F]">
+                      {currentIdea.title}
+                    </p>
+                    <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                      {materialTags.slice(0, 3).map((tag) => (
                         <span
-                          data-drafting-shimmer="true"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/85 px-3 py-1 text-[10px] font-bold text-[#114B5F]"
+                          key={tag}
+                          className="rounded-full border border-[#DCE6E4] bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]"
                         >
-                          <span className="h-1.5 w-1.5 animate-ping rounded-full bg-[#119DA4]" />
-                          {lang === "ar" ? "جاري إعداد الرسم…" : "Drafting illustration…"}
+                          {formatMaterialTag(tag)}
                         </span>
-                      ) : currentError && slugKey ? (
-                        <button
-                          type="button"
-                          onClick={() => void generateSketchForIdea(currentIdea)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3 py-1.5 text-[10px] font-bold text-[#C9FFE2] shadow-sm transition-transform hover:scale-105"
-                        >
-                          <RefreshCw size={11} />
-                          <span>{lang === "ar" ? "إعادة الرسم" : "Retry Sketch"}</span>
-                        </button>
-                      ) : null}
+                      ))}
                     </div>
-
-                    {isGeneratingCurrent && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-[#C9FFE2]/28 to-transparent"
-                      />
+                    {slugKey && (
+                      <button
+                        type="button"
+                        onClick={() => void generateSketchForIdea(currentIdea)}
+                        className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2] shadow-sm transition-transform hover:scale-105"
+                      >
+                        <RefreshCw size={12} />
+                        <span>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</span>
+                      </button>
                     )}
                   </div>
+                ) : (
+                  <GeminiGradientLoader />
                 )}
 
                 <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm border border-[#DCE6E4]">

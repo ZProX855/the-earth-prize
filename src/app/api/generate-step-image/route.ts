@@ -161,7 +161,7 @@ export async function POST(req: Request) {
       try {
         result = await generateOrEditImageWithVertex({
           ...genInput,
-          timeoutMs: 15000,
+          timeoutMs: 19000,
         });
       } catch (err) {
         console.warn(
