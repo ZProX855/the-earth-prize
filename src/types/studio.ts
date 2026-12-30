@@ -145,6 +145,10 @@ export interface BlueprintStepCard {
   pebbles_cm?: number;
   soil_cm?: number;
   show_discard?: boolean;
+  visual_prompt?: string;
+  step_image_url?: string;
+  step_image_status?: "idle" | "generating" | "ready" | "error";
+  step_image_error?: string;
   visual_archetype?: VisualArchetype;
   seed_id?: string;
   category?: string;
@@ -175,6 +179,7 @@ export interface BlueprintPlan {
   steps: BlueprintStepCard[];
   finishing_tips: string[];
   best_finish_prompt: string;
+  muapiConfigured?: boolean;
   // UI Metadata
   sourceMaterial: string;
   toolLevel: ToolOption;

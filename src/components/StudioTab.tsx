@@ -461,6 +461,7 @@ export function StudioTab({
           steps: aiData.steps,
           finishing_tips: aiData.finishing_tips,
           best_finish_prompt: aiData.best_finish_prompt,
+          muapiConfigured: Boolean(aiData.muapiConfigured),
           sourceMaterial:
             aiData.items_detected?.[0]?.material || selectedSample.material,
           toolLevel,

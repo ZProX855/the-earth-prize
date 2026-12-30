@@ -10,6 +10,11 @@ import {
   parseModelJson,
 } from "@/lib/gemini";
 import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
+import {
+  ensureStepVisualPromptDNA,
+  generateStepImageWithMuapi,
+  isMuapiConfigured,
+} from "@/lib/imageProviders/muapiNanoBanana";
 import type {
   DetectedWasteItem,
   StepCardType,
@@ -35,6 +40,7 @@ interface GenerateBlueprintBody {
     visual_archetype?: VisualArchetype;
   };
   itemsDetected?: DetectedWasteItem[];
+  dispatchStepImages?: boolean;
 }
 
 const VALID_STEP_TYPES = new Set<StepCardType>([
@@ -137,36 +143,38 @@ export async function POST(req: Request) {
 
     const langRule =
       language === "ar"
-        ? "ALL user-facing strings MUST be clear Modern Standard Arabic. Keep labels natural Arabic (NO underscores)."
-        : "ALL user-facing strings MUST be crisp, concise English. Use clean human labels like 'Cap 1', 'Bottle 1', 'Straw 1' (NEVER snake_case like plastic_cap_1).";
+        ? "ALL user-facing strings MUST be clear Modern Standard Arabic. Keep labels natural Arabic (NO underscores). Keep visual_prompt in English."
+        : "ALL user-facing strings MUST be simple, direct, kid-friendly English (short active sentences, e.g. 'Take two clean clear plastic PET bottles and cut horizontally 2 cm from the top rim.'). Use clean human labels like 'Cap 1', 'Bottle 1', 'Straw 1' (NEVER snake_case like plastic_cap_1).";
 
     const systemInstruction = `Lead Circular Fabrication Engineer. ${langRule}
 MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (ignore the calibration coin as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws that are not in the detected items list.
-Create a COMPLETE, ZERO-SKIPPED-DETAIL ATOMIC MICRO-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
+NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design specifically uses a flat cardboard joint or bottle cap screw.
+Create a COMPLETE, ZERO-SKIPPED-DETAIL STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
 Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${goldenContext}${feedbackContext}
 
-DYNAMIC MICRO-STEP RULES (8 to 15 single-action steps — NEVER skip physical actions):
+DYNAMIC MICRO-STEP RULES (6 to 10 clear, kid-friendly single-action steps — NEVER skip physical actions):
 Include dedicated steps whenever applicable to the build:
-- Step 1 ("inventory"): List exact quantities, human-readable item labels (e.g., "PET Bottle 1", "Blue Cap", "Bent Straw 1"), visual_profile, and cm sizes.
+- Step 1 ("inventory"): List exact quantities, human-readable item labels, visual_profile, and cm sizes.
 - Measuring & marking ("measure_mark") with total_cm, keep_cm, base_width_cm.
 - Cutting bottle/box ("cut_prep") with keep_cm, discard_cm, show_discard: true.
-- Trimming/discarding the bent elbow of a straw ("trim_straw") stating exact kept straight cm (e.g. keep_cm: 10, discard_cm: 9, total_cm: 19, show_discard: true).
-- Punching center hole in cap ("punch_hole") with exact hole_cm (e.g., hole_cm: 0.6).
-- Threading straw through cap hole ("thread_straw").
-- Glue application & cure time ("glue_cure") stating exact contact edge/dots and drying minutes.
-- Filling reservoir water to exact cm level ("fill_water") stating keep_cm water line and air gap below cap (e.g., keep_cm: 6, total_cm: 12).
-- Layering pebbles & soil depth in cm ("fill_soil") stating pebbles_cm (e.g., 2) and soil_cm (e.g., 5).
+- Trimming/discarding the bent elbow of a straw ("trim_straw") stating exact kept straight cm.
+- Punching center hole in cap ("punch_hole") with exact hole_cm.
+- Threading/joining ("thread_straw"), glue application & cure time ("glue_cure"), fill steps ("fill_water" / "fill_soil") if planter.
 - Assembly alignment ("assembly") and Final safety check ("final").
 
-MANDATORY SELF-VERIFICATION CRITIC CHECKLIST (verify internally before outputting JSON):
-1) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
-2) Every bent straw / cap hole / edge-smoothing / dry-fit / glue curing duration is its own separate atomic step — NEVER bundle two physical actions into one card.
-3) Every water/soil fill step states exact cm depths (keep_cm / pebbles_cm / soil_cm).
-4) Final step explicitly checks rim finger-safety, balance stability, and material suitability.
-5) Zero snake_case strings anywhere in target_items or titles, and NEVER use vague placeholder labels like "Top Detail", "Base Unit", or "Assembly".
-6) STRICT DOMAIN CONSISTENCY: NEVER output "wick", "soil", or "water reservoir" unless this project is a planter ("self_watering_planter" / "vertical_planter"). For wind spinners, turbines, or mobiles, use "Pivot Straw", "Wind Vane", "Cut Strip", and "Balance Cap".
+CRITICAL VISUAL_PROMPT RULE (required on EVERY step):
+Write a detailed, exact "visual_prompt" in English matching this exact editorial line-art catalog template:
+"Minimalist editorial catalog line-art illustration of [exact step action and physical parts], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view, zero text, zero logos, 4:3 composition."
+For ANY cutting/trimming step, explicitly append: "The cut line marked clearly with a dashed line and labeled with '[X] cm', cutting the [target part], with clearly visible parts to keep and parts to discard, in precise isometric line-art style."
 
-Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in labels or target_items):
+MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
+1) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
+2) Every bent straw / cap hole / edge-smoothing / dry-fit / glue curing duration is its own separate atomic step.
+3) Final step explicitly checks rim finger-safety, balance stability, and material suitability.
+4) Zero snake_case strings in target_items or titles, NEVER use vague placeholder labels like "Top Detail" or "Base Unit".
+5) STRICT DOMAIN CONSISTENCY: NEVER output "wick", "soil", or "water reservoir" unless this project is a planter ("self_watering_planter" / "vertical_planter").
+
+Return STRICT COMPACT JSON:
 {
   "project_title": string,
   "visual_archetype": "${resolvedArchetype}",
@@ -197,6 +205,7 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
       "title": string,
       "target_items": string[],
       "instruction": string,
+      "visual_prompt": string,
       "cut_or_action_label": string,
       "total_cm": number,
       "keep_cm": number,
@@ -270,6 +279,7 @@ Return STRICT COMPACT JSON (keep instructions <= 24 words each, no snake_case in
         title?: string;
         target_items?: string[];
         instruction?: string;
+        visual_prompt?: string;
         cut_or_action_label?: string;
         total_cm?: number;
         keep_cm?: number;
@@ -517,12 +527,26 @@ ${JSON.stringify(parsed)}`;
       const pebblesCm = Number(step.pebbles_cm);
       const soilCm = Number(step.soil_cm);
 
+      const cutCm =
+        Number.isFinite(keepCm) && keepCm > 0
+          ? keepCm
+          : Number.isFinite(discardCm) && discardCm > 0
+            ? discardCm
+            : undefined;
+
       return {
         step_number: step.step_number ?? index + 1,
         card_type: cardType,
         title: step.title || `Step ${index + 1}`,
         target_items: Array.isArray(step.target_items) ? step.target_items : [],
         instruction: step.instruction || "",
+        visual_prompt: ensureStepVisualPromptDNA({
+          rawPrompt: step.visual_prompt,
+          title: step.title,
+          instruction: step.instruction,
+          cardType,
+          cutCm,
+        }),
         cut_or_action_label:
           step.cut_or_action_label || step.title || `Step ${index + 1}`,
         total_cm: Number.isFinite(totalCm) && totalCm > 0 ? totalCm : undefined,
@@ -538,6 +562,7 @@ ${JSON.stringify(parsed)}`;
           Boolean(step.show_discard) ||
           cardType === "cut_prep" ||
           cardType === "trim_straw",
+        step_image_status: "idle" as const,
         visual_archetype: projectArchetype,
       };
     });
@@ -548,6 +573,38 @@ ${JSON.stringify(parsed)}`;
         { status: 502 }
       );
     }
+
+    const muapiConfigured = isMuapiConfigured();
+    // Optional synchronous dispatch when caller explicitly sets dispatchStepImages: true
+    const finalSteps =
+      body.dispatchStepImages && muapiConfigured
+        ? await Promise.all(
+            normalizedSteps.map(async (step) => {
+              try {
+                const imgRes = await generateStepImageWithMuapi({
+                  prompt: step.visual_prompt,
+                  aspectRatio: "4:3",
+                  pollIntervalMs: 2000,
+                  timeoutMs: 28000,
+                });
+                return {
+                  ...step,
+                  step_image_url: imgRes.imageUrl,
+                  step_image_status: "ready" as const,
+                };
+              } catch (err) {
+                return {
+                  ...step,
+                  step_image_status: "error" as const,
+                  step_image_error:
+                    err instanceof Error
+                      ? err.message
+                      : "Step illustration failed.",
+                };
+              }
+            })
+          )
+        : normalizedSteps;
 
     const projectTitle =
       parsed.project_title ||
@@ -592,7 +649,8 @@ ${JSON.stringify(parsed)}`;
         tools_required: Array.isArray(parsed.tools_required)
           ? parsed.tools_required
           : tools,
-        steps: normalizedSteps,
+        steps: finalSteps,
+        muapiConfigured,
         finishing_tips:
           Array.isArray(parsed.finishing_tips) &&
           parsed.finishing_tips.length > 0
