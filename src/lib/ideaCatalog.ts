@@ -327,9 +327,19 @@ const MATERIAL_HUMAN_NAMES: Record<CatalogMaterialKey, string> = {
 };
 
 export function classifyDetectedMaterialKey(item: DetectedWasteItem): CatalogMaterialKey | null {
-  const blob = `${item.visual_profile ?? ""} ${item.label} ${item.material}`.toLowerCase();
+  const blob = `${item.visual_profile ?? ""} ${item.exactName ?? ""} ${item.label} ${item.material}`.toLowerCase();
   if (
     /calibration|reference\s*card|white\s*card|scale\s*card|8\.5\s*[×x]\s*5\.4|business\s*card|\bcoin\b|pound\s*coin|credit\s*card|بطاقة|عملة|مرجع/i.test(
+      blob
+    )
+  ) {
+    return null;
+  }
+  // Explicitly reject shoes / Crocs / EVA foam / unknown items from matching PET bottle, cardboard, or tray catalogs!
+  if (
+    item.visual_profile === "footwear_foam" ||
+    item.visual_profile === "other_item" ||
+    /\b(shoe|shoes|clog|clogs|crocs|croc|sandal|sandals|slipper|slippers|flip[\s-]*flop|sneaker|boot|footwear|eva\s*foam|mug|ceramic|porcelain|keyboard|chair|tire|wood|branch|حذاء|شبشب|كروكس|صندل)\b/.test(
       blob
     )
   ) {

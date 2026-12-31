@@ -24,6 +24,7 @@ import { BlueprintCarousel } from "@/components/BlueprintCarousel";
 import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
 import { CustomFocusPanel } from "@/components/CustomFocusPanel";
+import { EcoBotCompanion } from "@/components/EcoBotCompanion";
 import { SmartImage } from "@/components/SmartImage";
 import {
   buildMockFallbackBlueprint,
@@ -59,9 +60,11 @@ import type {
   ConceptIdea,
   DetectedWasteItem,
   GoalOption,
+  MascotCheckResult,
   SampleItem,
   StudioSubTab,
   ToolOption,
+  UserVerifiedItemContext,
 } from "@/types/studio";
 
 interface StudioTabProps {
@@ -266,6 +269,15 @@ export function StudioTab({
     () => `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   );
 
+  // Eco-Bot Companion checkpoint state
+  const [mascotCheckResult, setMascotCheckResult] =
+    useState<MascotCheckResult | null>(null);
+  const [isMascotChecking, setIsMascotChecking] = useState(false);
+  const [mascotCheckpointDone, setMascotCheckpointDone] = useState(false);
+  const [verifiedItemContext, setVerifiedItemContext] =
+    useState<UserVerifiedItemContext | null>(null);
+  const [mascotPhotoSignature, setMascotPhotoSignature] = useState("");
+
   // Inspect saved blueprint from Activity
   const [viewingSaved, setViewingSaved] = useState<BlueprintPlan | null>(null);
 
@@ -293,6 +305,10 @@ export function StudioTab({
     setConceptIdeas([]);
     setChosenIdea(null);
     setAnalysisError(null);
+    setMascotCheckResult(null);
+    setMascotCheckpointDone(false);
+    setVerifiedItemContext(null);
+    setMascotPhotoSignature("");
   }, [sessionId]);
 
   const handleFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -379,11 +395,16 @@ export function StudioTab({
         tagsOverride?: string[];
         batchIndexOverride?: number;
         forceRefresh?: boolean;
+        verifiedOverride?: UserVerifiedItemContext | null;
       }
     ) => {
       const targetTags = normalizeFocusTags(
         options?.tagsOverride ?? customTags
       );
+      const activeVerified =
+        options?.verifiedOverride !== undefined
+          ? options.verifiedOverride
+          : verifiedItemContext;
       const cacheKey = getNormalizedTagsCacheKey(targetTags);
       const targetBatchIndex =
         options?.batchIndexOverride ?? tagBatchIndices[cacheKey] ?? 0;
@@ -444,6 +465,10 @@ export function StudioTab({
             customTags: targetTags,
             excludeTitles: mergedExclusions,
             excludeIdeas: mergedExclusions,
+            detectedItemName: activeVerified?.exactName,
+            detectedItemMaterial: activeVerified?.material,
+            verifiedSpecs: activeVerified?.verifiedSpecs,
+            userItemNotes: activeVerified?.userItemNotes,
           }),
         });
 
@@ -541,6 +566,7 @@ export function StudioTab({
     },
     [
       customTags,
+      verifiedItemContext,
       tagBatchIndices,
       tagExclusions,
       sessionId,
@@ -553,6 +579,99 @@ export function StudioTab({
       onShowToast,
       t.studio.loader.timeoutError,
     ]
+  );
+
+  const runMascotCheckpoint = useCallback(async () => {
+    const signature =
+      uploadedPhotos.length > 0
+        ? uploadedPhotos.map((p) => p.id).join("|")
+        : `sample:${selectedSample.id}`;
+    if (signature === mascotPhotoSignature && mascotCheckResult) {
+      return;
+    }
+
+    setMascotPhotoSignature(signature);
+    setIsMascotChecking(true);
+    setMascotCheckpointDone(false);
+
+    try {
+      const images = await getPayloadImages();
+      const res = await fetch("/api/mascot-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ images, language: lang }),
+      });
+      const data = (await res.json().catch(() => null)) as MascotCheckResult | null;
+      if (data && data.exactName) {
+        setMascotCheckResult(data);
+      }
+    } catch {
+      // Soft fallback handled silently — user can still proceed
+      setMascotCheckResult({
+        exactName: selectedSample.name,
+        material: selectedSample.material,
+        visual_profile: "other_item",
+        hasCoinOrCard: false,
+        reaction:
+          lang === "ar"
+            ? "وصلتني الصورة! تحب تضيف تفصيلتين سريعة قبل ما أطلعلك الأفكار؟"
+            : "Got your photo! Want to share two quick details before I pitch ideas?",
+        questions: [
+          {
+            id: "count",
+            prompt: lang === "ar" ? "معاك قطعة واحدة ولا أكتر؟" : "Just one item, or more?",
+            quickReplies:
+              lang === "ar"
+                ? ["قطعة واحدة", "قطعتين / زوج", "٣ أو أكتر"]
+                : ["Just one", "A pair (2)", "3 or more"],
+          },
+          {
+            id: "vibe",
+            prompt:
+              lang === "ar"
+                ? "تحب نحولها لإيه؟"
+                : "What kind of project sounds best?",
+            quickReplies:
+              lang === "ar"
+                ? ["تنظيم مكتب", "ديكور / نباتات", "فكرة عملية للبيت"]
+                : ["Desk organizer", "Outdoor / garden", "Fun home hack"],
+          },
+        ],
+      });
+    } finally {
+      setIsMascotChecking(false);
+    }
+  }, [
+    uploadedPhotos,
+    selectedSample,
+    mascotPhotoSignature,
+    mascotCheckResult,
+    getPayloadImages,
+    lang,
+  ]);
+
+  const handleContinueFromStep1 = useCallback(() => {
+    setStage(2);
+    void runMascotCheckpoint();
+  }, [runMascotCheckpoint]);
+
+  const handleMascotComplete = useCallback(
+    (context: UserVerifiedItemContext, triggerIdeas: boolean) => {
+      setVerifiedItemContext(context);
+      setMascotCheckpointDone(true);
+      if (triggerIdeas) {
+        const clean = normalizeFocusTags(draftTags);
+        const cacheKey = getNormalizedTagsCacheKey(clean);
+        const batchIdx = tagBatchIndices[cacheKey] ?? 0;
+        const perTagSeen = tagExclusions[cacheKey] ?? [];
+        void fetchIdeasBatch(clean.length > 0 ? perTagSeen : shownIdeaTitles, {
+          tagsOverride: clean,
+          batchIndexOverride: batchIdx,
+          verifiedOverride: context,
+        });
+      }
+    },
+    [draftTags, tagBatchIndices, tagExclusions, fetchIdeasBatch, shownIdeaTitles]
   );
 
   const handleExploreIdeas = useCallback(() => {
@@ -787,6 +906,10 @@ export function StudioTab({
     setChosenIdea(null);
     setAnalysisError(null);
     setBuiltConfirmed(false);
+    setMascotCheckResult(null);
+    setMascotCheckpointDone(false);
+    setVerifiedItemContext(null);
+    setMascotPhotoSignature("");
   };
 
   // Visual progress step 1..4 mapping: stage 1->1, stage 2->2, stage 3&4->3, stage 5->4
@@ -1243,7 +1366,7 @@ export function StudioTab({
                   type="button"
                   whileTap={{ scale: 0.97 }}
                   transition={SPRING_UI}
-                  onClick={() => setStage(2)}
+                  onClick={handleContinueFromStep1}
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-[#49974E] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(73,151,78,0.28)]"
                 >
                   <span>{t.studio.step1.continueBtn}</span>
@@ -1388,14 +1511,22 @@ export function StudioTab({
                     type="button"
                     whileTap={{ scale: 0.97 }}
                     transition={SPRING_UI}
+                    disabled={!mascotCheckpointDone}
                     onClick={handleExploreIdeas}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#49974E] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(73,151,78,0.28)]"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#49974E] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(73,151,78,0.28)] disabled:opacity-45"
                   >
                     <Cpu size={17} />
                     <span>{t.studio.step2.exploreIdeasBtn}</span>
                     <ForwardArrow size={16} />
                   </motion.button>
                 </div>
+                {!mascotCheckpointDone && (
+                  <p className="text-center text-[11px] font-medium text-[#119DA4]">
+                    {lang === "ar"
+                      ? "ردّ على سؤال المساعد السريع بالأسفل لفتح الأفكار."
+                      : "Answer the quick check-in below to unlock Ideas."}
+                  </p>
+                )}
               </motion.div>
             )}
 
@@ -1748,6 +1879,16 @@ export function StudioTab({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <EcoBotCompanion
+        visible={stage === 2 && !showCameraModal}
+        isLoading={isMascotChecking}
+        checkResult={mascotCheckResult}
+        checkpointComplete={mascotCheckpointDone}
+        onComplete={handleMascotComplete}
+        onReopen={() => setMascotCheckpointDone(false)}
+        lang={lang}
+      />
 
       <CameraCaptureModal
         open={showCameraModal}

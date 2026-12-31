@@ -265,6 +265,8 @@ const PROFILE_SET = new Set<VisualProfile>([
   "food_tray",
   "tin_can",
   "cloth",
+  "footwear_foam",
+  "other_item",
   "open_folded_box",
   "flat_sheet",
   "closed_box",
@@ -343,6 +345,14 @@ export function normalizeVisualProfile(
     return raw as VisualProfile;
   }
   const s = `${label} ${material}`.toLowerCase();
+  // Footwear / Crocs / EVA foam / rubber items MUST be detected accurately before generic plastic checks!
+  if (
+    /\b(shoe|shoes|clog|clogs|crocs|croc|sandal|sandals|slipper|slippers|flip[\s-]*flop|sneaker|boot|footwear|sole|eva\s*foam|rubber\s*shoe|حذاء|شبشب|كروكس|صندل)\b/.test(
+      s
+    )
+  ) {
+    return "footwear_foam";
+  }
   if (/tray|food\s*tray|takeout|meal\s*prep|clamshell|\btub\b|طبق|صينية/.test(s)) {
     return "food_tray";
   }
@@ -361,9 +371,8 @@ export function normalizeVisualProfile(
   if (/box|cardboard|kraft|carton|كرتون|صندوق/.test(s)) return "open_folded_box";
   if (/jar|glass|برطمان|زجاج/.test(s)) return "wide_jar";
   if (/bottle|pet\b|water\s*bottle|soda|زجاجة/.test(s)) return "ribbed_pet_bottle";
-  // NEVER fall back to ribbed_pet_bottle for non-bottle items (e.g. trays/containers/unknowns)
-  if (/plastic|polymer|container|packaging/.test(s)) return "food_tray";
-  return "flat_sheet";
+  // NEVER fall back to ribbed_pet_bottle, food_tray, or flat_sheet for unrecognized real items!
+  return "other_item";
 }
 
 const VALID_TYPES = new Set<SceneObjectType>([

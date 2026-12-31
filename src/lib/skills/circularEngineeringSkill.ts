@@ -155,6 +155,14 @@ export function buildLockedPartSpec(
       buildParts.push(
         `${geom || `thin-walled (~1–1.5 mm) ${accentColor ? `${accentColor} ` : "matte/satin black "}thermoformed plastic takeout tray with SMOOTH flat sloped outer side walls (NO vertical ribs or fluting on outside walls), smoothly rounded corners, flared outward top rim/lip, and embossed square waffle-grid flat interior bottom clearly visible beneath items (NOT a thick brick box, NO built-in molded grid compartments)`}${dimTag}`
       );
+    } else if (profile === "footwear_foam") {
+      buildParts.push(
+        `${geom || `${accentColor ? `${accentColor} ` : ""}molded EVA foam clog/shoe/sandal (${item.exactName || item.label}) — STRICTLY NO water bottles, NO cardboard boxes, NO unrelated containers`}${dimTag}`
+      );
+    } else if (profile === "other_item") {
+      buildParts.push(
+        `${geom || `${accentColor ? `${accentColor} ` : ""}${item.exactName || item.label} made of ${item.material} — preserve its exact visible shape and material (NO unrelated bottles or boxes)`}${dimTag}`
+      );
     } else if (profile === "cloth") {
       buildParts.push(
         `${accentColor ? `${accentColor} ` : "woven "}upcycled cotton/denim textile panel${dimTag}`
@@ -215,7 +223,7 @@ export function buildLockedPartSpec(
       ? `${baseSpec} [${bounds.summaryText}]`
       : baseSpec;
   }
-  return "standard 600ml clear PET bottle with horizontal ribs, screw cap, and 5-petaloid bottom base";
+  return "the exact uploaded recycled item matching its visible shape, color, and material (NO unrelated water bottles, boxes, or containers)";
 }
 
 export function buildIdeaAnalysisSkillPrompt(options: {

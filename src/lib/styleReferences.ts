@@ -92,7 +92,8 @@ export function ensureStepVisualPromptDNA(params: {
     title: params.title,
     instruction: params.instruction,
     rawPrompt: params.rawPrompt,
-    bottleSpec: "standard 600ml clear PET bottle with horizontal ribs and screw cap",
+    bottleSpec:
+      "the exact uploaded recycled item matching its visible shape, color, and material",
     hasPrevStepImage: false,
     hasTargetSketch: false,
   });

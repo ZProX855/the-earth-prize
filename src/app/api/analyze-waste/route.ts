@@ -59,6 +59,10 @@ interface AnalyzeRequestBody {
   excludeIdeas?: string[];
   customTags?: string[];
   focusQuery?: string;
+  userItemNotes?: string;
+  verifiedSpecs?: string;
+  detectedItemName?: string;
+  detectedItemMaterial?: string;
 }
 
 export async function POST(req: Request) {
@@ -125,6 +129,17 @@ export async function POST(req: Request) {
     ];
     const customTags = normalizeFocusTags(rawFocusInputs);
     const expandedKeywords = expandSemanticKeywords(customTags);
+    const userItemNotes = body.userItemNotes?.trim() || "";
+    const verifiedSpecs = body.verifiedSpecs?.trim() || "";
+    const detectedItemName = body.detectedItemName?.trim() || "";
+    const detectedItemMaterial = body.detectedItemMaterial?.trim() || "";
+    const verifiedItemBlock =
+      detectedItemName || verifiedSpecs || userItemNotes
+        ? `\nUSER-VERIFIED ITEM CHECKPOINT (HIGHEST PRIORITY — TRUST THIS EXACT IDENTITY):
+- Confirmed Object: ${detectedItemName || "Use visual inspection"}
+- Confirmed Material: ${detectedItemMaterial || "Use visual inspection"}
+${verifiedSpecs ? `- Verified Specs: ${verifiedSpecs}\n` : ""}${userItemNotes ? `- User Answers / Notes: ${userItemNotes}\n` : ""}- NEVER replace this object with a PET Bottle, Cardboard Box, or Food Tray!`
+        : "";
 
     const catalogSlugIndex = IDEA_CATALOG.filter(
       (e) =>
@@ -155,17 +170,19 @@ export async function POST(req: Request) {
 CRITICAL STRICT INTENT RULE:
 - ALL 3 ideas MUST genuinely be ${customTags.join(" / ")} builds!
 - NEVER substitute unrelated items (for example, if the user asked for "Laptop Stand", DO NOT return a Tablet Easel, Monitor Shelf, or Wall Shelf!).
-- Reuse a catalog slug ONLY if that slug strictly IS a ${customTags[0]} (${catalogSlugIndex}).
-- For every remaining slot (up to 3 total), INVENT fresh, distinct, structurally clever ${customTags[0]} designs prefixed with "custom-" (e.g., for Laptop Stand: 1) Slotted A-Frame Riser, 2) Twin-Box Elevated Wedge Stand, 3) Interlocking Cross-Brace Cooling Stand).
+- Reuse a catalog slug ONLY if that slug strictly IS a ${customTags[0]} AND matches the ACTUAL uploaded object material (${catalogSlugIndex}).
+- For every remaining slot (up to 3 total), INVENT fresh, distinct, structurally clever ${customTags[0]} designs prefixed with "custom-" using the exact uploaded object.
 - If the scanned item is smaller than needed for a real ${customTags[0]}, set "extra_needed" clearly (e.g. "extra cardboard sheet").`
-        : `Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
-${catalogSlugIndex}`;
+        : `MATERIAL-ACCURATE SELECTION RULE:
+- FIRST inspect the ACTUAL object in the photo (e.g. bottle, cardboard box, food tray, EVA foam Crocs/clog/shoe, mug, tin can, glass jar, cloth).
+- If the actual object strictly belongs to our pre-made catalog (cardboard box, clear PET bottle, plastic caps, straws, tin can, glass jar, black food tray, cloth), pick 3 matching catalog slugs: ${catalogSlugIndex}.
+- CRITICAL: If the actual object does NOT belong to those catalog materials (for example: a Crocs/EVA clog, slipper, shoe, sneaker, ceramic mug, wooden scrap, foam block, toy, etc.), NEVER pick ANY PET bottle / cardboard / tray catalog slug! Instead, INVENT 3 fresh, genuinely creative, physically realistic ideas specifically for that ACTUAL object, prefixed with "custom-" (e.g. for a perforated blue EVA clog: "custom-hanging-garden-clog-planter", "custom-desk-cable-pen-clog", "custom-sponge-drain-caddy").`;
 
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
 Inspect ALL provided photos carefully:
 1) Detect the reference coin or card FIRST: Egyptian 1 EGP coin = 25.0 mm (2.5 cm diameter), standard card = 8.5 x 5.4 cm.
 2) Measure the coin diameter in pixels vs. the main object's pixel bounding box (w, h) to compute TRUE width_cm x height_cm (length) x depth_cm BEFORE suggesting any concept!
-3) Describe the exact physical shape in "geometry_features" (e.g. "1 single open matte black rectangular food tray with rounded corners, flat waffle-textured bottom, NO built-in 4-grid compartments"). NEVER merge distinct item types.
+3) Describe the exact physical shape in "geometry_features" (e.g. "1 single blue perforated molded EVA foam clog/slipper with vent holes and heel strap, NO water bottle, NO cardboard box"). NEVER merge distinct item types or invent water bottles.${verifiedItemBlock}
 ${skillBlock}
 Every idea MUST use Grade 6-8 everyday English and include "purpose_summary": 1 short, fresh practical benefit sentence answering "Why build this?" (NEVER repeat the description!).
 
@@ -188,7 +205,8 @@ Return STRICT COMPACT JSON ONLY:
       "id": string,
       "label": string,
       "quantity": number,
-      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "footwear_foam" | "other_item" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+      "exact_name": string,
       "material": string,
       "geometry_features": string,
       "dimensions_cm": string,
@@ -215,7 +233,7 @@ Return STRICT COMPACT JSON ONLY:
   ]
 }`;
 
-    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${customTags.length > 0 ? `Custom Focus (${customTags.join(", ")})` : goal}. Language: ${language}.${excludeTitles.length > 0 ? ` Exclude already shown: ${excludeTitles.slice(-20).join(", ")}.` : ""} Inspect all ${images.length} photo(s) carefully, list exact quantities/colors/cm sizes, and pick 3 distinct matching ideas.`;
+    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${customTags.length > 0 ? `Custom Focus (${customTags.join(", ")})` : goal}. Language: ${language}.${detectedItemName ? ` Verified Item: ${detectedItemName} (${detectedItemMaterial}).` : ""}${userItemNotes ? ` User notes: ${userItemNotes}.` : ""}${excludeTitles.length > 0 ? ` Exclude already shown: ${excludeTitles.slice(-20).join(", ")}.` : ""} Inspect all ${images.length} photo(s) carefully, keep the exact real material and shape (NO fake PET bottles!), and return 3 distinct matching ideas.`;
 
     const parts = [
       { text: userPromptText },
@@ -243,6 +261,7 @@ Return STRICT COMPACT JSON ONLY:
       items_detected?: Array<{
         id?: string;
         label?: string;
+        exact_name?: string;
         quantity?: number;
         visual_profile?: string;
         material?: string;
@@ -275,8 +294,14 @@ Return STRICT COMPACT JSON ONLY:
     const parsed = parseModelJson<RawIdeasResponse>(text);
     const rawDetectedItems: DetectedWasteItem[] = (parsed.items_detected ?? []).map(
       (item, idx) => {
-        const label = item.label || `Item ${idx + 1}`;
-        const material = item.material || "Recycled Material";
+        const label =
+          item.exact_name?.trim() ||
+          item.label?.trim() ||
+          detectedItemName ||
+          `Item ${idx + 1}`;
+        const exactName = item.exact_name?.trim() || detectedItemName || label;
+        const material =
+          item.material?.trim() || detectedItemMaterial || "Recycled Material";
         const w = Number(item.width_cm);
         const h = Number(item.height_cm);
         const d = Number(item.depth_cm);
@@ -284,10 +309,11 @@ Return STRICT COMPACT JSON ONLY:
         return {
           id: item.id || `item-${idx + 1}`,
           label,
+          exactName,
           quantity: Number.isFinite(qty) && qty >= 1 ? Math.round(qty) : 1,
           visual_profile: normalizeVisualProfile(
             item.visual_profile,
-            label,
+            exactName,
             material
           ),
           material,
@@ -327,14 +353,19 @@ Return STRICT COMPACT JSON ONLY:
       itemsDetected,
       parsed.material_visual_spec
     );
+    const notesSuffix = userItemNotes ? ` | User confirmed: ${userItemNotes}` : "";
     const materialVisualSpec =
-      synthesizedSpec ||
-      parsed.material_visual_spec?.trim() ||
-      "standard 600ml clear PET bottle with horizontal ribs and screw cap";
+      (synthesizedSpec ||
+        parsed.material_visual_spec?.trim() ||
+        (detectedItemName
+          ? `${detectedItemName} made of ${detectedItemMaterial || "its visible material"}`
+          : "the exact uploaded recycled item matching its visible shape, color, and material")) +
+      notesSuffix;
 
     // Score & verify ALL catalog ideas against real detected materials, quantities & custom tags
     // Enforces strict requiredMaterials ⊆ detectedMaterials (zero wrong-material ideas!)
     const detectedCounts = normalizeMaterialCounts(itemsDetected);
+    const isNonCatalogMaterial = Object.keys(detectedCounts).length === 0;
     const hasPetBottle = (detectedCounts.pet_bottle ?? 0) > 0;
     const sizeSanityNote = getTagSizeSanityNote(customTags, itemsDetected, language);
     const topCompatible = selectTopCatalogCandidates(itemsDetected, {
@@ -423,8 +454,14 @@ Return STRICT COMPACT JSON ONLY:
         continue;
       }
 
-      // Allow clean semantic custom idea when user explicitly chose a Custom Focus tag
-      if (customTags.length > 0 && rawIdea.title?.trim() && rawIdea.description?.trim()) {
+      // Allow clean, material-accurate AI custom idea whenever:
+      // 1) The uploaded object is NOT in our pre-made catalog (e.g., blue EVA Crocs clog, shoe, mug, toy)
+      // 2) OR the user explicitly selected Custom Focus tag(s)
+      if (
+        (isNonCatalogMaterial || customTags.length > 0) &&
+        rawIdea.title?.trim() &&
+        rawIdea.description?.trim()
+      ) {
         const cleanTitle = sanitizeFocusTag(rawIdea.title.trim());
         const customSlug = `custom-${cleanTitle
           .toLowerCase()
@@ -466,32 +503,41 @@ Return STRICT COMPACT JSON ONLY:
             ? "cardboard_desk_tray"
             : detectedCounts.pet_bottle
               ? "desk_caddy"
-              : "desk_caddy";
+              : "cloth_upcycle";
         const usedSummary = itemsDetected
           .slice(0, 2)
-          .map((i) => `${i.quantity ?? 1}× ${i.label}`)
+          .map((i) => `${i.quantity ?? 1}× ${i.exactName || i.label}`)
           .join(", ");
-        const matchScore = scoreIdeaAgainstFocusTags(
-          {
-            slug: customSlug,
-            title: rawIdea.title,
-            description: rawIdea.description,
-            category: customTags[0] || "Custom Focus",
-            archetype: defaultArch,
-          },
-          customTags
-        );
-        if (matchScore > 0 || customTags.length > 0) {
+        const matchScore =
+          customTags.length > 0
+            ? scoreIdeaAgainstFocusTags(
+                {
+                  slug: customSlug,
+                  title: rawIdea.title,
+                  description: rawIdea.description,
+                  category: customTags[0] || "Custom Focus",
+                  archetype: defaultArch,
+                },
+                customTags
+              )
+            : 1;
+        if (matchScore > 0 || customTags.length > 0 || isNonCatalogMaterial) {
           customAiIdeas.push({
             id: `idea-${customSlug}-${customAiIdeas.length + 1}`,
             slug: customSlug,
             seed_id: customSlug,
-            category: customTags[0] || "Custom Focus",
+            category:
+              customTags[0] ||
+              itemsDetected[0]?.exactName ||
+              itemsDetected[0]?.material ||
+              "Custom Build",
             title: rawIdea.title.trim(),
             description: rawIdea.description.trim(),
             purposeSummary:
               rawIdea.purpose_summary?.trim() ||
-              `Built directly for your ${customTags[0]} goal using your scanned material.`,
+              (customTags[0]
+                ? `Built directly for your ${customTags[0]} goal using your scanned item.`
+                : `Gives your ${itemsDetected[0]?.exactName || "item"} a smart, practical second life.`),
             visual_archetype: defaultArch,
             difficulty,
             estimated_time_min:
@@ -501,17 +547,17 @@ Return STRICT COMPACT JSON ONLY:
             waste_diverted_g:
               Number.isFinite(wasteG) && wasteG >= 20 && wasteG <= 2000
                 ? Math.round(wasteG)
-                : 90,
+                : 140,
             co2_prevented_g: Math.round(
-              (Number.isFinite(wasteG) && wasteG >= 20 ? wasteG : 90) * 2.4
+              (Number.isFinite(wasteG) && wasteG >= 20 ? wasteG : 140) * 2.4
             ),
             visual_prompt: baseSpec
-              ? `Parts strictly used: ${baseSpec}. ${rawIdea.title.trim()} — ${rawIdea.description.trim()}`
+              ? `Parts strictly used: ${baseSpec}. STRICTLY preserve the real object shape & material (NO water bottles, NO unrelated containers unless explicitly listed). ${rawIdea.title.trim()} — ${rawIdea.description.trim()}`
               : `${rawIdea.title.trim()} — ${rawIdea.description.trim()}`,
             fallback_image: "",
             sketchImage: undefined,
             realisticImage: undefined,
-            usedSummary: usedSummary || "Detected items",
+            usedSummary: usedSummary || detectedItemName || "Detected item",
             leftoverSummary: "None",
             extraMaterialBadge: derivedExtra
               ? language === "ar"
@@ -519,7 +565,9 @@ Return STRICT COMPACT JSON ONLY:
                 : `+ Needs: ${derivedExtra}`
               : undefined,
             usesOnlyDetected: !derivedExtra,
-            materialTags: Object.keys(detectedCounts),
+            materialTags: isNonCatalogMaterial
+              ? [itemsDetected[0]?.material || "Recycled Item"]
+              : Object.keys(detectedCounts),
             materialVisualSpec: baseSpec || undefined,
             scene_objects: normalizeSceneObjects(undefined, itemsDetected),
           });
@@ -644,17 +692,17 @@ Return STRICT COMPACT JSON ONLY:
     });
 
     // Hybrid merge:
-    // - Under Custom Focus: STRICTLY keep matching catalog entries + live Vertex AI custom ideas for that exact tag.
-    //   NEVER pad with unrelated pre-made catalog images (like Tablet Easel / Wall Shelf for Laptop Stand)!
-    // - Under Auto mode: fill from remaining topCompatible catalog entries.
-    const ideas: ConceptIdea[] = [...catalogIdeas];
-    if (customTags.length > 0 && ideas.length < 3) {
+    // - Non-catalog materials (e.g., EVA Crocs clog, shoe, mug) OR Custom Focus tags:
+    //   STRICTLY keep matching catalog entries + live Vertex AI custom ideas. NEVER pad with unrelated catalog images!
+    // - Auto mode on known catalog materials: fill from remaining topCompatible catalog entries.
+    const ideas: ConceptIdea[] = isNonCatalogMaterial ? [] : [...catalogIdeas];
+    if ((isNonCatalogMaterial || customTags.length > 0) && ideas.length < 3) {
       for (const customIdea of customAiIdeas) {
         if (ideas.length >= 3) break;
         if (ideas.some((i) => i.slug === customIdea.slug)) continue;
         ideas.push(customIdea);
       }
-    } else if (customTags.length === 0 && ideas.length < 3) {
+    } else if (!isNonCatalogMaterial && customTags.length === 0 && ideas.length < 3) {
       const remainingPool = topCompatible.filter(
         (c) => !ideas.some((i) => i.slug === c.entry.slug)
       );

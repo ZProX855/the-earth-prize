@@ -27,6 +27,8 @@ export type VisualProfile =
   | "food_tray"
   | "tin_can"
   | "cloth"
+  | "footwear_foam"
+  | "other_item"
   | "open_folded_box"
   | "flat_sheet"
   | "closed_box"
@@ -105,6 +107,7 @@ export interface SampleItem {
 export interface DetectedWasteItem {
   id: string;
   label: string;
+  exactName?: string;
   quantity?: number;
   visual_profile?: VisualProfile;
   material: string;
@@ -116,6 +119,34 @@ export interface DetectedWasteItem {
   cap_color?: string;
   accent_color?: string;
   estimated_weight_g: number;
+}
+
+export interface MascotQuestion {
+  id: string;
+  prompt: string;
+  quickReplies: string[];
+  placeholder?: string;
+}
+
+export interface MascotCheckResult {
+  exactName: string;
+  material: string;
+  visual_profile: VisualProfile;
+  accent_color?: string;
+  dimensions_cm?: string;
+  geometry_features?: string;
+  hasCoinOrCard: boolean;
+  reaction: string;
+  questions: MascotQuestion[];
+}
+
+export interface UserVerifiedItemContext {
+  exactName: string;
+  material: string;
+  visual_profile?: VisualProfile;
+  verifiedSpecs: string;
+  userItemNotes: string;
+  answers: Array<{ question: string; answer: string }>;
 }
 
 export interface ConceptIdea {

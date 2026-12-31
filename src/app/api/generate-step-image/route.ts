@@ -118,7 +118,7 @@ export async function POST(req: Request) {
 
     const bottleSpec =
       body.materialVisualSpec?.trim() ||
-      "standard 600ml clear PET bottle with horizontal ribs and screw cap";
+      "the exact uploaded recycled item matching its visible shape, color, and material";
 
     const rawTargetRef = body.targetFinalReference || body.target_sketch_image;
     const prevBlob = body.previous_step_image
