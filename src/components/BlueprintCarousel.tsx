@@ -69,6 +69,48 @@ interface StepImageState {
   error?: string;
 }
 
+const STEP_RETRY_BACKOFF_MS = [0, 1200, 2500] as const;
+
+/**
+ * Compresses large raw PNG/WebP base64 reference images down to lightweight ~768px JPEG data URLs
+ * before chaining Step N-1 / targetFinalReference to /api/generate-step-image so serverless requests
+ * never hit payload limits or slow Vertex upload timeouts.
+ */
+async function compressRefImageDataUrl(
+  rawUrl: string | undefined,
+  maxDim = 832,
+  quality = 0.78
+): Promise<string | undefined> {
+  if (!rawUrl || !rawUrl.startsWith("data:image/")) return undefined;
+  if (typeof document === "undefined") return rawUrl;
+  return new Promise<string | undefined>((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.fillStyle = "#FAFDFC";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      } catch {
+        resolve(rawUrl);
+      }
+    };
+    img.onerror = () => resolve(undefined);
+    img.src = rawUrl;
+  });
+}
+
 export function BlueprintCarousel({
   sessionId = "",
   blueprint,
@@ -110,6 +152,11 @@ export function BlueprintCarousel({
   const [stepImages, setStepImages] = useState<Record<string, StepImageState>>(
     () => {
       const highRated = getHighRatedAssets(blueprint.slug);
+      const conceptPreviewUrl =
+        blueprint.sketchImage ||
+        getLocalSketchUrl(blueprint.slug?.trim().toLowerCase() || blueprint.project_title) ||
+        undefined;
+      const totalStepCount = blueprint.steps.length;
       const init: Record<string, StepImageState> = {};
       for (const s of blueprint.steps) {
         const cacheKey = buildStepCacheKey(
@@ -117,15 +164,23 @@ export function BlueprintCarousel({
           s.step_number,
           s.visual_prompt || s.instruction
         );
-        const storedUrl =
+        const isIntermediate =
+          s.card_type !== "final" && s.step_number < totalStepCount;
+        const rawStoredUrl =
           s.step_image_url ||
           getCachedStepImage(
             sessionId,
             blueprint.slug?.trim().toLowerCase() || blueprint.id,
-            s.step_number
+            s.step_number,
+            { conceptPreviewUrl, isIntermediate }
           ) ||
           highRated?.stepImages?.[cacheKey] ||
           highRated?.stepImages?.[String(s.step_number)];
+        // Never allow an intermediate step slot to reuse conceptPreviewUrl
+        const storedUrl =
+          isIntermediate && conceptPreviewUrl && rawStoredUrl === conceptPreviewUrl
+            ? undefined
+            : rawStoredUrl;
         init[cacheKey] = {
           url: storedUrl,
           status: storedUrl ? "ready" : s.step_image_status ?? "idle",
@@ -210,100 +265,139 @@ export function BlueprintCarousel({
       previousStepDataUrl?: string
     ): Promise<string | undefined> => {
       const num = step.step_number;
+      const totalSteps = blueprint.steps.length;
+      const isIntermediate = step.card_type !== "final" && num < totalSteps;
       const cacheKey = stepCacheKeyFor(step);
       const storageSlug = bpSlug || blueprint.id;
+      const conceptPreviewUrl =
+        generatedPreviews.sketch ||
+        blueprint.sketchImage ||
+        getCachedConceptVisual(sessionId, storageSlug, "sketch") ||
+        getLocalSketchUrl(bpSlug || blueprint.project_title) ||
+        undefined;
+
       setStepImages((prev) => ({
         ...prev,
         [cacheKey]: { ...prev[cacheKey], status: "generating", error: undefined },
       }));
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 52000);
+      // Compress base64 references down to lightweight <=832px JPEGs to avoid payload bloat & timeouts
+      const [compressedPrev, compressedTarget] = await Promise.all([
+        previousStepDataUrl
+          ? compressRefImageDataUrl(previousStepDataUrl)
+          : Promise.resolve(undefined),
+        conceptPreviewUrl?.startsWith("data:")
+          ? compressRefImageDataUrl(conceptPreviewUrl)
+          : Promise.resolve(undefined),
+      ]);
 
-      try {
-        const sketchCandidate =
-          generatedPreviews.sketch ||
-          blueprint.sketchImage ||
-          getCachedConceptVisual(sessionId, storageSlug, "sketch");
-        const targetSketch =
-          sketchCandidate && sketchCandidate.startsWith("data:")
-            ? sketchCandidate
-            : undefined;
+      let lastErrMsg = "Preview temporarily unavailable — tap Regenerate Step.";
+      let sawAbort = false;
 
-        const res = await fetch("/api/generate-step-image", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            slug: bpSlug,
-            step_number: num,
-            total_steps: blueprint.steps.length,
-            title: step.title,
-            instruction: step.instruction,
-            target_items: step.target_items,
-            card_type: step.card_type,
-            keep_cm: step.keep_cm,
-            discard_cm: step.discard_cm,
-            materialVisualSpec: blueprint.materialVisualSpec,
-            geometrySpec: blueprint.geometrySpec,
-            prompt: step.visual_prompt || step.instruction,
-            previous_step_image:
-              previousStepDataUrl && previousStepDataUrl.startsWith("data:")
-                ? previousStepDataUrl
-                : undefined,
-            target_sketch_image: targetSketch,
-          }),
-        });
-        const data = (await res.json().catch(() => ({}))) as {
-          imageUrl?: string;
-          error?: string;
-        };
-        if (!res.ok || !data.imageUrl) {
-          throw new Error(
-            data.error || "Could not generate step illustration right now."
-          );
-        }
-        const resolvedUrl = data.imageUrl;
-        setCachedStepImage(sessionId, storageSlug, num, resolvedUrl);
-        if (mountedRef.current) {
-          setStepImages((prev) => ({
-            ...prev,
-            [cacheKey]: { url: resolvedUrl, status: "ready", error: undefined },
-          }));
-        }
-        onBlueprintUpdated?.({
-          ...blueprint,
-          steps: blueprint.steps.map((s) =>
-            s.step_number === num
-              ? { ...s, step_image_url: resolvedUrl, step_image_status: "ready" }
-              : s
-          ),
-        });
-        return resolvedUrl;
-      } catch (err) {
+      for (let attempt = 1; attempt <= STEP_RETRY_BACKOFF_MS.length; attempt++) {
         if (!mountedRef.current) return undefined;
-        const isAbort = err instanceof DOMException && err.name === "AbortError";
-        const rawMsg = err instanceof Error ? err.message : "";
-        const hasSensitive =
-          /gemini|nano|banana|billing|region|eligible|terms|policies|vertex|no image data/i.test(
-            rawMsg
-          );
-        setStepImages((prev) => ({
-          ...prev,
-          [cacheKey]: {
-            ...prev[cacheKey],
-            status: "error",
-            error: isAbort
-              ? "Step illustration timed out — tap Regenerate Step."
-              : rawMsg && !hasSensitive
-                ? rawMsg
-                : "Preview temporarily unavailable — tap Regenerate Step.",
-          },
-        }));
-        return undefined;
-      } finally {
-        clearTimeout(timer);
+        const delayMs = STEP_RETRY_BACKOFF_MS[attempt - 1] ?? 2500;
+        if (delayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, delayMs));
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 56000);
+
+        try {
+          const res = await fetch("/api/generate-step-image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              slug: bpSlug,
+              step_number: num,
+              total_steps: totalSteps,
+              title: step.title,
+              instruction: step.instruction,
+              target_items: step.target_items,
+              card_type: step.card_type,
+              keep_cm: step.keep_cm,
+              discard_cm: step.discard_cm,
+              materialVisualSpec: blueprint.materialVisualSpec,
+              geometrySpec: blueprint.geometrySpec,
+              prompt: step.visual_prompt || step.instruction,
+              previous_step_image: compressedPrev,
+              targetFinalReference: compressedTarget,
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            imageUrl?: string;
+            error?: string;
+          };
+
+          if (res.ok && data.imageUrl) {
+            const resolvedUrl = data.imageUrl;
+            // Strictly reject accidental reuse of the pre-made final preview on intermediate steps
+            if (isIntermediate && conceptPreviewUrl && resolvedUrl === conceptPreviewUrl) {
+              throw new Error("Step returned final preview instead of in-progress parts.");
+            }
+            setCachedStepImage(sessionId, storageSlug, num, resolvedUrl, {
+              conceptPreviewUrl,
+              isIntermediate,
+            });
+            if (mountedRef.current) {
+              setStepImages((prev) => ({
+                ...prev,
+                [cacheKey]: { url: resolvedUrl, status: "ready", error: undefined },
+              }));
+            }
+            onBlueprintUpdated?.({
+              ...blueprint,
+              steps: blueprint.steps.map((s) =>
+                s.step_number === num
+                  ? { ...s, step_image_url: resolvedUrl, step_image_status: "ready" }
+                  : s
+              ),
+            });
+            return resolvedUrl;
+          }
+
+          lastErrMsg =
+            data.error || "Could not generate step illustration right now.";
+          // Stop auto-retrying on non-transient client errors (400/401/403/404)
+          if (
+            res.status === 400 ||
+            res.status === 401 ||
+            res.status === 403 ||
+            res.status === 404
+          ) {
+            break;
+          }
+        } catch (err) {
+          sawAbort = err instanceof DOMException && err.name === "AbortError";
+          lastErrMsg =
+            err instanceof Error
+              ? err.message
+              : "Preview temporarily unavailable — tap Regenerate Step.";
+        } finally {
+          clearTimeout(timer);
+        }
       }
+
+      if (!mountedRef.current) return undefined;
+      const hasSensitive =
+        /gemini|nano|banana|billing|region|eligible|terms|policies|vertex|no image data/i.test(
+          lastErrMsg
+        );
+      setStepImages((prev) => ({
+        ...prev,
+        [cacheKey]: {
+          ...prev[cacheKey],
+          status: "error",
+          error: sawAbort
+            ? "Step illustration timed out — tap Regenerate Step."
+            : lastErrMsg && !hasSensitive
+              ? lastErrMsg
+              : "Preview temporarily unavailable — tap Regenerate Step.",
+        },
+      }));
+      return undefined;
     },
     [
       bpSlug,
@@ -316,7 +410,8 @@ export function BlueprintCarousel({
   );
 
   // SEQUENTIAL REFERENCE CHAINING (skipping trivial non-visual checklist steps):
-  // Only steps with shouldStepGenerateVisual(step) === true trigger AI image generation.
+  // Only steps with shouldStepGenerateVisual(step) === true trigger AI image generation,
+  // staggered gently by 350ms to prevent burst 429s while chaining Step N-1 -> Step N.
   useEffect(() => {
     if (isSavedView || blueprint.stepImagesEnabled === false) return;
     if (chainStartedRef.current.has(blueprint.id)) return;
@@ -324,22 +419,42 @@ export function BlueprintCarousel({
 
     const runChain = async () => {
       const storageSlug = bpSlug || blueprint.id;
+      const conceptPreviewUrl =
+        blueprint.sketchImage ||
+        getLocalSketchUrl(bpSlug || blueprint.project_title) ||
+        undefined;
+      const totalSteps = blueprint.steps.length;
       let prevImageUrl: string | undefined = undefined;
+      let generatedCount = 0;
+
       for (const step of blueprint.steps) {
         if (!mountedRef.current) break;
         if (!shouldStepGenerateVisual(step)) {
           continue;
         }
+        const isIntermediate =
+          step.card_type !== "final" && step.step_number < totalSteps;
         const cacheKey = stepCacheKeyFor(step);
-        const existing =
+        const rawExisting =
           stepImagesRef.current[cacheKey]?.url ||
           step.step_image_url ||
-          getCachedStepImage(sessionId, storageSlug, step.step_number);
+          getCachedStepImage(sessionId, storageSlug, step.step_number, {
+            conceptPreviewUrl,
+            isIntermediate,
+          });
+        const existing =
+          isIntermediate && conceptPreviewUrl && rawExisting === conceptPreviewUrl
+            ? undefined
+            : rawExisting;
         if (existing) {
           prevImageUrl = existing;
           continue;
         }
+        if (generatedCount > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+        }
         const generated = await generateStepImageChained(step, prevImageUrl);
+        generatedCount += 1;
         if (generated) {
           prevImageUrl = generated;
         }
@@ -353,6 +468,8 @@ export function BlueprintCarousel({
     sessionId,
     blueprint.stepImagesEnabled,
     blueprint.steps,
+    blueprint.sketchImage,
+    blueprint.project_title,
     isSavedView,
     generateStepImageChained,
     stepCacheKeyFor,
@@ -1454,99 +1571,101 @@ export function BlueprintCarousel({
         </div>
       </div>
 
-      {/* Save Blueprint & AI Rating / Refinement Memory */}
+      {/* Save Blueprint & AI Rating / Refinement Memory (mobile-first stacked layout) */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.06)]">
-        <div className="flex gap-2">
+        <div className="space-y-2.5">
           <motion.button
             type="button"
-            whileTap={{ scale: 0.96 }}
+            whileTap={{ scale: 0.97 }}
             onClick={handleSaveToLibrary}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-colors ${
+            className={`inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-3 text-sm font-bold transition-colors ${
               builtConfirmed || savedLocallyNotice
                 ? "bg-[#49974E] text-white"
                 : "bg-[#C9FFE2] text-[#114B5F]"
             }`}
           >
-            <BookmarkCheck size={14} />
+            <BookmarkCheck className="h-4 w-4 shrink-0" />
             <span>
               {builtConfirmed || savedLocallyNotice
                 ? lang === "ar"
-                  ? "محفوظ"
-                  : "Saved"
+                  ? "تم الحفظ"
+                  : "Saved to Library"
                 : lang === "ar"
                   ? "حفظ المخطط"
                   : "Save Blueprint"}
             </span>
           </motion.button>
 
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.96 }}
-            onClick={() => setShowFeedbackBox((v) => !v)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full border py-2.5 text-xs font-bold ${
-              feedbackSent
-                ? "border-[#49974E]/30 bg-[#C9FFE2]/40 text-[#49974E]"
-                : "border-[#DCE6E4] bg-[#F4F8F7] text-[#114B5F]"
-            }`}
-          >
-            <MessageSquarePlus size={14} className="text-[#119DA4]" />
-            <span>{t.studio.blueprint.refineStep}</span>
-          </motion.button>
-
-          <div className="relative">
-            <button
+          <div className="grid grid-cols-2 gap-2.5">
+            <motion.button
               type="button"
-              onClick={() => setShowExportMenu((v) => !v)}
-              aria-label="Export image options"
-              className="inline-flex h-full items-center justify-center gap-1 rounded-full border border-[#DCE6E4] bg-white px-3 py-2.5 text-xs font-bold text-[#114B5F]"
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setShowFeedbackBox((v) => !v)}
+              className={`inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 py-2.5 text-xs font-bold ${
+                feedbackSent
+                  ? "border-[#49974E]/30 bg-[#C9FFE2]/40 text-[#49974E]"
+                  : "border-[#DCE6E4] bg-[#F4F8F7] text-[#114B5F]"
+              }`}
             >
-              <Download size={13} className="text-[#119DA4]" />
-              <span>{lang === "ar" ? "تصدير" : "Export"}</span>
-            </button>
-            <AnimatePresence>
-              {showExportMenu && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  className="absolute bottom-12 end-0 z-20 w-44 rounded-2xl border border-[#DCE6E4] bg-white p-1.5 shadow-[0_14px_34px_rgba(17,75,95,0.14)]"
-                >
-                  {currentStepImage.url && (
-                    <a
-                      href={currentStepImage.url}
-                      download={`${bpSlug || "blueprint"}-step-${currentStep.step_number}.png`}
-                      onClick={() => setShowExportMenu(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
-                    >
-                      <Download size={12} className="text-[#119DA4]" />
-                      <span>{lang === "ar" ? "تحميل صورة الخطوة" : "Step Image (PNG)"}</span>
-                    </a>
-                  )}
-                  {(generatedPreviews.realistic || blueprint.realisticImage) && (
-                    <a
-                      href={generatedPreviews.realistic || blueprint.realisticImage}
-                      download={`${bpSlug || "blueprint"}-realistic.png`}
-                      onClick={() => setShowExportMenu(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
-                    >
-                      <Download size={12} className="text-[#49974E]" />
-                      <span>{lang === "ar" ? "تحميل الصورة الواقعية" : "Realistic Image"}</span>
-                    </a>
-                  )}
-                  {(generatedPreviews.sketch || blueprint.sketchImage) && (
-                    <a
-                      href={generatedPreviews.sketch || blueprint.sketchImage}
-                      download={`${bpSlug || "blueprint"}-sketch.png`}
-                      onClick={() => setShowExportMenu(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
-                    >
-                      <Download size={12} className="text-[#114B5F]" />
-                      <span>{lang === "ar" ? "تحميل الرسم" : "Sketch Image"}</span>
-                    </a>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+              <MessageSquarePlus className="h-4 w-4 shrink-0 text-[#119DA4]" />
+              <span>{t.studio.blueprint.refineStep}</span>
+            </motion.button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowExportMenu((v) => !v)}
+                aria-label="Export image options"
+                className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#DCE6E4] bg-white px-4 py-2.5 text-xs font-bold text-[#114B5F]"
+              >
+                <Download className="h-4 w-4 shrink-0 text-[#119DA4]" />
+                <span>{lang === "ar" ? "تصدير" : "Export"}</span>
+              </button>
+              <AnimatePresence>
+                {showExportMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                    className="absolute bottom-12 end-0 z-20 w-44 rounded-2xl border border-[#DCE6E4] bg-white p-1.5 shadow-[0_14px_34px_rgba(17,75,95,0.14)]"
+                  >
+                    {currentStepImage.url && (
+                      <a
+                        href={currentStepImage.url}
+                        download={`${bpSlug || "blueprint"}-step-${currentStep.step_number}.png`}
+                        onClick={() => setShowExportMenu(false)}
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
+                      >
+                        <Download size={12} className="shrink-0 text-[#119DA4]" />
+                        <span>{lang === "ar" ? "تحميل صورة الخطوة" : "Step Image (PNG)"}</span>
+                      </a>
+                    )}
+                    {(generatedPreviews.realistic || blueprint.realisticImage) && (
+                      <a
+                        href={generatedPreviews.realistic || blueprint.realisticImage}
+                        download={`${bpSlug || "blueprint"}-realistic.png`}
+                        onClick={() => setShowExportMenu(false)}
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
+                      >
+                        <Download size={12} className="shrink-0 text-[#49974E]" />
+                        <span>{lang === "ar" ? "تحميل الصورة الواقعية" : "Realistic Image"}</span>
+                      </a>
+                    )}
+                    {(generatedPreviews.sketch || blueprint.sketchImage) && (
+                      <a
+                        href={generatedPreviews.sketch || blueprint.sketchImage}
+                        download={`${bpSlug || "blueprint"}-sketch.png`}
+                        onClick={() => setShowExportMenu(false)}
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#114B5F] hover:bg-[#F4F8F7]"
+                      >
+                        <Download size={12} className="shrink-0 text-[#114B5F]" />
+                        <span>{lang === "ar" ? "تحميل الرسم" : "Sketch Image"}</span>
+                      </a>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
 

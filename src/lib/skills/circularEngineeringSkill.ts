@@ -360,14 +360,21 @@ export function buildStepDeltaEditPrompt(params: {
     ? ` ${params.geometrySpec.trim()}`
     : "";
 
-  const styleFooter = `Minimalist editorial catalog line-art illustration on a crisp #FAFDFC pure off-white background, uniform #114B5F dark-teal strokes, subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft), isometric 3/4 view. Preserve exact locked object geometry: ${params.bottleSpec}.${geomLock} ${phaseDeltaRule}${qaCorrection} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
+  const isIntermediateStep = !isFinalStep && stepNum < totalSteps;
+  const inProgressRule = isIntermediateStep
+    ? " IN-PROGRESS STATE ONLY: SHOW IN-PROGRESS RAW PARTS ONLY — NOT THE ASSEMBLED FINAL BUILD. Never copy or reproduce the finished assembled product yet."
+    : "";
+
+  const styleFooter = `Minimalist editorial catalog line-art illustration on a crisp #FAFDFC pure off-white background, uniform #114B5F dark-teal strokes, subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft), isometric 3/4 view. Preserve exact locked object geometry: ${params.bottleSpec}.${geomLock} ${phaseDeltaRule}${inProgressRule}${qaCorrection} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
 
   if (params.hasPrevStepImage && stepNum >= 2) {
-    return `SEQUENTIAL INCREMENTAL STEP EDIT: Reference Image 1 is Step ${stepNum - 1}; keep Image 1's EXACT silhouette, part count, and isometric orientation, and apply ONLY this single incremental change for Step ${stepNum}: ${cleanAction}.${activeParts}${params.hasTargetSketch ? " Reference Image 2 is the locked final concept sketch target — keep cut positions/directions strictly aligned with Image 2 so cuts never morph or jump suddenly on the final step." : ""} ${styleFooter}`;
+    return `SEQUENTIAL INCREMENTAL STEP EDIT: Reference Image 1 is Step ${stepNum - 1}; keep Image 1's EXACT silhouette, part count, and isometric orientation, and apply ONLY this single incremental change for Step ${stepNum}: ${cleanAction}.${activeParts}${params.hasTargetSketch ? (isFinalStep ? " Reference Image 2 is the targetFinalReference — finish cleanly matching Image 2's assembled structure." : " Reference Image 2 is the targetFinalReference for future cut-angle alignment ONLY — DO NOT jump ahead or draw the finished assembled object shown in Image 2!") : ""} ${styleFooter}`;
   }
 
   if (params.hasTargetSketch) {
-    return `Use the provided locked concept sketch as geometry/cut-pattern/orientation reference, and depict ONLY Step ${stepNum}'s exact current build state (${cleanAction}.${activeParts}) using ONLY the transformations completed so far (no unmentioned hooks, rods, or future cuts yet). ${styleFooter}`;
+    return isFinalStep
+      ? `Match the targetFinalReference sketch structure cleanly and depict the completed Step ${stepNum} build (${cleanAction}.${activeParts}). ${styleFooter}`
+      : `CRITICAL — DO NOT COPY OR RE-DRAW THE ASSEMBLED FINAL BUILD in targetFinalReference! Use targetFinalReference strictly to understand the material style and future cut orientation, and draw ONLY Step ${stepNum}'s IN-PROGRESS RAW PARTS (${cleanAction}.${activeParts}) — e.g. intact raw sheet/box with dark-teal mark lines, separated cut strips lying flat, or half-assembled parts. ${styleFooter}`;
   }
 
   return `Draw this single isolated step matching exact locked object (${params.bottleSpec}): ${cleanAction}.${activeParts} ${styleFooter}`;

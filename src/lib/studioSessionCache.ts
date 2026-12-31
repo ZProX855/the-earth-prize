@@ -4,6 +4,7 @@ const SESSION_CACHE_PREFIX = "circular_studio_session_v1:";
 
 const memoryVisualCache = new Map<string, string>();
 const memoryStepCache = new Map<string, string>();
+const memoryStepOwner = new Map<string, string>();
 const memoryBlueprintCache = new Map<string, BlueprintPlan>();
 
 function safeSessionGet(key: string): string | null {
@@ -41,8 +42,9 @@ function visualKey(
   return `vis::${sessionId}::${slug.trim().toLowerCase()}::${mode}`;
 }
 
-function stepKey(sessionId: string, slug: string, stepNumber: number): string {
-  return `step::${sessionId}::${slug.trim().toLowerCase()}::${stepNumber}`;
+function stepKey(_sessionId: string, slug: string, stepNumber: number): string {
+  const cleanSlug = slug.trim().toLowerCase() || "blueprint";
+  return `blueprint:${cleanSlug}:step:${stepNumber}`;
 }
 
 function blueprintKey(
@@ -86,29 +88,47 @@ export function setCachedConceptVisual(
 export function getCachedStepImage(
   sessionId: string,
   slug: string | undefined,
-  stepNumber: number
+  stepNumber: number,
+  options?: { conceptPreviewUrl?: string; isIntermediate?: boolean }
 ): string | undefined {
-  if (!sessionId || !slug) return undefined;
+  if (!slug) return undefined;
   const k = stepKey(sessionId, slug, stepNumber);
-  const mem = memoryStepCache.get(k);
-  if (mem) return mem;
-  const stored = safeSessionGet(k);
-  if (stored) {
-    memoryStepCache.set(k, stored);
-    return stored;
+  const owner = memoryStepOwner.get(k);
+  if (sessionId && owner && owner !== sessionId) return undefined;
+  const raw = memoryStepCache.get(k) || safeSessionGet(k) || undefined;
+  if (!raw) return undefined;
+  // Ignore any stale cached entry where an intermediate step accidentally equals conceptPreviewUrl
+  if (
+    options?.isIntermediate &&
+    options.conceptPreviewUrl &&
+    raw === options.conceptPreviewUrl
+  ) {
+    memoryStepCache.delete(k);
+    safeSessionRemove(k);
+    return undefined;
   }
-  return undefined;
+  memoryStepCache.set(k, raw);
+  return raw;
 }
 
 export function setCachedStepImage(
   sessionId: string,
   slug: string | undefined,
   stepNumber: number,
-  url: string
+  url: string,
+  options?: { conceptPreviewUrl?: string; isIntermediate?: boolean }
 ): void {
-  if (!sessionId || !slug || !url) return;
+  if (!slug || !url) return;
+  if (
+    options?.isIntermediate &&
+    options.conceptPreviewUrl &&
+    url === options.conceptPreviewUrl
+  ) {
+    return;
+  }
   const k = stepKey(sessionId, slug, stepNumber);
   memoryStepCache.set(k, url);
+  if (sessionId) memoryStepOwner.set(k, sessionId);
   safeSessionSet(k, url);
 }
 
@@ -117,9 +137,10 @@ export function clearCachedStepImage(
   slug: string | undefined,
   stepNumber: number
 ): void {
-  if (!sessionId || !slug) return;
+  if (!slug) return;
   const k = stepKey(sessionId, slug, stepNumber);
   memoryStepCache.delete(k);
+  memoryStepOwner.delete(k);
   safeSessionRemove(k);
 }
 
@@ -167,8 +188,12 @@ export function clearSessionAssets(sessionId: string): void {
   for (const key of Array.from(memoryVisualCache.keys())) {
     if (key.includes(`::${sessionId}::`)) memoryVisualCache.delete(key);
   }
-  for (const key of Array.from(memoryStepCache.keys())) {
-    if (key.includes(`::${sessionId}::`)) memoryStepCache.delete(key);
+  for (const [key, owner] of Array.from(memoryStepOwner.entries())) {
+    if (owner === sessionId) {
+      memoryStepCache.delete(key);
+      memoryStepOwner.delete(key);
+      safeSessionRemove(key);
+    }
   }
   for (const key of Array.from(memoryBlueprintCache.keys())) {
     if (key.includes(`::${sessionId}::`)) memoryBlueprintCache.delete(key);

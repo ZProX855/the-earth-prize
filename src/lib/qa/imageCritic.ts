@@ -11,6 +11,7 @@ export interface ImageCritiqueInput {
   materialSpec?: string;
   mode: "sketch" | "realistic" | "step";
   stepNumber?: number;
+  totalSteps?: number;
   cardType?: string;
 }
 
@@ -57,6 +58,28 @@ export async function critiqueGeneratedImage(
     };
   }
 
+  const isIntermediateStep =
+    input.mode === "step" &&
+    input.cardType !== "final" &&
+    typeof input.stepNumber === "number" &&
+    typeof input.totalSteps === "number" &&
+    input.stepNumber < input.totalSteps;
+
+  if (
+    isIntermediateStep &&
+    input.conceptSketchDataUrl &&
+    input.imageDataUrl === input.conceptSketchDataUrl
+  ) {
+    return {
+      pass: false,
+      checked: true,
+      failureReason:
+        "Intermediate step accidentally copied the already-assembled final preview image.",
+      fixInstruction:
+        "SHOW IN-PROGRESS RAW PARTS ONLY — NOT THE ASSEMBLED FINAL BUILD.",
+    };
+  }
+
   const prevImg =
     input.previousStepDataUrl && input.previousStepDataUrl.startsWith("data:")
       ? splitDataUrl(input.previousStepDataUrl)
@@ -76,9 +99,10 @@ export async function critiqueGeneratedImage(
   const systemInstruction = `Strict Visual QA & Style Inspector for Circular Blueprint Studio.
 Inspect IMAGE 1 (the newly generated ${input.mode === "realistic" ? "studio photograph" : input.mode === "step" ? `Step ${input.stepNumber ?? ""} illustration` : "editorial 2D line-art sketch"}).
 ${hasComparison ? "IMAGE 2 is the previous step (Step N-1) for step-to-step incremental continuity comparison." : ""}
-${hasTargetSketch ? `IMAGE ${targetIdx} is the locked final concept sketch target for cut-geometry alignment.` : ""}
+${hasTargetSketch ? `IMAGE ${targetIdx} is the ALREADY-ASSEMBLED final target preview (targetFinalReference).` : ""}
 ${input.geometrySpec ? `LOCKED BUILD GEOMETRY SPEC: ${input.geometrySpec}` : ""}
 Verify ALL gates strictly:
+${isIntermediateStep && hasTargetSketch ? `- CRITICAL INTERMEDIATE STEP GATE (Step ${input.stepNumber} of ${input.totalSteps}): REJECT IMMEDIATELY if IMAGE 1 looks identical or nearly identical to the already-assembled final build shown in IMAGE ${targetIdx}! Set fixInstruction strictly to "SHOW IN-PROGRESS RAW PARTS ONLY — NOT THE ASSEMBLED FINAL BUILD".` : ""}
 ${isFlatLineArtMode ? `0) STRICT 2D LINE-ART STYLE LOCK (CRITICAL): IMAGE 1 MUST be a crisp flat 2D technical line-art illustration with uniform dark ink outlines and flat vector-style fills on a clean light #FAFDFC background. REJECT IMMEDIATELY if IMAGE 1 looks like a photorealistic camera photograph, shiny realistic 3D plastic render, or bare empty product photo!` : ""}
 1) MANDATORY STRUCTURAL FEATURE & PROP PRESENCE: Based on "${input.expectedAction}"${input.expectedFeatures ? ` ("${input.expectedFeatures}")` : ""}, IMAGE 1 MUST VISIBLY depict the exact engineered cut/modification AND props:
    - REJECT IMMEDIATELY if the main tray/bottle/box looks empty or unmodified without the promised cuts, tabs, memo cards, binder clips, rubber bands, stacked twin tray, notched dividers, drain holes, or sprouts!

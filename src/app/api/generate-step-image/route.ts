@@ -32,7 +32,9 @@ interface GenerateStepImageBody {
   discard_cm?: number;
   /** Step N-1's generated illustration used as primary base for delta editing */
   previous_step_image?: string;
-  /** Target concept's sketch used to align the final step cleanly */
+  /** Final target concept preview (pre-made local catalog or generated sketch) */
+  targetFinalReference?: string;
+  /** Legacy alias for targetFinalReference */
   target_sketch_image?: string;
 }
 
@@ -44,6 +46,11 @@ function parseDataUrl(raw: string): InputImageBlob | null {
     data: new Uint8Array(Buffer.from(match[2].trim(), "base64")),
     mimeType: match[1] || "image/png",
   };
+}
+
+function blobToDataUrl(blob: InputImageBlob | null): string | undefined {
+  if (!blob) return undefined;
+  return `data:${blob.mimeType};base64,${Buffer.from(blob.data).toString("base64")}`;
 }
 
 async function resolveSketchReference(
@@ -91,6 +98,9 @@ async function resolveSketchReference(
 }
 
 export async function POST(req: Request) {
+  const startedAt = Date.now();
+  let stepForLog = 0;
+
   try {
     if (!isVertexConfigured()) {
       throw new ImageProviderError(
@@ -102,6 +112,7 @@ export async function POST(req: Request) {
 
     const body = (await req.json()) as GenerateStepImageBody;
     const stepNum = Math.max(1, Math.round(Number(body.step_number) || 1));
+    stepForLog = stepNum;
     const totalSteps = Math.max(stepNum, Math.round(Number(body.total_steps) || 6));
     const isFinalStep = body.card_type === "final" || stepNum >= totalSteps;
 
@@ -109,15 +120,21 @@ export async function POST(req: Request) {
       body.materialVisualSpec?.trim() ||
       "standard 600ml clear PET bottle with horizontal ribs and screw cap";
 
+    const rawTargetRef = body.targetFinalReference || body.target_sketch_image;
     const prevBlob = body.previous_step_image
       ? parseDataUrl(body.previous_step_image)
       : null;
-    // Always resolve the locked concept sketch for ALL steps 1..N so cuts align strictly toward the final concept
+    // Always resolve targetFinalReference (even for pre-made local .webp previews!)
+    // so BOTH Vertex AI and imageCritic compare intermediate steps against the assembled final build.
     const targetBlob = await resolveSketchReference(
       body.slug || "",
-      body.target_sketch_image,
+      rawTargetRef,
       req.url
     );
+    const targetFinalDataUrl =
+      rawTargetRef && rawTargetRef.startsWith("data:")
+        ? rawTargetRef
+        : blobToDataUrl(targetBlob);
 
     const inputImages: InputImageBlob[] = [];
     if (stepNum >= 2 && prevBlob) {
@@ -178,7 +195,7 @@ export async function POST(req: Request) {
         const critique = await critiqueGeneratedImage({
           imageDataUrl: result.imageDataUrl,
           previousStepDataUrl: stepNum >= 2 ? body.previous_step_image : undefined,
-          conceptSketchDataUrl: body.target_sketch_image,
+          conceptSketchDataUrl: targetFinalDataUrl,
           geometrySpec: body.geometrySpec,
           expectedAction:
             body.instruction || body.title || `Step ${stepNum}`,
@@ -186,6 +203,7 @@ export async function POST(req: Request) {
           materialSpec: bottleSpec,
           mode: "step",
           stepNumber: stepNum,
+          totalSteps,
           cardType: body.card_type,
         });
 
@@ -196,7 +214,7 @@ export async function POST(req: Request) {
             .join(" — ");
           console.warn(
             `[generate-step-image] Step ${stepNum} QA attempt ${attempt} rejected:`,
-            qaFailureNote.slice(0, 160)
+            qaFailureNote.slice(0, 180)
           );
           continue;
         }
@@ -223,9 +241,24 @@ export async function POST(req: Request) {
       qaRetries,
     });
   } catch (err) {
+    const durationMs = Date.now() - startedAt;
+    const statusCode =
+      err instanceof ImageProviderError ? err.statusCode : 502;
+    const errMeta = err as {
+      finishReason?: string | null;
+      blockReason?: string | null;
+    };
+    const msg = err instanceof Error ? err.message : String(err);
     console.error(
-      "[generate-step-image] error:",
-      err instanceof Error ? err.message : String(err)
+      "[step-image-failure]",
+      JSON.stringify({
+        step: stepForLog,
+        statusCode,
+        finishReason: errMeta?.finishReason ?? null,
+        blockReason: errMeta?.blockReason ?? null,
+        durationMs,
+        message: msg.slice(0, 240),
+      })
     );
     if (err instanceof ImageProviderError) {
       return NextResponse.json(
