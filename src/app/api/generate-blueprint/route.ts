@@ -207,7 +207,7 @@ Return STRICT COMPACT JSON:
       "id": string,
       "label": string,
       "quantity": number,
-      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
       "material": string,
       "dimensions_cm": string,
       "width_cm": number,

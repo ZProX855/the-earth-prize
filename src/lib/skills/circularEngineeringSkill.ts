@@ -66,7 +66,17 @@ export function buildLockedPartSpec(
     const capColor = item.cap_color?.trim();
     const accentColor = item.accent_color?.trim();
 
-    if (profile === "ribbed_pet_bottle") {
+    if (profile === "food_tray") {
+      buildParts.push(
+        `${accentColor ? `${accentColor} ` : "matte black "}rigid food-prep takeout tray`
+      );
+    } else if (profile === "cloth") {
+      buildParts.push(
+        `${accentColor ? `${accentColor} ` : "woven "}upcycled cotton/denim textile panel`
+      );
+    } else if (profile === "tin_can") {
+      buildParts.push("clean ridged cylindrical metal tin can");
+    } else if (profile === "ribbed_pet_bottle") {
       buildParts.push(
         `standard 600ml clear PET bottle with horizontal ribs${capColor ? `, ${capColor} screw cap` : ""}, and 5-petaloid bottom base`
       );
@@ -125,7 +135,8 @@ export function buildIdeaAnalysisSkillPrompt(options: {
 2) CREATIVE DIVERSITY & CATEGORY ROTATION:
    - Rotate across distinct functional categories (${rotationHint}) so every scan surfaces 3 genuinely distinct designs.
    - Respect Goal bias: ${options.goal === "Auto" ? "balanced creative utility across categories" : options.goal}. Tools: ${options.tools.join(", ")}.
-3) REAL-WORLD PHYSICS & FUNCTION:
+3) STRICT MATERIAL-TYPE GATE & REAL-WORLD PHYSICS:
+   - REQUIRED MATERIALS SUBSET RULE: Every suggested idea MUST obey \`requiredMaterials ⊆ detectedMaterials\`. NEVER suggest PET Bottle concepts when a user uploads a Black Food Tray, Cardboard Box, Tin Can, or Cloth!
    - Only use objects visibly present in the photo (IGNORE any scale coin or 8.5×5.4 cm reference card as a build material).
    - Cardboard/paper builds MUST stay 100% dry (no water, soil, or liquids).
    - Plastic drinking straws CANNOT wick water upward via capillary action; use cotton cloth/string for wicking or use straws only as rigid perches, axles, or top-down watering tubes.

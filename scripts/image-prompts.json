@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-30T21:26:12.419Z",
-  "totalIdeas": 108,
+  "generatedAt": "2026-12-31T05:18:21.560Z",
+  "totalIdeas": 119,
   "counts": {
     "sketchExisting": 32,
-    "sketchMissing": 76,
+    "sketchMissing": 87,
     "realisticExisting": 34,
-    "realisticMissing": 74
+    "realisticMissing": 85
   },
   "items": [
     {
@@ -1087,6 +1087,116 @@
       "realisticPath": "public/images/concepts/realistic/combo-cardboard-cap-tic-tac-toe.webp",
       "sketchPrompt": "a flat square corrugated kraft cardboard game board drawn with a clean 3x3 notched grid accompanied by EXACTLY 10 round alternating blue and white plastic bottle cap tokens placed neatly beside and inside the grid cells. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
       "realisticPrompt": "a minimalist flat kraft cardboard tic-tac-toe game board with sage linen edge trim paired with EXACTLY 10 round cobalt blue and matte white plastic bottle cap playing pieces. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "tray-seed-propagation-flat",
+      "title": "Drained Micro-Green Seed Tray",
+      "category": "Gardening",
+      "archetype": "food_tray_organizer",
+      "sketchPath": "public/images/concepts/sketch/tray-seed-propagation-flat.webp",
+      "realisticPath": "public/images/concepts/realistic/tray-seed-propagation-flat.webp",
+      "sketchPrompt": "a clean matte black rigid food-prep tray pierced with neat bottom drainage rows holding small green micro-sprouts. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a studio matte black rigid food-prep tray holding lush micro-green sprouts in neat dark soil on pale stone. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "tray-modular-desk-catchall",
+      "title": "Slotted Hardware & Stationery Valet",
+      "category": "Home Office",
+      "archetype": "food_tray_organizer",
+      "sketchPath": "public/images/concepts/sketch/tray-modular-desk-catchall.webp",
+      "realisticPath": "public/images/concepts/realistic/tray-modular-desk-catchall.webp",
+      "sketchPrompt": "a clean matte black rectangular food tray fitted with crisp folded kraft slotted grid dividers holding pens and clips. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a minimalist matte black rigid tray fitted with natural kraft interior dividers sorting brass clips, USBs, and pens. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "tray-paint-palette-station",
+      "title": "Studio Paint & Brush Mixing Dock",
+      "category": "Art Studio",
+      "archetype": "food_tray_organizer",
+      "sketchPath": "public/images/concepts/sketch/tray-paint-palette-station.webp",
+      "realisticPath": "public/images/concepts/realistic/tray-paint-palette-station.webp",
+      "sketchPrompt": "a matte black multi-well rigid tray with notched side rim rests holding two wooden artist paintbrushes. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a clean studio matte black compartment tray mixing subtle sage and teal watercolor pigments with two wooden brushes. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "tray-entryway-key-valet",
+      "title": "Entryway Key & Sunglass Tray",
+      "category": "Home Office",
+      "archetype": "food_tray_organizer",
+      "sketchPath": "public/images/concepts/sketch/tray-entryway-key-valet.webp",
+      "realisticPath": "public/images/concepts/realistic/tray-entryway-key-valet.webp",
+      "sketchPrompt": "a matte black minimalist beveled tray holding a slim brass key ring and folded sunglasses. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a matte black rigid entryway tray lined cleanly with neutral linen felt holding brass keys and sunglasses. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "tray-cable-dock-valet",
+      "title": "Notched Charging Hub Tray",
+      "category": "Tech Desk",
+      "archetype": "food_tray_organizer",
+      "sketchPath": "public/images/concepts/sketch/tray-cable-dock-valet.webp",
+      "realisticPath": "public/images/concepts/realistic/tray-cable-dock-valet.webp",
+      "sketchPrompt": "a sleek matte black tray with twin U-shaped side cord pass-through notches guiding two clean USB cables. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a clean matte black desk charging valet tray with side cord notches routing braided cables on an off-white desk. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "tray-drip-saucer-base",
+      "title": "Plant Pot Waterproof Drip Saucer",
+      "category": "Gardening",
+      "archetype": "food_tray_organizer",
+      "sketchPath": "public/images/concepts/sketch/tray-drip-saucer-base.webp",
+      "realisticPath": "public/images/concepts/realistic/tray-drip-saucer-base.webp",
+      "sketchPrompt": "a clean matte black rectangular drip tray lined with smooth river pebbles under a small clay pot. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a minimalist matte black rigid drip tray holding pale river pebbles cleanly beneath a terracotta herb pot. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "cloth-braided-hot-trivet",
+      "title": "Spiral Braided Fabric Coaster & Trivet",
+      "category": "Kitchen",
+      "archetype": "cloth_upcycle",
+      "sketchPath": "public/images/concepts/sketch/cloth-braided-hot-trivet.webp",
+      "realisticPath": "public/images/concepts/realistic/cloth-braided-hot-trivet.webp",
+      "sketchPrompt": "a flat coiled spiral trivet braided cleanly from three woven sage and cream fabric strips. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a Scandinavian coiled braided cotton trivet resting flat on a clean off-white stone surface. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "cloth-no-sew-tote-bag",
+      "title": "Knotted Fringe Market Tote",
+      "category": "Daily Utility",
+      "archetype": "cloth_upcycle",
+      "sketchPath": "public/images/concepts/sketch/cloth-no-sew-tote-bag.webp",
+      "realisticPath": "public/images/concepts/realistic/cloth-no-sew-tote-bag.webp",
+      "sketchPrompt": "a clean folded woven canvas tote bag formed from cut fabric handles and knotted base tabs. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a minimalist woven textile tote bag crafted with crisp knotted bottom fringe hanging on a pale wall peg. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "cloth-pocket-wall-caddy",
+      "title": "Folded Wall Pocket Strip",
+      "category": "Wall Storage",
+      "archetype": "cloth_upcycle",
+      "sketchPath": "public/images/concepts/sketch/cloth-pocket-wall-caddy.webp",
+      "realisticPath": "public/images/concepts/realistic/cloth-pocket-wall-caddy.webp",
+      "sketchPrompt": "a vertical woven textile wall organizer with two crisp folded pockets holding scissors and notebooks. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a minimal Scandinavian sage-linen hanging pocket strip mounted neatly on an off-white plaster wall. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "cloth-scrunchie-cord-keeper",
+      "title": "Elastic Fabric Cable Wraps",
+      "category": "Tech Desk",
+      "archetype": "cloth_upcycle",
+      "sketchPath": "public/images/concepts/sketch/cloth-scrunchie-cord-keeper.webp",
+      "realisticPath": "public/images/concepts/realistic/cloth-scrunchie-cord-keeper.webp",
+      "sketchPrompt": "two neat rolled woven fabric cable tie straps wrapped snugly around braided USB cords. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "clean upcycled cotton cord keepers wrapping neutral charging cables neatly on a light desk. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
+    },
+    {
+      "slug": "cloth-pot-cozy-sleeve",
+      "title": "Tailored Textile Planter Wrap",
+      "category": "Decor",
+      "archetype": "cloth_upcycle",
+      "sketchPath": "public/images/concepts/sketch/cloth-pot-cozy-sleeve.webp",
+      "realisticPath": "public/images/concepts/realistic/cloth-pot-cozy-sleeve.webp",
+      "sketchPrompt": "a folded cuff textile planter cover with neat crisp pleats. Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected, glued, or slotted together with realistic gravity and contact points. Bottles used as cups, pods, or planters are cleanly cut open with NO closed capped bottles sitting inside boxes. STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition.",
+      "realisticPrompt": "a tactile minimalist folded linen-and-denim storage basket cuff on a pale oak shelf. Photorealistic Scandinavian studio photograph matching the EXACT geometry, part count, orientation, and placement of the reference sketch. NO upside-down bottles, NO merged/fused bottles, NO extra caps, NO missing parts. Crisp bright off-white tabletop (#F4F7F6) and soft plastered wall background, diffused natural window daylight, realistic shadows, clean corrugated kraft edges where cardboard is used, tasteful minimal finishing touches (matte sage/terracotta accent band or neat jute twine). STRICTLY NO floating leaves, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the bottle, NO text, NO numbers, NO dimension arrows, NO labels. 4:3 composition."
     }
   ]
 }

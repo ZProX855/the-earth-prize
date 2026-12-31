@@ -312,6 +312,8 @@ export const ALL_ARCHETYPES: VisualArchetype[] = [
   "garden_spinner",
   "bird_feeder",
   "lamp_diffuser",
+  "food_tray_organizer",
+  "cloth_upcycle",
   ...CARDBOARD_ARCHETYPES,
 ];
 
@@ -363,6 +365,9 @@ const PROFILE_SET = new Set<VisualProfile>([
   "ribbed_pet_bottle",
   "smooth_bottle",
   "wide_jar",
+  "food_tray",
+  "tin_can",
+  "cloth",
   "open_folded_box",
   "flat_sheet",
   "closed_box",
@@ -384,6 +389,18 @@ export function inferArchetypeFromTitle(
     return inferCardboardArchetypeFromText(text);
   }
   const s = text.toLowerCase();
+  if (
+    itemsDetected.length > 0 &&
+    itemsDetected.every((i) => i.visual_profile === "food_tray" || /tray|takeout|meal\s*prep|clamshell|طبق|صينية/i.test(`${i.label} ${i.material}`))
+  ) {
+    return "food_tray_organizer";
+  }
+  if (
+    itemsDetected.length > 0 &&
+    itemsDetected.every((i) => i.visual_profile === "cloth" || /cloth|fabric|textile|denim|cotton|قماش/i.test(`${i.label} ${i.material}`))
+  ) {
+    return "cloth_upcycle";
+  }
   // Always route wind spinners, turbines, mobiles, and kinetic blades strictly to garden_spinner
   // even if upstream mistakenly labeled them vertical_planter.
   if (
@@ -429,21 +446,35 @@ export function normalizeVisualProfile(
     return raw as VisualProfile;
   }
   const s = `${label} ${material}`.toLowerCase();
+  if (/tray|food\s*tray|takeout|meal\s*prep|clamshell|\btub\b|طبق|صينية/.test(s)) {
+    return "food_tray";
+  }
+  if (/cloth|fabric|textile|denim|shirt|tote|rag|cotton|linen|قماش/.test(s)) {
+    return "cloth";
+  }
+  if (/tin\s*can|metal\s*can|aluminum\s*can|tin|aluminum|علبة\s*معدن/.test(s)) {
+    return "tin_can";
+  }
   if (/bent|elbow|flex/.test(s) && /straw/.test(s)) return "bent_straw";
   if (/straw|tube|شفاط/.test(s)) return "bent_straw";
   if (/cap|lid|غطاء/.test(s)) return "plastic_cap";
   if (/ring|collar|cuff/.test(s)) return "cut_ring";
-  if (/sheet|flat/.test(s)) return "flat_sheet";
+  if (/sheet|flat|paper|cardstock|ورق/.test(s)) return "flat_sheet";
   if (/closed/.test(s) && /box|carton/.test(s)) return "closed_box";
   if (/box|cardboard|kraft|carton|كرتون|صندوق/.test(s)) return "open_folded_box";
-  if (/jar/.test(s)) return "wide_jar";
-  if (/ribbed|pet|water bottle|soda/.test(s)) return "ribbed_pet_bottle";
-  return "ribbed_pet_bottle";
+  if (/jar|glass|برطمان|زجاج/.test(s)) return "wide_jar";
+  if (/bottle|pet\b|water\s*bottle|soda|زجاجة/.test(s)) return "ribbed_pet_bottle";
+  // NEVER fall back to ribbed_pet_bottle for non-bottle items (e.g. trays/containers/unknowns)
+  if (/plastic|polymer|container|packaging/.test(s)) return "food_tray";
+  return "flat_sheet";
 }
 
 const VALID_TYPES = new Set<SceneObjectType>([
   "bottle",
   "box",
+  "tray",
+  "tin_can",
+  "cloth",
   "straw",
   "cap",
   "cut_ring",
@@ -511,15 +542,21 @@ export function normalizeSceneObjects(
     const type: SceneObjectType =
       profile === "plastic_cap"
         ? "cap"
-        : profile === "bent_straw" || profile === "straight_straw"
-          ? "straw"
-          : profile === "open_folded_box" ||
-              profile === "flat_sheet" ||
-              profile === "closed_box"
-            ? "box"
-            : profile === "cut_ring"
-              ? "cut_ring"
-              : "bottle";
+        : profile === "food_tray"
+          ? "tray"
+          : profile === "tin_can"
+            ? "tin_can"
+            : profile === "cloth"
+              ? "cloth"
+              : profile === "bent_straw" || profile === "straight_straw"
+                ? "straw"
+                : profile === "open_folded_box" ||
+                    profile === "flat_sheet" ||
+                    profile === "closed_box"
+                  ? "box"
+                  : profile === "cut_ring"
+                    ? "cut_ring"
+                    : "bottle";
 
     return {
       id: item.id || `obj-${idx + 1}`,

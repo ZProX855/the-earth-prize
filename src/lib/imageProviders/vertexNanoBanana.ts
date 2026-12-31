@@ -92,7 +92,12 @@ interface VertexGenerateContentResponse {
   error?: { code?: number; message?: string; status?: string };
 }
 
+export function isNanoBananaEnabled(): boolean {
+  return process.env.ENABLE_NANO_BANANA === "true";
+}
+
 export function isVertexConfigured(): boolean {
+  if (!isNanoBananaEnabled()) return false;
   return Boolean(
     process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() &&
       process.env.GCP_PROJECT_ID?.trim()
@@ -105,6 +110,14 @@ export function createVertexNanoBananaProvider(): ImageProvider {
     modelId: VERTEX_PRIMARY_IMAGE_MODEL,
 
     async generateOrEditImage(input: ImageGenerationInput): Promise<ImageResult> {
+      if (!isNanoBananaEnabled()) {
+        throw new ImageProviderError(
+          "Nano Banana 3 is paused (ENABLE_NANO_BANANA=false).",
+          "MISSING_CREDENTIALS",
+          503
+        );
+      }
+
       const projectId = process.env.GCP_PROJECT_ID?.trim() || "";
       const regionalLocation = process.env.GCP_LOCATION?.trim() || "us-central1";
       const rawCreds = process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() || "";

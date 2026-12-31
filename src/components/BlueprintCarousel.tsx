@@ -25,6 +25,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Blood3DPreview } from "@/components/Blood3DPreview";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { RatingModal } from "@/components/RatingModal";
 import {
@@ -70,6 +71,7 @@ export function BlueprintCarousel({
 }: BlueprintCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [stepRenderMode, setStepRenderMode] = useState<"2d" | "3d">("2d");
   const pillRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
@@ -621,15 +623,41 @@ export function BlueprintCarousel({
           </div>
         </div>
 
-        {/* Smooth Progress Bar */}
-        <div className="mb-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F4F8F7]">
-          <motion.div
-            animate={{
-              width: `${Math.round(((activeIndex + 1) / Math.max(1, totalSteps)) * 100)}%`,
-            }}
-            transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
-            className="h-full rounded-full bg-gradient-to-r from-[#119DA4] to-[#49974E]"
-          />
+        {/* Smooth Progress Bar + 2D Sketch | 3D (Blood) Mode Toggle */}
+        <div className="mb-3 flex items-center gap-2.5">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F4F8F7]">
+            <motion.div
+              animate={{
+                width: `${Math.round(((activeIndex + 1) / Math.max(1, totalSteps)) * 100)}%`,
+              }}
+              transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+              className="h-full rounded-full bg-gradient-to-r from-[#119DA4] to-[#49974E]"
+            />
+          </div>
+          <div className="inline-flex shrink-0 items-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5 text-[10px] font-bold">
+            <button
+              type="button"
+              onClick={() => setStepRenderMode("2d")}
+              className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                stepRenderMode === "2d"
+                  ? "bg-white text-[#114B5F] shadow-sm"
+                  : "text-[#4A6068]"
+              }`}
+            >
+              {lang === "ar" ? "رسم 2D" : "2D Sketch"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStepRenderMode("3d")}
+              className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                stepRenderMode === "3d"
+                  ? "bg-[#114B5F] text-[#C9FFE2] shadow-sm"
+                  : "text-[#4A6068]"
+              }`}
+            >
+              3D (Blood)
+            </button>
+          </div>
         </div>
 
         {/* Active Step Card */}
@@ -642,15 +670,30 @@ export function BlueprintCarousel({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: direction > 0 ? -22 : 22 }}
               transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-              drag="x"
+              drag={stepRenderMode === "3d" ? false : "x"}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.18}
               onDragEnd={handleDragEnd}
-              className="cursor-grab space-y-3.5 active:cursor-grabbing"
+              className={
+                stepRenderMode === "3d"
+                  ? "space-y-3.5"
+                  : "cursor-grab space-y-3.5 active:cursor-grabbing"
+              }
             >
-              {/* Real Generated 4:3 Editorial Line-Art Illustration (Zero inline SVG fallback) */}
+              {/* Real Generated 4:3 Editorial Line-Art Illustration OR Experimental Blood 3D */}
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
-                {currentStepImage.url ? (
+                {stepRenderMode === "3d" ? (
+                  <Blood3DPreview
+                    title={blueprint.project_title}
+                    visualArchetype={blueprint.visual_archetype}
+                    usedMaterials={blueprint.items_detected.map((i) => i.label)}
+                    materialVisualSpec={blueprint.materialVisualSpec}
+                    geometryInstruction={currentStep.instruction}
+                    stepCardType={currentStep.card_type}
+                    targetItems={currentStep.target_items}
+                    keepCm={currentStep.keep_cm}
+                  />
+                ) : currentStepImage.url ? (
                   <div className="relative h-full w-full">
                     {!loadedSrcs.has(currentStepImage.url) && (
                       <div className="absolute inset-0">

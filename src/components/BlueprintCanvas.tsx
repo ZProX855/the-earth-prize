@@ -1514,6 +1514,8 @@ export function BlueprintCanvas({
       cardboard_magazine_holder: ["Angled Side Spine", "Slotted File Base"],
       cardboard_cable_box: ["Hinged Kraft Lid", "Side Cord Notches"],
       cardboard_acoustic_amplifier: ["Folded Sound Wings", "Acoustic Cradle Base"],
+      food_tray_organizer: ["Slotted Dividers", "Rigid Tray Base"],
+      cloth_upcycle: ["Folded Textile Body", "Reinforced Seam"],
     };
     const [defaultTopLabel, defaultBottomLabel] = domainLabelMap[archetype];
     const a1 = f.mapPoint(-48, -68);

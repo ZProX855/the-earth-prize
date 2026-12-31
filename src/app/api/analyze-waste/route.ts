@@ -13,6 +13,7 @@ import {
   getCatalogEntryBySlug,
   getPurposeSummaryForEntry,
   IDEA_CATALOG,
+  normalizeMaterialCounts,
   selectTopCatalogCandidates,
 } from "@/lib/ideaCatalog";
 import {
@@ -131,7 +132,7 @@ Return STRICT COMPACT JSON ONLY:
       "id": string,
       "label": string,
       "quantity": number,
-      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
       "material": string,
       "dimensions_cm": string,
       "width_cm": number,
@@ -255,6 +256,9 @@ Return STRICT COMPACT JSON ONLY:
       "standard 600ml clear PET bottle with horizontal ribs and screw cap";
 
     // Score & verify ALL catalog ideas against real detected materials & quantities
+    // Enforces strict requiredMaterials ⊆ detectedMaterials (zero wrong-material ideas!)
+    const detectedCounts = normalizeMaterialCounts(itemsDetected);
+    const hasPetBottle = (detectedCounts.pet_bottle ?? 0) > 0;
     const topCompatible = selectTopCatalogCandidates(itemsDetected, {
       goal,
       excludeTitles,
@@ -281,6 +285,10 @@ Return STRICT COMPACT JSON ONLY:
       const verified = getCatalogEntryBySlug(slug);
       const scored = compatibleBySlug.get(slug);
       if (!verified || !scored) continue;
+      // Strict subset & bottle leak guard
+      if (!hasPetBottle && /\b(pet\s*bottle|bottle)\b/i.test(`${rawIdea.title || ""} ${rawIdea.description || ""} ${slug}`)) {
+        continue;
+      }
       // Reject lazy/trivial or nonsense descriptions
       if (
         isLazyOrTrivialIdea({

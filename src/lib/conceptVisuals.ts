@@ -17,6 +17,8 @@ export const CONCEPT_IMAGE_BY_ARCHETYPE: Record<VisualArchetype, string> = {
   kinetic_mobile: "/images/concepts/cap_mosaic.webp",
   bird_feeder: "/images/concepts/self_watering_planter.webp",
   lamp_diffuser: "/images/concepts/lamp_diffuser.webp",
+  food_tray_organizer: "/images/concepts/desk_organizer.webp",
+  cloth_upcycle: "/images/concepts/desk_organizer.webp",
 };
 
 const CARDBOARD_FALLBACK_ORDER = [

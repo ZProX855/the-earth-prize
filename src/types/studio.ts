@@ -24,6 +24,9 @@ export type VisualProfile =
   | "ribbed_pet_bottle"
   | "smooth_bottle"
   | "wide_jar"
+  | "food_tray"
+  | "tin_can"
+  | "cloth"
   | "open_folded_box"
   | "flat_sheet"
   | "closed_box"
@@ -43,6 +46,8 @@ export type VisualArchetype =
   | "kinetic_mobile"
   | "bird_feeder"
   | "lamp_diffuser"
+  | "food_tray_organizer"
+  | "cloth_upcycle"
   | "cardboard_desk_tray"
   | "cardboard_phone_stand"
   | "cardboard_mail_pocket"
@@ -53,6 +58,9 @@ export type VisualArchetype =
 export type SceneObjectType =
   | "bottle"
   | "box"
+  | "tray"
+  | "tin_can"
+  | "cloth"
   | "straw"
   | "cap"
   | "cut_ring";

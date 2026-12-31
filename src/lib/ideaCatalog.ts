@@ -17,7 +17,9 @@ export type CatalogMaterialKey =
   | "straw"
   | "paper"
   | "tin_can"
-  | "glass_jar";
+  | "glass_jar"
+  | "food_tray"
+  | "cloth";
 
 export type CatalogGroup =
   | "cardboard"
@@ -26,6 +28,8 @@ export type CatalogGroup =
   | "straw"
   | "tin_can"
   | "glass_jar"
+  | "food_tray"
+  | "cloth"
   | "hybrid";
 
 export interface CatalogIdeaEntry {
@@ -249,6 +253,25 @@ const HYBRID_SPECS: RawIdeaSpec[] = [
   ["combo-cardboard-cap-tic-tac-toe", "Portable Cap Tic-Tac-Toe Board", "Folded kraft game grid board storing contrasting blue and white cap tokens flat.", "Games", "cap_mosaic", { cardboard: 1, plastic_cap: 10 }, ["paper"], "easy", 18, 125, "a flat square corrugated kraft cardboard game board drawn with a clean 3x3 notched grid accompanied by EXACTLY 10 round alternating blue and white plastic bottle cap tokens placed neatly beside and inside the grid cells", "a minimalist flat kraft cardboard tic-tac-toe game board with sage linen edge trim paired with EXACTLY 10 round cobalt blue and matte white plastic bottle cap playing pieces"],
 ];
 
+// 6 Rigid Food Tray / Black Takeout Container ideas (zero PET bottle leaks!)
+const TRAY_SPECS: RawIdeaSpec[] = [
+  ["tray-seed-propagation-flat", "Drained Micro-Green Seed Tray", "Shallow perforated black takeout tray cradling moist soil cells and sprout drainage ridges.", "Gardening", "food_tray_organizer", { food_tray: 1 }, ["paper"], "easy", 12, 85, "a clean matte black rigid food-prep tray pierced with neat bottom drainage rows holding small green micro-sprouts", "a studio matte black rigid food-prep tray holding lush micro-green sprouts in neat dark soil on pale stone"],
+  ["tray-modular-desk-catchall", "Slotted Hardware & Stationery Valet", "Cut notched cardboard/tray divider ribs transforming a shallow tray into a compartment organizer.", "Home Office", "food_tray_organizer", { food_tray: 1 }, ["cardboard"], "easy", 15, 90, "a clean matte black rectangular food tray fitted with crisp folded kraft slotted grid dividers holding pens and clips", "a minimalist matte black rigid tray fitted with natural kraft interior dividers sorting brass clips, USBs, and pens"],
+  ["tray-paint-palette-station", "Studio Paint & Brush Mixing Dock", "Notched side lip holds paintbrushes horizontally above segmented mixing wells.", "Art Studio", "food_tray_organizer", { food_tray: 1 }, [], "easy", 10, 75, "a matte black multi-well rigid tray with notched side rim rests holding two wooden artist paintbrushes", "a clean studio matte black compartment tray mixing subtle sage and teal watercolor pigments with two wooden brushes"],
+  ["tray-entryway-key-valet", "Entryway Key & Sunglass Tray", "Beveled matte valet tray keeping daily keys, coins, and sunglasses organized by the door.", "Home Office", "food_tray_organizer", { food_tray: 1 }, ["cloth"], "easy", 10, 70, "a matte black minimalist beveled tray holding a slim brass key ring and folded sunglasses", "a matte black rigid entryway tray lined cleanly with neutral linen felt holding brass keys and sunglasses"],
+  ["tray-cable-dock-valet", "Notched Charging Hub Tray", "Side cord slots route two charging cables neatly while phones rest flat on top.", "Tech Desk", "food_tray_organizer", { food_tray: 1 }, [], "easy", 14, 80, "a sleek matte black tray with twin U-shaped side cord pass-through notches guiding two clean USB cables", "a clean matte black desk charging valet tray with side cord notches routing braided cables on an off-white desk"],
+  ["tray-drip-saucer-base", "Plant Pot Waterproof Drip Saucer", "Elevated pebble-grid tray base catching excess watering runoff to protect wooden shelves.", "Gardening", "food_tray_organizer", { food_tray: 1 }, [], "easy", 8, 65, "a clean matte black rectangular drip tray lined with smooth river pebbles under a small clay pot", "a minimalist matte black rigid drip tray holding pale river pebbles cleanly beneath a terracotta herb pot"],
+];
+
+// 5 Upcycled Cloth / Textile ideas (zero PET bottle leaks!)
+const CLOTH_SPECS: RawIdeaSpec[] = [
+  ["cloth-braided-hot-trivet", "Spiral Braided Fabric Coaster & Trivet", "Cut three equal strips of clean fabric, braid tightly, and stitch into a heat-safe mat.", "Kitchen", "cloth_upcycle", { cloth: 1 }, [], "medium", 25, 160, "a flat coiled spiral trivet braided cleanly from three woven sage and cream fabric strips", "a Scandinavian coiled braided cotton trivet resting flat on a clean off-white stone surface"],
+  ["cloth-no-sew-tote-bag", "Knotted Fringe Market Tote", "Trim sleeves and hem fringe cuts into sturdy tied bottom knots for a zero-sew grocery bag.", "Daily Utility", "cloth_upcycle", { cloth: 1 }, [], "easy", 18, 220, "a clean folded woven canvas tote bag formed from cut fabric handles and knotted base tabs", "a minimalist woven textile tote bag crafted with crisp knotted bottom fringe hanging on a pale wall peg"],
+  ["cloth-pocket-wall-caddy", "Folded Wall Pocket Strip", "Fold stiff fabric into stepped pockets stitched or bonded cleanly onto a narrow hanging panel.", "Wall Storage", "cloth_upcycle", { cloth: 1 }, ["cardboard"], "medium", 24, 150, "a vertical woven textile wall organizer with two crisp folded pockets holding scissors and notebooks", "a minimal Scandinavian sage-linen hanging pocket strip mounted neatly on an off-white plaster wall"],
+  ["cloth-scrunchie-cord-keeper", "Elastic Fabric Cable Wraps", "Rolled fabric sleeves fitted with snap/knot tabs keeping laptop chargers bundled neatly.", "Tech Desk", "cloth_upcycle", { cloth: 1 }, [], "easy", 12, 65, "two neat rolled woven fabric cable tie straps wrapped snugly around braided USB cords", "clean upcycled cotton cord keepers wrapping neutral charging cables neatly on a light desk"],
+  ["cloth-pot-cozy-sleeve", "Tailored Textile Planter Wrap", "Pleated folded cloth cuff dressing ordinary containers with soft Scandinavian texture.", "Decor", "cloth_upcycle", { cloth: 1 }, [], "easy", 15, 95, "a folded cuff textile planter cover with neat crisp pleats", "a tactile minimalist folded linen-and-denim storage basket cuff on a pale oak shelf"],
+];
+
 export const IDEA_CATALOG: CatalogIdeaEntry[] = [
   ...CARDBOARD_SPECS.map((s) => buildEntry("cardboard", true, s)),
   ...PET_SPECS.map((s) => buildEntry("pet_bottle", false, s)),
@@ -256,10 +279,12 @@ export const IDEA_CATALOG: CatalogIdeaEntry[] = [
   ...STRAW_SPECS.map((s) => buildEntry("straw", false, s)),
   ...TIN_SPECS.map((s) => buildEntry("tin_can", false, s)),
   ...JAR_SPECS.map((s) => buildEntry("glass_jar", false, s)),
+  ...TRAY_SPECS.map((s) => buildEntry("food_tray", false, s)),
+  ...CLOTH_SPECS.map((s) => buildEntry("cloth", true, s)),
   ...HYBRID_SPECS.map((s) =>
     buildEntry(
       "hybrid",
-      !s[5].pet_bottle && !s[5].tin_can && !s[5].glass_jar,
+      !s[5].pet_bottle && !s[5].tin_can && !s[5].glass_jar && !s[5].food_tray,
       s
     )
   ),
@@ -282,6 +307,8 @@ const MATERIAL_HUMAN_NAMES: Record<CatalogMaterialKey, string> = {
   paper: "Paper",
   tin_can: "Tin Can",
   glass_jar: "Glass Jar",
+  food_tray: "Food Tray",
+  cloth: "Cloth",
 };
 
 export function classifyDetectedMaterialKey(item: DetectedWasteItem): CatalogMaterialKey | null {
@@ -293,11 +320,18 @@ export function classifyDetectedMaterialKey(item: DetectedWasteItem): CatalogMat
   ) {
     return null;
   }
+  // Check Food Tray & Cloth BEFORE generic bottle/plastic/cardboard keywords
+  if (/food_tray|food\s*tray|takeout\s*tray|meal\s*prep|clamshell|\btub\b|\btray\b|طبق|صينية/.test(blob)) {
+    return "food_tray";
+  }
+  if (/cloth|fabric|textile|denim|t-shirt|shirt|cotton|linen|rag|قماش/.test(blob)) {
+    return "cloth";
+  }
   if (/straw|شفاط/.test(blob)) return "straw";
   if (/plastic_cap|\bcap\b|\blid\b|غطاء/.test(blob)) return "plastic_cap";
-  if (/tin\s*can|metal\s*can|aluminum\s*can|علبة\s*معدن/.test(blob)) return "tin_can";
+  if (/tin_can|tin\s*can|metal\s*can|aluminum\s*can|علبة\s*معدن/.test(blob)) return "tin_can";
   if (/glass\s*jar|wide_jar|\bjar\b|glass\s*bottle|برطمان|زجاج/.test(blob)) return "glass_jar";
-  if (/bottle|pet|ribbed_pet_bottle|smooth_bottle|cut_ring|بلاستيك|زجاجة/.test(blob)) {
+  if (/ribbed_pet_bottle|smooth_bottle|pet_bottle|cut_ring|\bbottle\b|water\s*bottle|soda\s*bottle|زجاجة/.test(blob)) {
     return "pet_bottle";
   }
   if (/cardboard|kraft|carton|corrugated|open_folded_box|closed_box|\bbox\b|كرتون|صندوق/.test(blob)) {
@@ -393,7 +427,8 @@ export function evaluateCatalogCompatibility(
     return null;
   }
 
-  // Hard Disqualifier 2: Never exceed detected quantities or require absent materials
+  // Hard Disqualifier 2 (STRICT MATERIAL-TYPE SUBSET GATE: requiredMaterials ⊆ detectedMaterials)
+  // NEVER return a PET Bottle / Jar / Can / Box / Tray idea unless that exact material is detected.
   const usedMaterials: Partial<Record<CatalogMaterialKey, number>> = {};
   let totalMinUsed = 0;
   for (const [matKey, minQty] of Object.entries(entry.minMaterials) as Array<
@@ -403,6 +438,11 @@ export function evaluateCatalogCompatibility(
     if (have < minQty) return null;
     usedMaterials[matKey] = minQty;
     totalMinUsed += minQty;
+  }
+
+  // Secondary Cross-Material Leak Guard
+  if ((detectedCounts.pet_bottle ?? 0) === 0 && /\b(pet\s*bottle|bottle)\b/i.test(`${entry.slug} ${entry.title}`)) {
+    return null;
   }
 
   // Allow optional materials present in photo to participate cleanly in the combo

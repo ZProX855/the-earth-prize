@@ -14,6 +14,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Blood3DPreview } from "@/components/Blood3DPreview";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { getLocalSketchUrl } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
@@ -49,6 +50,7 @@ export function ConceptCardsDeck({
 }: ConceptCardsDeckProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [renderViewMode, setRenderViewMode] = useState<"2d" | "3d">("2d");
   const [failedSketchSlugs, setFailedSketchSlugs] = useState<Set<string>>(
     () => new Set()
   );
@@ -276,13 +278,39 @@ export function ConceptCardsDeck({
 
       {/* Swipeable 3-Idea Concept Card Deck */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2] px-3 py-1 text-[11px] font-bold text-[#114B5F]">
             <Palette size={12} className="text-[#49974E]" />
             <span>
               {activeIndex + 1} / {ideas.length}
             </span>
           </span>
+
+          {/* Clean 2D Sketch | 3D (Blood) Toggle */}
+          <div className="inline-flex items-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5 text-[10px] font-bold">
+            <button
+              type="button"
+              onClick={() => setRenderViewMode("2d")}
+              className={`rounded-full px-2.5 py-1 transition-colors ${
+                renderViewMode === "2d"
+                  ? "bg-white text-[#114B5F] shadow-sm"
+                  : "text-[#4A6068]"
+              }`}
+            >
+              {lang === "ar" ? "رسم 2D" : "2D Sketch"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRenderViewMode("3d")}
+              className={`rounded-full px-2.5 py-1 transition-colors ${
+                renderViewMode === "3d"
+                  ? "bg-[#114B5F] text-[#C9FFE2] shadow-sm"
+                  : "text-[#4A6068]"
+              }`}
+            >
+              3D (Blood)
+            </button>
+          </div>
 
           <div className="flex items-center gap-1.5">
             <motion.button
@@ -317,18 +345,34 @@ export function ConceptCardsDeck({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: direction > 0 ? -24 : 24 }}
               transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-              drag="x"
+              drag={renderViewMode === "3d" ? false : "x"}
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.18}
               onDragEnd={handleDragEnd}
-              className="cursor-grab space-y-3.5 active:cursor-grabbing"
+              className={
+                renderViewMode === "3d"
+                  ? "space-y-3.5"
+                  : "cursor-grab space-y-3.5 active:cursor-grabbing"
+              }
             >
-              {/* Dual-Visual Step 3: Local Catalog Sketch .webp (zero API) or On-Demand Drafting Card */}
+              {/* Dual-Visual Step 3: Local Catalog Sketch .webp, Vertex/CF, or Experimental Blood 3D */}
               <div
                 data-concept-preview="true"
                 className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] shadow-[0_8px_24px_rgba(17,75,95,0.06)]"
               >
-                {canRenderSketch && activeSketchSrc ? (
+                {renderViewMode === "3d" ? (
+                  <Blood3DPreview
+                    title={currentIdea.title}
+                    visualArchetype={currentIdea.visual_archetype}
+                    usedMaterials={
+                      currentIdea.usedSummary
+                        ? currentIdea.usedSummary.split(",").map((s) => s.trim())
+                        : currentIdea.materialTags
+                    }
+                    materialVisualSpec={currentIdea.materialVisualSpec}
+                    geometryInstruction={currentIdea.description}
+                  />
+                ) : canRenderSketch && activeSketchSrc ? (
                   <div className="relative h-full w-full">
                     {!loadedSrcs.has(activeSketchSrc) && (
                       <div className="absolute inset-0">
