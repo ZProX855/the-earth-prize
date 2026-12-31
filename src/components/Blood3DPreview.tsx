@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, RefreshCw, Terminal } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import type { CompileBloodSceneInput } from "@/lib/renderers/blood3D";
 
@@ -9,20 +9,38 @@ interface Blood3DPreviewProps extends CompileBloodSceneInput {
   className?: string;
 }
 
+type BloodWorkerMode =
+  | "blood-http-worker"
+  | "blood-worker-unreachable"
+  | "blood-worker-unconfigured";
+
 export function Blood3DPreview({
   className = "",
   ...sceneInput
 }: Blood3DPreviewProps) {
   const [loading, setLoading] = useState(true);
   const [workerConnected, setWorkerConnected] = useState(false);
+  const [workerMode, setWorkerMode] = useState<BloodWorkerMode>(
+    "blood-worker-unconfigured"
+  );
+  const [workerError, setWorkerError] = useState<string | null>(null);
   const [workerImage, setWorkerImage] = useState<string | null>(null);
   const [modelUrl, setModelUrl] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const checkBloodWorker = useCallback(() => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 28000);
+
     setLoading(true);
+    setWorkerError(null);
+
     fetch("/api/render-blood-3d", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         title: sceneInput.title,
         visualArchetype: sceneInput.visualArchetype,
@@ -38,22 +56,40 @@ export function Blood3DPreview({
       .then((r) => r.json())
       .then(
         (res: {
+          mode?: BloodWorkerMode;
           workerConnected?: boolean;
           imageDataUrl?: string;
           modelUrl?: string;
+          error?: string;
         }) => {
-          setWorkerConnected(Boolean(res.workerConnected));
+          const connected = Boolean(res.workerConnected);
+          setWorkerConnected(connected);
+          setWorkerMode(
+            res.mode ||
+              (connected ? "blood-http-worker" : "blood-worker-unreachable")
+          );
           setWorkerImage(res.imageDataUrl || null);
           setModelUrl(res.modelUrl || null);
+          setWorkerError(res.error || null);
         }
       )
-      .catch(() => {
+      .catch((err) => {
+        if (err instanceof Error && err.name === "AbortError") {
+          setWorkerMode("blood-worker-unreachable");
+          setWorkerError("Blood 3D worker wake-up timed out. Tap Retry.");
+        } else {
+          setWorkerMode("blood-worker-unreachable");
+          setWorkerError("Unable to reach Blood 3D worker.");
+        }
         setWorkerConnected(false);
         setWorkerImage(null);
         setModelUrl(null);
       })
       .finally(() => {
-        setLoading(false);
+        window.clearTimeout(timeoutId);
+        if (abortRef.current === controller) {
+          setLoading(false);
+        }
       });
   }, [
     sceneInput.title,
@@ -71,12 +107,17 @@ export function Blood3DPreview({
     const id = window.requestAnimationFrame(() => {
       checkBloodWorker();
     });
-    return () => window.cancelAnimationFrame(id);
+    return () => {
+      window.cancelAnimationFrame(id);
+      abortRef.current?.abort();
+    };
   }, [checkBloodWorker]);
 
   if (loading) {
     return (
-      <div className={`relative h-full w-full overflow-hidden rounded-2xl ${className}`}>
+      <div
+        className={`relative h-full w-full overflow-hidden rounded-2xl ${className}`}
+      >
         <GeminiGradientLoader />
       </div>
     );
@@ -100,6 +141,7 @@ export function Blood3DPreview({
   }
 
   if (workerConnected && modelUrl) {
+    const isGltf = /\.gltf(\?|$)/i.test(modelUrl);
     return (
       <div
         data-blood-3d="true"
@@ -114,13 +156,15 @@ export function Blood3DPreview({
           rel="noopener noreferrer"
           className="mt-2 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
         >
-          Open 3D Asset (.glb)
+          Open 3D Asset ({isGltf ? ".gltf" : ".glb"})
         </a>
       </div>
     );
   }
 
-  // Clean, minimal setup card (ZERO ugly primitive boxes when Blood worker is not connected)
+  const isUnreachable = workerMode === "blood-worker-unreachable";
+
+  // Retryable status card (never reverts to fake primitive boxes when worker is asleep/unconfigured)
   return (
     <div
       data-blood-3d="true"
@@ -134,40 +178,54 @@ export function Blood3DPreview({
           </div>
           <div>
             <p className="text-xs font-bold text-[#114B5F]">
-              Blood 3D Worker Offline
+              {isUnreachable
+                ? "Blood 3D Worker Waking Up"
+                : "Blood 3D Worker Offline"}
             </p>
             <p className="text-[10px] text-[#4A6068]">
-              Connect your local Blood engine for real 3D output
+              {workerError ||
+                (isUnreachable
+                  ? "Back4app container may be cold-starting — tap Retry"
+                  : "Set BLOOD_API_URL to your Back4app Blood worker")}
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={checkBloodWorker}
-          aria-label="Check Blood 3D worker"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#DCE6E4] bg-white text-[#114B5F]"
+          aria-label="Retry Blood 3D worker"
+          className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[10px] font-bold text-[#114B5F] transition hover:bg-[#F4F8F7]"
         >
-          <RefreshCw size={12} />
+          <RefreshCw size={11} />
+          Retry
         </button>
       </div>
 
       <div className="space-y-1.5 rounded-xl border border-[#DCE6E4] bg-white p-2.5 text-[10px] text-[#114B5F]">
-        <p className="font-semibold">
-          1. Run worker:{" "}
-          <code className="rounded bg-[#F4F8F7] px-1.5 py-0.5 font-mono text-[10px] text-[#114B5F]">
-            blood run blood-worker/server.blood
-          </code>
-        </p>
-        <p className="font-semibold">
-          2. Expose &amp; set Vercel{" "}
-          <code className="rounded bg-[#F4F8F7] px-1.5 py-0.5 font-mono text-[10px] text-[#119DA4]">
-            BLOOD_API_URL
-          </code>{" "}
-          via{" "}
-          <code className="rounded bg-[#F4F8F7] px-1.5 py-0.5 font-mono text-[10px]">
-            npx cloudflared tunnel --url http://localhost:8080
-          </code>
-        </p>
+        {isUnreachable ? (
+          <p className="font-medium text-[#4A6068]">
+            Waiting for <code className="font-mono text-[#119DA4]">POST /render</code>{" "}
+            from your Back4app worker. Free containers sleep when idle and
+            usually wake within 15–25s.
+          </p>
+        ) : (
+          <>
+            <p className="font-semibold">
+              1. Deploy{" "}
+              <code className="rounded bg-[#F4F8F7] px-1.5 py-0.5 font-mono text-[10px] text-[#114B5F]">
+                blood-worker/Dockerfile
+              </code>{" "}
+              on Back4app
+            </p>
+            <p className="font-semibold">
+              2. Set Vercel{" "}
+              <code className="rounded bg-[#F4F8F7] px-1.5 py-0.5 font-mono text-[10px] text-[#119DA4]">
+                BLOOD_API_URL
+              </code>{" "}
+              to your worker URL
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

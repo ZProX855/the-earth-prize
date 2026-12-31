@@ -4,7 +4,7 @@ import {
   type CompileBloodSceneInput,
 } from "@/lib/renderers/blood3D";
 
-export const maxDuration = 30;
+export const maxDuration = 35;
 
 export async function POST(req: Request) {
   try {

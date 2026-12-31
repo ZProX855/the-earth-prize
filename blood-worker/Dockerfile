@@ -5,7 +5,6 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 ENV HOME=/root
 ENV PATH="/root/.blood/bin:${PATH}"
-ENV PORT=7860
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
@@ -31,5 +30,5 @@ RUN blood pkg lock \
 
 EXPOSE 7860 8080
 
-# Compiled worker reads PORT from environment variables (7860 in HF Spaces/Docker, 8080 locally or $PORT on Render)
-CMD ["sh", "-c", "PORT=${PORT:-7860} /app/blood-worker"]
+# Worker reads PORT dynamically from env (8080 default on Back4app, 7860 fallback on Hugging Face Spaces)
+CMD ["/app/blood-worker"]

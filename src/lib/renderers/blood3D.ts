@@ -1060,21 +1060,27 @@ export function compileBloodSceneSpec(
 }
 
 export interface BloodRenderResult {
-  ok: true;
+  ok: boolean;
   provider: "anomalyco/blood";
-  mode: "blood-http-worker" | "blood-worker-unconfigured";
+  mode:
+    | "blood-http-worker"
+    | "blood-worker-unreachable"
+    | "blood-worker-unconfigured";
   workerConnected: boolean;
   sceneSpec: BloodSceneSpec;
   imageDataUrl?: string;
   modelUrl?: string;
+  error?: string;
 }
 
 /**
  * Server-side adapter for `anomalyco/blood` (`blood-worker/server.blood`).
- * If `BLOOD_API_URL` is configured (local/remote Blood HTTP worker via `blood run`),
+ * If `BLOOD_API_URL` is configured (Back4app / external Blood HTTP worker),
  * dispatches `{ usedMaterials, materialVisualSpec, geometryInstruction, sceneSpec,
- * referenceSketchImage, style: "scandinavian_studio", bakeText: false }` to `POST ${BLOOD_API_URL}/render`.
- * Otherwise returns `workerConnected: false` cleanly so the UI shows setup steps instead of fake primitive boxes.
+ * referenceSketchImage, style: "scandinavian_studio", bakeText: false }` to `POST ${BLOOD_API_URL}/render`
+ * with a 25s timeout to absorb free-tier cold starts.
+ * Otherwise returns `workerConnected: false` cleanly so the UI shows a retryable status card
+ * instead of fake primitive boxes.
  */
 export async function renderWithBloodWorker(
   input: CompileBloodSceneInput
@@ -1093,7 +1099,9 @@ export async function renderWithBloodWorker(
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 14000);
+  const timer = setTimeout(() => controller.abort(), 25000);
+  let lastError = "Blood 3D worker is waking up or unreachable.";
+
   try {
     const apiKey = process.env.BLOOD_API_KEY?.trim();
     const res = await fetch(`${bloodUrl}/render`, {
@@ -1114,39 +1122,57 @@ export async function renderWithBloodWorker(
       }),
     });
 
-    if (res.ok) {
-      const data = (await res.json().catch(() => ({}))) as {
-        imageDataUrl?: string;
-        imageUrl?: string;
-        modelUrl?: string;
-        sceneSpec?: BloodSceneSpec;
-      };
-      const resolvedImage = data.imageDataUrl || data.imageUrl;
-      const resolvedModel = data.modelUrl;
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      imageDataUrl?: string;
+      imageUrl?: string;
+      modelUrl?: string;
+      glbUrl?: string;
+      gltfUrl?: string;
+      error?: string;
+      detail?: string;
+      message?: string;
+      sceneSpec?: BloodSceneSpec;
+    };
+
+    const resolvedImage = data.imageDataUrl || data.imageUrl;
+    const resolvedModel = data.modelUrl || data.glbUrl || data.gltfUrl;
+
+    if (res.ok && data.ok !== false && (resolvedImage || resolvedModel)) {
       return {
         ok: true,
         provider: "anomalyco/blood",
         mode: "blood-http-worker",
-        workerConnected: Boolean(resolvedImage || resolvedModel),
+        workerConnected: true,
         sceneSpec: data.sceneSpec || sceneSpec,
         imageDataUrl: resolvedImage,
         modelUrl: resolvedModel,
       };
     }
+
+    lastError =
+      data.error ||
+      data.detail ||
+      data.message ||
+      `Blood 3D worker responded with HTTP ${res.status}.`;
   } catch (err) {
-    console.warn(
-      "[blood3D] BLOOD_API_URL unreachable:",
-      err instanceof Error ? err.message : String(err)
-    );
+    lastError =
+      err instanceof Error && err.name === "AbortError"
+        ? "Blood 3D worker timed out after 25s (cold start in progress)."
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    console.warn("[blood3D] BLOOD_API_URL unreachable:", lastError);
   } finally {
     clearTimeout(timer);
   }
 
   return {
-    ok: true,
+    ok: false,
     provider: "anomalyco/blood",
-    mode: "blood-worker-unconfigured",
+    mode: "blood-worker-unreachable",
     workerConnected: false,
     sceneSpec,
+    error: lastError,
   };
 }
