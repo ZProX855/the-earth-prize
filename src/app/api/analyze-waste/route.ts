@@ -84,10 +84,9 @@ export async function POST(req: Request) {
     }
 
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
-    const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-    if (!geminiKey && !openRouterKey) {
+    if (!geminiKey) {
       return NextResponse.json(
-        { fallback: true, message: "Vision API keys not configured." },
+        { fallback: true, message: "Vision API key not configured." },
         { status: 200 }
       );
     }
@@ -185,7 +184,6 @@ Return STRICT COMPACT JSON ONLY:
 
     const { text } = await generateStructuredJsonWithFailover({
       geminiKey,
-      openRouterKey,
       systemInstruction,
       userText: userPromptText,
       images,

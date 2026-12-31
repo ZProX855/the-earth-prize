@@ -89,91 +89,17 @@ function formatFriendlyApiMessage(raw: string): string {
   return "Vision analysis could not complete right now. Please tap Retry.";
 }
 
-async function callOpenRouterQwenVision(params: {
-  openRouterKey: string;
-  model: string;
-  systemInstruction: string;
-  userText: string;
-  images: ImageInput[];
-  maxOutputTokens: number;
-  timeoutMs: number;
-  temperature: number;
-}): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), params.timeoutMs);
-
-  const userContent: Array<
-    | { type: "text"; text: string }
-    | { type: "image_url"; image_url: { url: string } }
-  > = [
-    { type: "text", text: params.userText },
-    ...params.images.map((img) => ({
-      type: "image_url" as const,
-      image_url: {
-        url: `data:${img.mimeType || "image/jpeg"};base64,${cleanBase64(img.base64)}`,
-      },
-    })),
-  ];
-
-  try {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${params.openRouterKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://the-earth-prize-cyan.vercel.app",
-        "X-Title": "Circular Blueprint Studio",
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: params.model,
-        messages: [
-          {
-            role: "system",
-            content: `${params.systemInstruction}\n\nReturn ONLY a single valid JSON object matching the exact schema. No markdown fences or extra prose.`,
-          },
-          {
-            role: "user",
-            content: userContent,
-          },
-        ],
-        max_tokens: params.maxOutputTokens,
-        temperature: params.temperature,
-      }),
-    });
-
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      throw new Error(`OpenRouter HTTP ${res.status}: ${errBody.slice(0, 140)}`);
-    }
-
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-      error?: { message?: string };
-    };
-    const content = data.choices?.[0]?.message?.content?.trim();
-    if (!content) {
-      throw new Error(data.error?.message || "Empty OpenRouter response.");
-    }
-    return content;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /**
- * Silent multi-provider vision failover chain:
+ * Silent Gemini vision failover chain:
  * 1) Gemini Primary (`gemini-3.8-flash`)
- * 2) OpenRouter Free Vision Pool (`google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3.5-super-vl:free`) raced cleanly with a 7s cap
- * 3) Gemini Secondary Quota Pools (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemma-4-31b-it`)
- * Validates parsed JSON on every attempt so malformed JSON silently triggers the next provider.
+ * 2) Gemini Secondary Quota Pools (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`)
+ * Validates parsed JSON on every attempt so malformed JSON silently triggers the next model.
  */
 export async function generateStructuredJsonWithFailover(params: {
   geminiKey?: string;
-  openRouterKey?: string;
   systemInstruction: string;
-  userText: string;
-  images: ImageInput[];
+  userText?: string;
+  images?: ImageInput[];
   parts: Part[];
   maxOutputTokens?: number;
   temperature?: number;
@@ -224,42 +150,13 @@ export async function generateStructuredJsonWithFailover(params: {
       const msg = err instanceof Error ? err.message : String(err);
       failures.push(msg);
       console.warn(
-        "[vision-failover] Primary Gemini failed, switching silently to OpenRouter:",
+        "[vision-failover] Primary Gemini failed, switching silently to secondary quota pool:",
         msg.slice(0, 140)
       );
     }
   }
 
-  // Provider 2: OpenRouter Qwen Vision Sequential Failover (72B -> 32B free tiers)
-  if (params.openRouterKey && remainingMs() > 8000) {
-    const qwenModels = [
-      "qwen/qwen2.5-vl-72b-instruct:free",
-      "qwen/qwen2.5-vl-32b-instruct:free",
-    ];
-    for (const model of qwenModels) {
-      if (remainingMs() <= 5000) break;
-      try {
-        const rawText = await callOpenRouterQwenVision({
-          openRouterKey: params.openRouterKey,
-          model,
-          systemInstruction: params.systemInstruction,
-          userText: params.userText,
-          images: params.images,
-          maxOutputTokens: maxTokens,
-          timeoutMs: Math.min(9000, remainingMs()),
-          temperature,
-        });
-        const parsed = parseModelJson<Record<string, unknown>>(rawText);
-        return { text: JSON.stringify(parsed) };
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        failures.push(msg);
-        console.warn(`[vision-failover] OpenRouter ${model} failed:`, msg.slice(0, 120));
-      }
-    }
-  }
-
-  // Provider 3: Gemini Secondary Quota Pools (resilient against per-model 429/503 spikes)
+  // Provider 2: Gemini Secondary Quota Pools (resilient against per-model 429/503 spikes)
   if (params.geminiKey) {
     const backupGeminiModels = [
       "gemini-3.1-flash-lite",

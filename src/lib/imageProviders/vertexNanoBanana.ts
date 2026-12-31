@@ -1,4 +1,4 @@
-import { GoogleAuth } from "google-auth-library";
+import { GoogleAuth, JWT } from "google-auth-library";
 import {
   type ImageGenerationInput,
   type ImageProvider,
@@ -7,10 +7,10 @@ import {
 } from "@/lib/imageProviders/cloudflareFlux2";
 
 /**
- * Primary Vertex AI Image Model aligned with configured `GCP_LOCATION`
- * (defaults to `gemini-2.5-flash-image` in `us-central1` so regional billing and availability stay consistent).
+ * Primary Vertex AI Image Model for Nano Banana 3 (`gemini-nano-banana-3`),
+ * configurable via `VERTEX_IMAGE_MODEL` and `GCP_LOCATION` (defaults to `global`).
  */
-export const VERTEX_DEFAULT_IMAGE_MODEL = "gemini-2.5-flash-image";
+export const VERTEX_DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3";
 
 interface ServiceAccountCreds {
   client_email?: string;
@@ -58,12 +58,18 @@ function parseServiceAccount(raw: string): ServiceAccountCreds {
 async function getVertexAccessToken(rawJson: string): Promise<string> {
   const keyHash = `${rawJson.length}:${rawJson.slice(0, 24)}:${rawJson.slice(-24)}`;
   if (!cachedAuth || cachedAuth.keyHash !== keyHash) {
-    const credentials = parseServiceAccount(rawJson);
+    const parsed = parseServiceAccount(rawJson);
+    const authClient = new JWT({
+      email: parsed.client_email,
+      key: parsed.private_key,
+      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+    });
     cachedAuth = {
       keyHash,
       auth: new GoogleAuth({
-        credentials,
-        scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+        authClient,
+        projectId:
+          typeof parsed.project_id === "string" ? parsed.project_id : undefined,
       }),
     };
   }
@@ -183,7 +189,7 @@ export function createVertexNanoBananaProvider(): ImageProvider {
             statusCode: 503,
             finishReason: null,
             blockReason: null,
-            region: process.env.GCP_LOCATION || "us-central1",
+            region: process.env.GCP_LOCATION?.trim() || "global",
             message: "Nano Banana disabled via ENABLE_NANO_BANANA=false",
           })
         );
@@ -195,7 +201,7 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       }
 
       const projectId = process.env.GCP_PROJECT_ID?.trim() || "";
-      const location = process.env.GCP_LOCATION?.trim() || "us-central1";
+      const location = process.env.GCP_LOCATION?.trim() || "global";
       const rawCreds = process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() || "";
 
       if (!projectId || !rawCreds) {
@@ -225,7 +231,7 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       const hasInputImages =
         Array.isArray(input.inputImages) && input.inputImages.length > 0;
 
-      // Stay strictly within configured GCP_LOCATION (do NOT jump to unintended unbilled/global regions)
+      // Use configured GCP_LOCATION (defaults to global `v1beta1` for Nano Banana 3)
       const endpointUrl = buildRegionalVertexUrl(
         projectId,
         location,
@@ -277,7 +283,9 @@ export function createVertexNanoBananaProvider(): ImageProvider {
               contents: [{ role: "user", parts }],
               generationConfig: {
                 responseModalities: ["IMAGE"],
-                imageConfig: { aspectRatio },
+                imageConfig: input.imageSize
+                  ? { aspectRatio, imageSize: input.imageSize }
+                  : { aspectRatio },
               },
             }),
           });
