@@ -25,6 +25,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BuildProofModal } from "@/components/BuildProofModal";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { RatingModal } from "@/components/RatingModal";
 import {
@@ -34,6 +35,12 @@ import {
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
+import {
+  BUILD_REWARD_POINTS,
+  getBuildRewardKey,
+  hasBuildBeenRewarded,
+  type RewardsState,
+} from "@/lib/rewards/rewardsService";
 import {
   appendLocalFeedbackLog,
   buildStepCacheKey,
@@ -54,6 +61,9 @@ interface BlueprintCarouselProps {
   sessionId?: string;
   blueprint: BlueprintPlan;
   builtConfirmed: boolean;
+  rewards?: RewardsState;
+  onVerifyBuildSuccess?: (blueprint: BlueprintPlan) => { points: number; awarded: boolean };
+  onOpenPrizes?: () => void;
   onBuiltThis: (enriched?: BlueprintPlan) => void;
   onBlueprintUpdated?: (updated: BlueprintPlan) => void;
   onSubmitFeedback: (rating: number, note: string, tags?: string[]) => void;
@@ -115,6 +125,9 @@ export function BlueprintCarousel({
   sessionId = "",
   blueprint,
   builtConfirmed,
+  rewards,
+  onVerifyBuildSuccess,
+  onOpenPrizes,
   onBuiltThis,
   onBlueprintUpdated,
   onSubmitFeedback,
@@ -227,9 +240,14 @@ export function BlueprintCarousel({
   const [editFile, setEditFile] = useState<File | null>(null);
   const requestedRealisticRef = useRef<Set<string>>(new Set());
 
-  // In-app Saved notice + Optional Export menu
+  // In-app Saved notice + Optional Export menu + AI Build Proof modal
   const [savedLocallyNotice, setSavedLocallyNotice] = useState(Boolean(isSavedView));
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showProofModal, setShowProofModal] = useState(false);
+  const buildRewardKey = getBuildRewardKey(blueprint);
+  const isBuildRewarded = rewards
+    ? hasBuildBeenRewarded(rewards, buildRewardKey)
+    : false;
 
   // Feedback & Lightweight Rating Modal (4–5★ auto-cache)
   const [showFeedbackBox, setShowFeedbackBox] = useState(false);
@@ -1571,9 +1589,37 @@ export function BlueprintCarousel({
         </div>
       </div>
 
-      {/* Save Blueprint & AI Rating / Refinement Memory (mobile-first stacked layout) */}
+      {/* Save Blueprint, AI Proof Verification (+100 pts) & Rating (mobile-first stacked layout) */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.06)]">
         <div className="space-y-2.5">
+          {onVerifyBuildSuccess && (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setShowProofModal(true)}
+              className={`inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-3 text-sm font-bold shadow-[0_10px_24px_rgba(17,75,95,0.18)] transition-colors ${
+                isBuildRewarded
+                  ? "bg-[#C9FFE2] text-[#114B5F]"
+                  : "bg-[#114B5F] text-[#C9FFE2]"
+              }`}
+            >
+              {isBuildRewarded ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#49974E]" />
+              ) : (
+                <Award className="h-4 w-4 shrink-0 text-[#C9FFE2]" />
+              )}
+              <span>
+                {isBuildRewarded
+                  ? lang === "ar"
+                    ? `تم التوثيق وربحت +${BUILD_REWARD_POINTS} نقطة`
+                    : `Verified & Rewarded (+${BUILD_REWARD_POINTS} pts)`
+                  : lang === "ar"
+                    ? `لقد صنعت هذا! (+${BUILD_REWARD_POINTS} نقطة)`
+                    : `I Built This! (+${BUILD_REWARD_POINTS} pts)`}
+              </span>
+            </motion.button>
+          )}
+
           <motion.button
             type="button"
             whileTap={{ scale: 0.97 }}
@@ -1780,6 +1826,19 @@ export function BlueprintCarousel({
           }
         }}
       />
+
+      {onVerifyBuildSuccess && (
+        <BuildProofModal
+          open={showProofModal}
+          blueprint={blueprint}
+          currentPoints={rewards?.points ?? 0}
+          alreadyRewarded={isBuildRewarded}
+          onVerifiedSuccess={(bp) => onVerifyBuildSuccess(bp)}
+          onOpenPrizes={onOpenPrizes}
+          onClose={() => setShowProofModal(false)}
+          lang={lang}
+        />
+      )}
     </motion.div>
   );
 }

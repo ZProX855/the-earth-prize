@@ -9,6 +9,7 @@ export interface Translations {
   nav: {
     studio: string;
     market: string;
+    prizes: string;
     brands: string;
     profile: string;
   };
@@ -47,6 +48,7 @@ export interface Translations {
     step1: {
       addPhoto: string;
       uploadHint: string;
+      useCamera: string;
       scaleNote: string;
       samplesTitle: string;
       continueBtn: string;
@@ -178,6 +180,13 @@ export interface Translations {
     directions: string;
     allCities: string;
   };
+  prizes: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    balanceLabel: string;
+    catalogHeading: string;
+  };
   profile: {
     levelBadge: string;
     wasteDiverted: string;
@@ -213,6 +222,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
     nav: {
       studio: "Studio",
       market: "Market",
+      prizes: "Prizes",
       brands: "Brands",
       profile: "Profile",
     },
@@ -252,7 +262,8 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       },
       step1: {
         addPhoto: "Add Photo",
-        uploadHint: "Upload 1 or multiple photos of your items",
+        uploadHint: "Upload Photo",
+        useCamera: "Use Camera",
         scaleNote: "Place a coin or card nearby (flat or upright) for cm scale",
         samplesTitle: "Instant Test Samples",
         continueBtn: "Tools & Build Goal",
@@ -393,6 +404,14 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       directions: "Directions",
       allCities: "All Cities",
     },
+    prizes: {
+      eyebrow: "Maker Rewards Store",
+      title: "Prizes & Vouchers",
+      subtitle:
+        "Verify your real DIY builds for +100 pts each. Reach 2,000 pts to unlock eco-brand coupons.",
+      balanceLabel: "Your Points Balance",
+      catalogHeading: "Available Vouchers",
+    },
     profile: {
       levelBadge: "Level 4 Circular Maker",
       wasteDiverted: "Waste Diverted",
@@ -426,6 +445,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
     nav: {
       studio: "الاستوديو",
       market: "السوق",
+      prizes: "الجوائز",
       brands: "العلامات",
       profile: "حسابي",
     },
@@ -465,7 +485,8 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       },
       step1: {
         addPhoto: "إضافة صورة",
-        uploadHint: "ارفع صورة واحدة أو عدة صور للمخلفات",
+        uploadHint: "رفع صورة",
+        useCamera: "استخدم الكاميرا",
         scaleNote: "ضع عملة معدنية أو بطاقة بجانب العنصر (مسطحة أو عمودية) لضبط المقاس",
         samplesTitle: "عينات تجريبية فورية",
         continueBtn: "الأدوات وهدف التصميم",
@@ -605,6 +626,14 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       saveLocation: "حفظ نقطة التسليم",
       directions: "الاتجاهات",
       allCities: "كل المدن",
+    },
+    prizes: {
+      eyebrow: "متجر مكافآت الصنّاع",
+      title: "الجوائز والقسائم",
+      subtitle:
+        "وثّق أعمالك الحقيقية لتربح +١٠٠ نقطة لكل عمل. عند وصولك إلى ٢٬٠٠٠ نقطة تُفتح قسائم العلامات المستدامة.",
+      balanceLabel: "رصيد نقاطك",
+      catalogHeading: "القسائم المتاحة",
     },
     profile: {
       levelBadge: "صانع دائري • المستوى ٤",

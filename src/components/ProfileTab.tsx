@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronRight,
   CloudOff,
+  Gift,
   Globe,
   Hammer,
   Leaf,
@@ -26,6 +27,10 @@ import { BlueprintCarousel } from "@/components/BlueprintCarousel";
 import { SmartImage } from "@/components/SmartImage";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { SPRING_SHEET, staggerContainer, staggerItem } from "@/lib/motion";
+import {
+  PRIZE_UNLOCK_POINTS,
+  type RewardsState,
+} from "@/lib/rewards/rewardsService";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { BlueprintPlan, ImpactActivity, MarketItem } from "@/types/studio";
 
@@ -43,6 +48,9 @@ interface ProfileTabProps {
   bookmarkedItems: MarketItem[];
   allMarketItems: MarketItem[];
   activities: ImpactActivity[];
+  rewards: RewardsState;
+  onVerifyBuildSuccess: (plan: BlueprintPlan) => { points: number; awarded: boolean };
+  onOpenPrizes: () => void;
   onSubmitFeedback: (
     projectTitle: string,
     rating: number,
@@ -68,6 +76,9 @@ export function ProfileTab({
   bookmarkedItems,
   allMarketItems,
   activities,
+  rewards,
+  onVerifyBuildSuccess,
+  onOpenPrizes,
   onSubmitFeedback,
   onReplayOnboarding,
   onShowToast,
@@ -208,6 +219,57 @@ export function ProfileTab({
           </button>
         </motion.div>
       )}
+
+      {/* Rewards Points Balance & Progress Toward 2,000 pts */}
+      <motion.section
+        variants={staggerItem}
+        className="mt-5 rounded-3xl bg-[#114B5F] p-4 text-white shadow-[0_12px_32px_rgba(17,75,95,0.18)]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#C9FFE2]/85">
+              {t.prizes.balanceLabel}
+            </p>
+            <div className="mt-0.5 flex items-baseline gap-1.5">
+              <span className="font-serif text-3xl font-semibold text-white">
+                <AnimatedCounter value={rewards.points} />
+              </span>
+              <span className="text-xs font-bold text-[#C9FFE2]">
+                / {PRIZE_UNLOCK_POINTS.toLocaleString()} pts
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenPrizes}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C9FFE2] px-3.5 py-2 text-[11px] font-bold text-[#114B5F]"
+          >
+            <Gift size={13} className="text-[#49974E]" />
+            <span>{lang === "ar" ? "الجوائز" : "Prizes"}</span>
+          </button>
+        </div>
+
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/15">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{
+              width: `${Math.min(100, Math.round((rewards.points / PRIZE_UNLOCK_POINTS) * 100))}%`,
+            }}
+            transition={{ duration: 0.7 }}
+            className="h-full rounded-full bg-gradient-to-r from-[#119DA4] via-[#49974E] to-[#C9FFE2]"
+          />
+        </div>
+        <p className="mt-1.5 text-[11px] text-[#C9FFE2]/90">
+          {rewards.points >= PRIZE_UNLOCK_POINTS
+            ? lang === "ar"
+              ? "مبروك! يمكنك استبدال قسيمة من متجر الجوائز الآن."
+              : "Unlocked! Choose your voucher in the Prizes tab."
+            : lang === "ar"
+              ? `متبقي ${(PRIZE_UNLOCK_POINTS - rewards.points).toLocaleString()} نقطة لفتح الجوائز.`
+              : `${(PRIZE_UNLOCK_POINTS - rewards.points).toLocaleString()} more pts to unlock rewards.`}
+        </p>
+      </motion.section>
 
       {/* Minimalist Eco Impact Dashboard Metrics */}
       <motion.div
@@ -562,6 +624,12 @@ export function ProfileTab({
                 key={selectedBlueprint.id}
                 blueprint={selectedBlueprint}
                 builtConfirmed
+                rewards={rewards}
+                onVerifyBuildSuccess={onVerifyBuildSuccess}
+                onOpenPrizes={() => {
+                  setSelectedBlueprint(null);
+                  onOpenPrizes();
+                }}
                 onBuiltThis={() =>
                   onShowToast(t.studio.blueprint.verifiedInActivity)
                 }

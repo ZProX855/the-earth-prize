@@ -1,4 +1,4 @@
-export type TabKey = "studio" | "market" | "brands" | "profile";
+export type TabKey = "studio" | "market" | "prizes" | "brands" | "profile";
 
 export type StudioSubTab = "create" | "activity" | "statistics";
 

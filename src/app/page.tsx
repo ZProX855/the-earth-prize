@@ -7,6 +7,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { BrandsTab } from "@/components/BrandsTab";
 import { MarketTab } from "@/components/MarketTab";
 import { OnboardingScreen } from "@/components/OnboardingScreen";
+import { PrizesTab } from "@/components/PrizesTab";
 import { ProfileTab } from "@/components/ProfileTab";
 import { ServiceWorkerUpdater } from "@/components/ServiceWorkerUpdater";
 import { StudioTab } from "@/components/StudioTab";
@@ -18,6 +19,13 @@ import {
 } from "@/data/mockData";
 import { type AppLanguage, DICTIONARY } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
+import {
+  awardBuildCompletionPoints,
+  getBuildRewardKey,
+  loadRewardsState,
+  redeemPrize,
+  type RewardsState,
+} from "@/lib/rewards/rewardsService";
 import {
   loadSavedBlueprints,
   saveBlueprintLocally,
@@ -61,6 +69,12 @@ export default function HomePage() {
   const [activities, setActivities] = useState<ImpactActivity[]>(
     INITIAL_IMPACT_ACTIVITIES
   );
+  const [rewards, setRewards] = useState<RewardsState>({
+    points: 0,
+    rewardedBuildKeys: [],
+    redeemedPrizes: {},
+    history: [],
+  });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -80,7 +94,7 @@ export default function HomePage() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Hydrate full persistent `Saved` library from localStorage after mount (zero regeneration on reopen)
+  // Hydrate full persistent `Saved` library & Rewards state from localStorage after mount
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       const localSaved = loadSavedBlueprints();
@@ -90,6 +104,7 @@ export default function HomePage() {
           return [...localSaved, ...prev.filter((b) => !localIds.has(b.id))];
         });
       }
+      setRewards(loadRewardsState());
     });
     return () => window.cancelAnimationFrame(id);
   }, []);
@@ -316,6 +331,50 @@ export default function HomePage() {
     [lang]
   );
 
+  const handleVerifyBuildSuccess = useCallback(
+    (plan: BlueprintPlan) => {
+      const buildKey = getBuildRewardKey(plan);
+      const result = awardBuildCompletionPoints(buildKey, plan.project_title);
+      setRewards(result.state);
+      if (result.awarded) {
+        showToast(
+          lang === "ar"
+            ? "تم التوثيق! ربحت +١٠٠ نقطة مكافأة"
+            : "Build verified! +100 pts added to your balance"
+        );
+      }
+      return { points: result.state.points, awarded: result.awarded };
+    },
+    [lang, showToast]
+  );
+
+  const handleRedeemPrize = useCallback(
+    (prizeId: string) => {
+      const res = redeemPrize(prizeId);
+      setRewards(res.state);
+      if (res.ok && res.record) {
+        showToast(
+          lang === "ar"
+            ? `تم استبدال الجائزة! الكود: ${res.record.code}`
+            : `Prize redeemed! Code: ${res.record.code}`
+        );
+      } else if (res.error === "insufficient_points") {
+        showToast(
+          lang === "ar"
+            ? "تحتاج إلى ٢٬٠٠٠ نقطة لفتح هذه الجائزة."
+            : "Reach 2,000 pts to unlock this voucher."
+        );
+      } else if (res.error === "already_redeemed") {
+        showToast(
+          lang === "ar"
+            ? "لقد استبدلت هذه الجائزة من قبل."
+            : "This prize has already been redeemed."
+        );
+      }
+    },
+    [lang, showToast]
+  );
+
   const bookmarkedItems = useMemo(
     () => marketItems.filter((m) => bookmarkedIds.includes(m.id)),
     [marketItems, bookmarkedIds]
@@ -395,10 +454,32 @@ export default function HomePage() {
                           displayName={displayName.split(" ")[0] || displayName}
                           avatarUrl={avatarUrl}
                           savedBlueprints={savedBlueprints}
+                          rewards={rewards}
+                          onVerifyBuildSuccess={handleVerifyBuildSuccess}
+                          onOpenPrizes={() => setActiveTab("prizes")}
                           onSaveBlueprint={handleSaveBlueprint}
                           onSubmitFeedback={handleSubmitFeedback}
                           onShowToast={showToast}
                           onOpenProfile={() => setActiveTab("profile")}
+                          t={t}
+                          lang={lang}
+                        />
+                      </motion.div>
+                    )}
+
+                    {activeTab === "prizes" && (
+                      <motion.div
+                        key="tab-prizes"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                      >
+                        <PrizesTab
+                          rewards={rewards}
+                          onRedeemPrize={handleRedeemPrize}
+                          onGoToStudio={() => setActiveTab("studio")}
+                          onShowToast={showToast}
                           t={t}
                           lang={lang}
                         />
@@ -460,6 +541,9 @@ export default function HomePage() {
                           bookmarkedItems={bookmarkedItems}
                           allMarketItems={marketItems}
                           activities={activities}
+                          rewards={rewards}
+                          onVerifyBuildSuccess={handleVerifyBuildSuccess}
+                          onOpenPrizes={() => setActiveTab("prizes")}
                           onSubmitFeedback={handleSubmitFeedback}
                           onReplayOnboarding={() => setEntryStep("welcome")}
                           onShowToast={showToast}

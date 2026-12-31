@@ -21,6 +21,7 @@ import {
 import { useCallback, useRef, useState } from "react";
 import { AiBlueprintLoader } from "@/components/AiBlueprintLoader";
 import { BlueprintCarousel } from "@/components/BlueprintCarousel";
+import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
 import { CustomFocusPanel } from "@/components/CustomFocusPanel";
 import { SmartImage } from "@/components/SmartImage";
@@ -43,6 +44,7 @@ import {
   staggerContainer,
   staggerItem,
 } from "@/lib/motion";
+import type { RewardsState } from "@/lib/rewards/rewardsService";
 import {
   clearSessionAssets,
   getCachedBlueprint,
@@ -66,6 +68,9 @@ interface StudioTabProps {
   displayName: string;
   avatarUrl?: string | null;
   savedBlueprints: BlueprintPlan[];
+  rewards: RewardsState;
+  onVerifyBuildSuccess: (plan: BlueprintPlan) => { points: number; awarded: boolean };
+  onOpenPrizes: () => void;
   onSaveBlueprint: (plan: BlueprintPlan) => void;
   onSubmitFeedback: (
     projectTitle: string,
@@ -201,6 +206,9 @@ export function StudioTab({
   displayName,
   avatarUrl,
   savedBlueprints,
+  rewards,
+  onVerifyBuildSuccess,
+  onOpenPrizes,
   onSaveBlueprint,
   onSubmitFeedback,
   onShowToast,
@@ -225,6 +233,7 @@ export function StudioTab({
   );
   const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhotoData[]>([]);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [showCameraModal, setShowCameraModal] = useState(false);
 
   const [toolLevel, setToolLevel] = useState<ToolOption>("Scissors + Glue");
   const [goal, setGoal] = useState<GoalOption>("Auto");
@@ -307,6 +316,27 @@ export function StudioTab({
       e.target.value = "";
     }
   };
+
+  const handleCameraCapture = useCallback(
+    (dataUrl: string, mimeType: string) => {
+      const captured: UploadedPhotoData = {
+        id: `cam-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        previewUrl: dataUrl,
+        base64: dataUrl,
+        mimeType: mimeType || "image/jpeg",
+      };
+      invalidateCurrentBatchCache();
+      setUploadedPhotos((prev) => {
+        const next = [...prev, captured].slice(0, 6);
+        setActivePhotoIdx(Math.max(0, next.length - 1));
+        return next;
+      });
+      onShowToast(
+        lang === "ar" ? "تم التقاط الصورة بنجاح" : "Photo captured cleanly"
+      );
+    },
+    [invalidateCurrentBatchCache, onShowToast, lang]
+  );
 
   const handleRemovePhoto = (id: string) => {
     invalidateCurrentBatchCache();
@@ -1110,23 +1140,42 @@ export function StudioTab({
                         onChange={handleFilesUpload}
                         className="hidden"
                       />
+                      {uploadedPhotos.length > 0 && (
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex h-14 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-[#119DA4]/60 bg-[#F4F8F7] px-3 text-xs font-bold text-[#119DA4] transition-colors hover:bg-[#C9FFE2]/45"
+                        >
+                          <Plus size={14} />
+                          <span>{t.studio.step1.addPhoto}</span>
+                        </motion.button>
+                      )}
+                    </div>
+
+                    {/* Clean side-by-side Use Camera + Upload Photo controls */}
+                    <div className="mt-2.5 grid grid-cols-2 gap-2">
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => setShowCameraModal(true)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#114B5F] px-3 py-2.5 text-xs font-bold text-[#C9FFE2] shadow-[0_6px_16px_rgba(17,75,95,0.16)]"
+                      >
+                        <Camera size={14} className="shrink-0" />
+                        <span className="whitespace-nowrap">
+                          {t.studio.step1.useCamera}
+                        </span>
+                      </motion.button>
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex h-14 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-[#119DA4]/60 bg-[#F4F8F7] px-3.5 text-xs font-bold text-[#119DA4] transition-colors hover:bg-[#C9FFE2]/45"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-2.5 text-xs font-bold text-[#114B5F] transition-colors hover:border-[#119DA4]/50 hover:bg-[#C9FFE2]/35"
                       >
-                        {uploadedPhotos.length === 0 ? (
-                          <>
-                            <Upload size={14} />
-                            <span>{t.studio.step1.uploadHint}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus size={14} />
-                            <span>{t.studio.step1.addPhoto}</span>
-                          </>
-                        )}
+                        <Upload size={14} className="shrink-0 text-[#119DA4]" />
+                        <span className="whitespace-nowrap">
+                          {t.studio.step1.uploadHint}
+                        </span>
                       </motion.button>
                     </div>
                   </div>
@@ -1442,6 +1491,9 @@ export function StudioTab({
                 sessionId={sessionId}
                 blueprint={activeBlueprint}
                 builtConfirmed={builtConfirmed}
+                rewards={rewards}
+                onVerifyBuildSuccess={onVerifyBuildSuccess}
+                onOpenPrizes={onOpenPrizes}
                 onBlueprintUpdated={(updated) => {
                   setActiveBlueprint(updated);
                   setCachedBlueprint(
@@ -1510,6 +1562,9 @@ export function StudioTab({
                   key={viewingSaved.id}
                   blueprint={viewingSaved}
                   builtConfirmed
+                  rewards={rewards}
+                  onVerifyBuildSuccess={onVerifyBuildSuccess}
+                  onOpenPrizes={onOpenPrizes}
                   onBuiltThis={() =>
                     onShowToast(t.studio.blueprint.verifiedInActivity)
                   }
@@ -1693,6 +1748,20 @@ export function StudioTab({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <CameraCaptureModal
+        open={showCameraModal}
+        title={lang === "ar" ? "التقط صورة المواد" : "Capture Your Item"}
+        framingHint={
+          lang === "ar"
+            ? "ضع العنصر بجانب عملة أو بطاقة في المنتصف"
+            : "Center your item (coin/card optional for cm scale)"
+        }
+        onCapture={handleCameraCapture}
+        onFallbackUpload={() => fileInputRef.current?.click()}
+        onClose={() => setShowCameraModal(false)}
+        lang={lang}
+      />
     </motion.div>
   );
 }
