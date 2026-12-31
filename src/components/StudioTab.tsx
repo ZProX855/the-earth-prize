@@ -954,39 +954,38 @@ export function StudioTab({
         className="relative flex items-start justify-between"
       >
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[13px] font-medium text-[#4A6068]">
-              {t.studio.welcomeBack} {displayName}
-            </p>
-            <InstallPwaButton lang={lang} onShowToast={onShowToast} />
-          </div>
+          <p className="text-[13px] font-medium text-[#4A6068]">
+            {t.studio.welcomeBack} {displayName}
+          </p>
           <h1 className="mt-0.5 font-serif text-[26px] font-semibold leading-tight tracking-tight text-[#114B5F]">
             {t.studio.heroTitle}
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            onClick={() => {
-              setSubTab("activity");
-              setViewingSaved(null);
-            }}
-            aria-label="Open Saved Library"
-            className={`relative flex h-10 w-10 items-center justify-center rounded-full border shadow-[0_6px_20px_rgba(17,75,95,0.06)] transition-colors ${
-              subTab === "activity"
-                ? "border-[#119DA4]/40 bg-[#C9FFE2] text-[#114B5F]"
-                : "border-[#DCE6E4] bg-white text-[#114B5F]"
-            }`}
-          >
-            <Bookmark size={17} strokeWidth={1.75} />
-            {savedBlueprints.length > 0 && (
-              <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#114B5F] px-1 text-[9px] font-bold text-[#C9FFE2]">
-                {savedBlueprints.length}
-              </span>
-            )}
-          </motion.button>
+          <InstallPwaButton
+            lang={lang}
+            onShowToast={onShowToast}
+            iconOnly
+            installedFallback={
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                onClick={() => {
+                  setSubTab("activity");
+                  setViewingSaved(null);
+                }}
+                aria-label="Open Saved Library"
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full border shadow-[0_6px_20px_rgba(17,75,95,0.06)] transition-colors ${
+                  subTab === "activity"
+                    ? "border-[#119DA4]/40 bg-[#C9FFE2] text-[#114B5F]"
+                    : "border-[#DCE6E4] bg-white text-[#114B5F]"
+                }`}
+              >
+                <Bookmark size={17} strokeWidth={1.75} />
+              </motion.button>
+            }
+          />
 
           <motion.button
             type="button"

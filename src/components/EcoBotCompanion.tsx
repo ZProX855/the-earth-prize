@@ -123,26 +123,41 @@ export function EcoBotCompanion({
 
   if (typeof document === "undefined") return null;
 
-  // Render the smooth bottom-up gradient blur backdrop outside the conditional branch
-  // so it smoothly animates BOTH in AND out (320ms ease-out) whenever Eco-Bot opens/closes!
+  // Render smooth bottom-up backdrop blur + subtle pale brand blue/teal gradient
+  // (50% opacity at bottom edge fading cleanly to 0% right around the vertical middle of the screen).
   const gradientBackdrop = (
     <AnimatePresence>
       {visible && !checkpointComplete && (
-        <motion.div
-          key="ecobot-gradient-blur"
-          aria-hidden="true"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.32, ease: "easeOut" }}
-          style={{
-            maskImage:
-              "linear-gradient(to top, black 0%, black 45%, transparent 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to top, black 0%, black 45%, transparent 100%)",
-          }}
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-[42] h-[72dvh] bg-[#F4F8F7]/68 backdrop-blur-md"
-        />
+        <>
+          <motion.div
+            key="ecobot-gradient-blur"
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.32, ease: "easeOut" }}
+            style={{
+              maskImage:
+                "linear-gradient(to top, black 0%, black 42%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to top, black 0%, black 42%, transparent 100%)",
+            }}
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-[42] h-[72dvh] backdrop-blur-md"
+          />
+          <motion.div
+            key="ecobot-brand-scrim"
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.32, ease: "easeOut" }}
+            style={{
+              background:
+                "linear-gradient(to top, rgba(17, 157, 164, 0.50) 0%, rgba(201, 255, 226, 0.24) 24%, rgba(17, 157, 164, 0) 50%)",
+            }}
+            className="pointer-events-none fixed inset-0 z-[43]"
+          />
+        </>
       )}
     </AnimatePresence>
   );

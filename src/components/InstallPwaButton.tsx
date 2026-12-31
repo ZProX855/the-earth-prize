@@ -38,12 +38,16 @@ interface InstallPwaButtonProps {
   lang: AppLanguage;
   onShowToast?: (msg: string) => void;
   className?: string;
+  iconOnly?: boolean;
+  installedFallback?: React.ReactNode;
 }
 
 export function InstallPwaButton({
   lang,
   onShowToast,
   className = "",
+  iconOnly = false,
+  installedFallback = null,
 }: InstallPwaButtonProps) {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -99,8 +103,8 @@ export function InstallPwaButton({
     };
   }, [lang, onShowToast]);
 
-  // Completely hide/unmount inside the installed PWA
-  if (isInstalled) return null;
+  // Inside the installed PWA: swap seamlessly to the clean installedFallback (Bookmark icon) or hide
+  if (isInstalled) return <>{installedFallback}</>;
 
   const brandName = lang === "ar" ? BRAND_NAME_AR : BRAND_NAME;
 
@@ -125,18 +129,31 @@ export function InstallPwaButton({
 
   return (
     <>
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.94 }}
-        onClick={() => void handleClick()}
-        aria-label={lang === "ar" ? `تثبيت تطبيق ${brandName}` : `Download ${brandName}`}
-        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#119DA4]/40 bg-[#C9FFE2]/85 px-3 py-1.5 text-[11px] font-bold text-[#114B5F] shadow-[0_6px_18px_rgba(17,75,95,0.08)] transition-colors hover:bg-[#C9FFE2] ${className}`}
-      >
-        <Download size={13} strokeWidth={2.2} className="shrink-0 text-[#49974E]" />
-        <span className="whitespace-nowrap">
-          {lang === "ar" ? "تحميل" : "Download"}
-        </span>
-      </motion.button>
+      {iconOnly ? (
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.94 }}
+          onClick={() => void handleClick()}
+          aria-label={lang === "ar" ? `تثبيت تطبيق ${brandName}` : `Download ${brandName}`}
+          title={lang === "ar" ? `تثبيت ${brandName}` : `Download ${brandName}`}
+          className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DCE6E4] bg-white text-[#114B5F] shadow-[0_6px_20px_rgba(17,75,95,0.06)] transition-colors hover:border-[#119DA4]/50 hover:bg-[#C9FFE2]/40 ${className}`}
+        >
+          <Download size={17} strokeWidth={1.85} />
+        </motion.button>
+      ) : (
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.94 }}
+          onClick={() => void handleClick()}
+          aria-label={lang === "ar" ? `تثبيت تطبيق ${brandName}` : `Download ${brandName}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#119DA4]/40 bg-[#C9FFE2]/85 px-3 py-1.5 text-[11px] font-bold text-[#114B5F] shadow-[0_6px_18px_rgba(17,75,95,0.08)] transition-colors hover:bg-[#C9FFE2] ${className}`}
+        >
+          <Download size={13} strokeWidth={2.2} className="shrink-0 text-[#49974E]" />
+          <span className="whitespace-nowrap">
+            {lang === "ar" ? "تحميل" : "Download"}
+          </span>
+        </motion.button>
+      )}
 
       <OverlayPortal>
         <AnimatePresence>
