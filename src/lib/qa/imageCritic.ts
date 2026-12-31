@@ -5,6 +5,7 @@ export interface ImageCritiqueInput {
   imageDataUrl: string;
   previousStepDataUrl?: string;
   expectedAction: string;
+  expectedFeatures?: string;
   materialSpec?: string;
   mode: "sketch" | "realistic" | "step";
   stepNumber?: number;
@@ -61,16 +62,19 @@ export async function critiqueGeneratedImage(
 
   const hasComparison = Boolean(prevImg && (input.stepNumber ?? 1) >= 2);
 
-  const systemInstruction = `Strict Visual QA & Physical Scale Inspector for Circular Blueprint Studio.
+  const systemInstruction = `Strict Visual QA & Structural Feature Inspector for Circular Blueprint Studio.
 Inspect IMAGE 1 (the newly generated ${input.mode === "realistic" ? "studio photograph" : input.mode === "step" ? `Step ${input.stepNumber ?? ""} illustration` : "editorial 2D sketch"}).
 ${hasComparison ? "IMAGE 2 is the previous step (Step N-1) for duplicate/continuity comparison." : ""}
-Verify ALL 4 gates strictly:
-1) ACTION FIDELITY: Does IMAGE 1 clearly depict "${input.expectedAction}" using ONLY "${input.materialSpec || "the specified material"}"?
+Verify ALL gates strictly:
+1) MANDATORY STRUCTURAL FEATURE PRESENCE: Based on "${input.expectedAction}"${input.expectedFeatures ? ` ("${input.expectedFeatures}")` : ""}, IMAGE 1 MUST VISIBLY contain the exact engineered modification promised:
+   - If notched divider strips / slotted dividers / pocket flaps are promised: interlocking divider strips OR folded divider tabs MUST visibly divide the tray interior — REJECT immediately if it only shows an empty undivided tray with loose coins or paper clips!
+   - If U-shaped cable slots, rim notches, or corner slots are promised: U-shaped cutouts MUST visibly interrupt the tray rim!
+   - If drainage holes or air vents are promised: perforations/slots MUST be visibly pierced!
    ${input.cardType === "measure_mark" || input.stepNumber === 2 ? "- Because this is the Marking step, IMAGE 1 MUST visibly show drawn guide/mark lines on the uncut material and NO scissors." : ""}
    ${input.cardType === "cut_prep" ? "- Because this is the Cutting step, IMAGE 1 MUST visibly show separated/cut parts or slots/holes — NOT intact uncut sheets." : ""}
    ${input.cardType === "assembly" ? "- Because this is the Assembly step, IMAGE 1 MUST visibly show parts joining/interlocking together." : ""}
-2) SILHOUETTE & THIN-WALL FIDELITY: If materialSpec describes a thin-walled thermoformed black plastic tray (rounded corners, flared outward top rim/lip, waffle/grid-embossed floor), REJECT if IMAGE 1 draws thick brick-like walls, sharp 90-degree wooden/cardboard crate corners, or unauthorized 4-compartment grid walls.
-3) REAL-WORLD SCALE REALISM: Check proportions against the physical dimensions in materialSpec (e.g. ~8.8 x 11.2 x 2.5 cm). REJECT if real-world items are shrunk to absurd doll-house miniature scale (e.g., a tiny miniature terracotta pot surrounded by 40–50 tiny pebbles inside a small 11 cm tray!). Contents MUST match true human/object scale.
+2) REFERENCE SILHOUETTE & SMOOTH-WALL FIDELITY: Match "${input.materialSpec || "the specified material"}". If a black thermoformed plastic food tray is used: it MUST have thin ~1–1.5 mm walls, SMOOTH flat sloped outer walls (REJECT if vertical ribs/fluting appear on outer sides!), rounded corners, outward flared top rim/lip, and embossed square waffle-grid interior floor. REJECT thick brick walls or sharp 90-degree wooden/cardboard crate corners.
+3) REAL-WORLD SCALE REALISM: Check proportions against physical dimensions in materialSpec (e.g. ~8.8 x 11.2 x 2.5 cm). Secondary props (coins ~2.5 cm, paper clips ~3 cm, SD cards ~2.4x3.2 cm, USB cables, microgreen sprouts) MUST look accurately sized relative to the tray — REJECT microscopic doll-house props or giant props.
 4) ZERO DEFECTS & ZERO TEXT: Reject immediately if IMAGE 1 contains baked-in text, numbers, "cm" labels, part callout tags like "TRAY 1" or "BOTTLE 1", dimension arrows, dashed measurement callout labels, floating leaves/scraps, stray random green/beige blocks, giant melted glue blobs, upside-down fused objects, or background clutter.
 5) NO STEP DUPLICATION: ${hasComparison ? "Reject if IMAGE 1 looks nearly identical / unchanged compared to IMAGE 2 (Step N-1)." : "Check that all parts look structurally coherent and grounded."}
 

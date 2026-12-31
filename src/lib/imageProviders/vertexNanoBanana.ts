@@ -21,6 +21,10 @@ interface ServiceAccountCreds {
 
 let cachedAuth: { keyHash: string; auth: GoogleAuth } | null = null;
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * Sanitizes ANY upstream provider, model, or billing error so raw internal model IDs,
  * billing notices, or API stack details NEVER leak to client UI banners.
@@ -112,7 +116,6 @@ function buildAttemptPrompt(prompt: string, attempt: number): string {
     return `Generate a clean 4:3 image now: ${withoutStrictNegatives}. Clean solid background, zero text or labels.`;
   }
 
-  // Attempt 3: ultra-concise fallback phrasing keeping only core subject & visual style
   const coreSlice = withoutStrictNegatives.slice(0, 260).trim();
   return `Clean minimalist 4:3 studio illustration of ${coreSlice}. Solid light background, no text.`;
 }
@@ -133,6 +136,8 @@ function buildRegionalVertexUrl(
 
 interface VertexGenerateContentResponse {
   candidates?: Array<{
+    finishReason?: string;
+    finishMessage?: string;
     content?: {
       parts?: Array<{
         text?: string;
@@ -140,6 +145,10 @@ interface VertexGenerateContentResponse {
       }>;
     };
   }>;
+  promptFeedback?: {
+    blockReason?: string;
+    blockReasonMessage?: string;
+  };
   error?: { code?: number; message?: string; status?: string };
 }
 
@@ -155,6 +164,8 @@ export function isVertexConfigured(): boolean {
   );
 }
 
+const BACKOFF_SCHEDULE_MS = [0, 1200, 2500] as const;
+
 export function createVertexNanoBananaProvider(): ImageProvider {
   const configuredModel =
     process.env.VERTEX_IMAGE_MODEL?.trim() || VERTEX_DEFAULT_IMAGE_MODEL;
@@ -165,7 +176,17 @@ export function createVertexNanoBananaProvider(): ImageProvider {
 
     async generateOrEditImage(input: ImageGenerationInput): Promise<ImageResult> {
       if (!isNanoBananaEnabled()) {
-        console.error("[vertex-ai] Nano Banana disabled via ENABLE_NANO_BANANA=false");
+        console.error(
+          "[vertex-ai-failure]",
+          JSON.stringify({
+            stage: "config",
+            statusCode: 503,
+            finishReason: null,
+            blockReason: null,
+            region: process.env.GCP_LOCATION || "us-central1",
+            message: "Nano Banana disabled via ENABLE_NANO_BANANA=false",
+          })
+        );
         throw new ImageProviderError(
           "Preview temporarily unavailable — tap Retry.",
           "MISSING_CREDENTIALS",
@@ -178,7 +199,17 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       const rawCreds = process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() || "";
 
       if (!projectId || !rawCreds) {
-        console.error("[vertex-ai] Missing GCP_PROJECT_ID or GCP_SERVICE_ACCOUNT_JSON");
+        console.error(
+          "[vertex-ai-failure]",
+          JSON.stringify({
+            stage: "credentials",
+            statusCode: 503,
+            finishReason: null,
+            blockReason: null,
+            region: location,
+            message: "Missing GCP_PROJECT_ID or GCP_SERVICE_ACCOUNT_JSON",
+          })
+        );
         throw new ImageProviderError(
           "Preview temporarily unavailable — tap Retry.",
           "MISSING_CREDENTIALS",
@@ -205,8 +236,14 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       let sawQuota = false;
       let sawTimeout = false;
 
-      // Retry up to 2 extra times (3 attempts total) when a response returns empty inlineData or transient error
+      // Retry up to 3 attempts total with exponential backoff (`0s`, `1.2s`, `2.5s`)
+      // on empty inlineData responses or transient 429/5xx errors.
       for (let attempt = 1; attempt <= 3; attempt++) {
+        const delayMs = BACKOFF_SCHEDULE_MS[attempt - 1] ?? 2500;
+        if (delayMs > 0) {
+          await sleep(delayMs);
+        }
+
         const attemptTimeout = Math.min(34000, baseTimeoutMs + (attempt - 1) * 4000);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), attemptTimeout);
@@ -239,7 +276,6 @@ export function createVertexNanoBananaProvider(): ImageProvider {
             body: JSON.stringify({
               contents: [{ role: "user", parts }],
               generationConfig: {
-                // Force IMAGE modality cleanly so model never replies text-only with empty inlineData
                 responseModalities: ["IMAGE"],
                 imageConfig: { aspectRatio },
               },
@@ -248,7 +284,8 @@ export function createVertexNanoBananaProvider(): ImageProvider {
 
           if (res.ok) {
             const payload = (await res.json()) as VertexGenerateContentResponse;
-            const imgPart = payload.candidates?.[0]?.content?.parts?.find(
+            const candidate0 = payload.candidates?.[0];
+            const imgPart = candidate0?.content?.parts?.find(
               (p) =>
                 typeof p.inlineData?.data === "string" &&
                 p.inlineData.data.length > 0
@@ -268,8 +305,27 @@ export function createVertexNanoBananaProvider(): ImageProvider {
               };
             }
 
-            lastInternalReason = `${configuredModel} (${location}) returned empty inlineData on attempt ${attempt}.`;
-            console.error(`[vertex-ai] ${lastInternalReason}`);
+            const finishReason = candidate0?.finishReason || null;
+            const blockReason = payload.promptFeedback?.blockReason || null;
+            const finishMessage =
+              candidate0?.finishMessage ||
+              payload.promptFeedback?.blockReasonMessage ||
+              candidate0?.content?.parts?.find((p) => p.text)?.text ||
+              "Empty inlineData candidate";
+
+            lastInternalReason = finishMessage;
+            console.error(
+              "[vertex-ai-failure]",
+              JSON.stringify({
+                stage: `attempt-${attempt}-empty-inlineData`,
+                statusCode: res.status,
+                finishReason,
+                blockReason,
+                region: location,
+                model: configuredModel,
+                message: finishMessage.slice(0, 220),
+              })
+            );
             continue;
           }
 
@@ -279,28 +335,42 @@ export function createVertexNanoBananaProvider(): ImageProvider {
           lastInternalReason =
             errJson?.error?.message || `Vertex AI HTTP ${res.status}`;
           console.error(
-            `[vertex-ai] ${configuredModel} (${location}) failed HTTP ${res.status} on attempt ${attempt}:`,
-            lastInternalReason
+            "[vertex-ai-failure]",
+            JSON.stringify({
+              stage: `attempt-${attempt}-http-error`,
+              statusCode: res.status,
+              finishReason: null,
+              blockReason: null,
+              region: location,
+              model: configuredModel,
+              message: lastInternalReason.slice(0, 220),
+            })
           );
 
           if (res.status === 429) sawQuota = true;
-          // Do not retry hard 401/403 permission/billing errors
           if (res.status === 401 || res.status === 403) {
             break;
           }
         } catch (err) {
           if (err instanceof DOMException && err.name === "AbortError") {
             sawTimeout = true;
-            lastInternalReason = `Vertex AI (${location}) aborted after ${attemptTimeout}ms on attempt ${attempt}`;
-            console.error(`[vertex-ai] ${lastInternalReason}`);
+            lastInternalReason = `Vertex AI aborted after ${attemptTimeout}ms`;
           } else {
             lastInternalReason =
               err instanceof Error ? err.message : String(err);
-            console.error(
-              `[vertex-ai] Network/runtime error (${location}) attempt ${attempt}:`,
-              lastInternalReason
-            );
           }
+          console.error(
+            "[vertex-ai-failure]",
+            JSON.stringify({
+              stage: `attempt-${attempt}-exception`,
+              statusCode: sawTimeout ? 504 : 502,
+              finishReason: null,
+              blockReason: null,
+              region: location,
+              model: configuredModel,
+              message: lastInternalReason.slice(0, 220),
+            })
+          );
         } finally {
           clearTimeout(timer);
         }

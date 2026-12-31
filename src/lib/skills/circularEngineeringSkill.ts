@@ -5,7 +5,7 @@ export const SKILL_ZERO_TEXT_RULE =
   "STRICTLY NO text, NO numbers, NO cm labels, NO dimension arrows, NO baked-in part labels like 'TRAY 1', 'BOTTLE 1', or 'STEP 1', NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image.";
 
 export const SKILL_STRICT_NEGATIVE_CONSTRAINTS =
-  "STRICTLY NO thick brick-like walls, NO sharp 90-degree wooden or cardboard box corners, NO oversized planter boxes, NO absurdly shrunken miniature pots, NO floating leaves, NO random green or beige blocks, NO hallucinated 4-compartment grids on an open single-cavity tray, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the main object, NO baked-in text labels like 'TRAY 1', NO numbers, NO dimension arrows.";
+  "STRICTLY NO vertical fluted ridges or ribs along outer tray walls, NO thick brick-like walls, NO sharp 90-degree wooden or cardboard box corners, NO oversized planter boxes, NO absurdly shrunken miniature pots, NO floating leaves, NO random green or beige blocks, NO hallucinated 4-compartment grids on an open single-cavity tray, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the main object, NO baked-in text labels like 'TRAY 1', NO numbers, NO dimension arrows.";
 
 /**
  * Lazy, obvious, or structurally trivial ideas that must NEVER pass the AI/catalog gate.
@@ -119,7 +119,7 @@ export function buildLockedPartSpec(
 
     if (profile === "food_tray") {
       buildParts.push(
-        `${geom || `thin-walled (~1–1.5 mm) ${accentColor ? `${accentColor} ` : "matte/satin black "}thermoformed plastic takeout tray with smoothly rounded corners, flared outward top rim/lip, and shallow waffle/grid-embossed flat bottom (NOT a thick brick box, NO built-in 4-grid compartments)`}${dimTag}`
+        `${geom || `thin-walled (~1–1.5 mm) ${accentColor ? `${accentColor} ` : "matte/satin black "}thermoformed plastic takeout tray with SMOOTH flat sloped outer side walls (NO vertical ribs or fluting on outside walls), smoothly rounded corners, flared outward top rim/lip, and embossed square waffle-grid flat interior bottom clearly visible beneath items (NOT a thick brick box, NO built-in molded grid compartments)`}${dimTag}`
       );
     } else if (profile === "cloth") {
       buildParts.push(
@@ -329,8 +329,13 @@ export function buildVisualIsolationSkillPrompt(
   mode: "sketch" | "realistic"
 ): string {
   const cleanObject = objectDesc.replace(/\.+$/, "").trim();
+  const isTray = /food\s*tray|thermoformed|waffle/i.test(cleanObject);
+  const trayLock = isTray
+    ? " Keep exact thermoformed plastic tray silhouette: thin ~1.2 mm walls, smooth flat sloped outer sides (NO vertical flutes/ribs on side walls), rounded corners, flared outward top lip, and embossed square waffle-grid interior floor visible."
+    : "";
+
   if (mode === "realistic") {
-    return `Photorealistic Scandinavian studio photograph of ${cleanObject}, matching the exact reference sketch geometry, single-object cavity/shape, and orientation. NO upside-down objects, NO merged/fused parts, NO random green/beige blocks, NO hallucinated grid compartments unless built by hand. Crisp bright off-white tabletop (#F4F7F6) and soft plaster wall background, diffused natural window daylight, realistic shadows, tasteful minimal finishing touches. ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} 4:3 composition.`;
+    return `Photorealistic Scandinavian studio photograph of ${cleanObject}, matching the exact reference sketch geometry, single-object cavity/shape, and orientation.${trayLock} NO upside-down objects, NO merged/fused parts, NO random green/beige blocks, NO hallucinated grid compartments unless built by hand. Crisp bright off-white tabletop (#F4F7F6) and soft plaster wall background, diffused natural window daylight, realistic shadows, tasteful minimal finishing touches. ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} 4:3 composition.`;
   }
-  return `Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view of ${cleanObject}. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected or slotted together with realistic gravity and contact points. Preserve exact object geometry (NO hallucinated 4-grid compartments on open trays, NO stray floating blocks). ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} 4:3 composition.`;
+  return `Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view of ${cleanObject}. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected or slotted together with realistic gravity and contact points.${trayLock} Preserve exact object geometry (NO hallucinated 4-grid compartments on open trays, NO stray floating blocks). ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} 4:3 composition.`;
 }

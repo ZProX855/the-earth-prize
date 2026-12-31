@@ -167,6 +167,7 @@ export async function POST(req: Request) {
           previousStepDataUrl: stepNum >= 2 ? body.previous_step_image : undefined,
           expectedAction:
             body.instruction || body.title || `Step ${stepNum}`,
+          expectedFeatures: body.instruction || body.prompt,
           materialSpec: bottleSpec,
           mode: "step",
           stepNumber: stepNum,

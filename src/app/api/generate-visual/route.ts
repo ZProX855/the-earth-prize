@@ -37,6 +37,7 @@ interface JsonVisualRequest {
   slug?: string;
   mode?: VisualMode;
   prompt?: string;
+  description?: string;
   projectTitle?: string;
   visualArchetype?: VisualArchetype;
   itemsDetected?: DetectedWasteItem[];
@@ -111,6 +112,7 @@ export async function POST(req: Request) {
     let slug = "";
     let mode: VisualMode = "sketch";
     let customPrompt = "";
+    let description = "";
     let projectTitle = "";
     let materialVisualSpec = "";
     let itemsDetected: DetectedWasteItem[] = [];
@@ -158,6 +160,7 @@ export async function POST(req: Request) {
       slug = (body.slug ?? "").trim().toLowerCase();
       mode = body.mode === "realistic" ? "realistic" : "sketch";
       customPrompt = (body.prompt ?? "").trim();
+      description = (body.description ?? "").trim();
       projectTitle = (body.projectTitle ?? "").trim();
       materialVisualSpec = (body.materialVisualSpec ?? "").trim();
       itemsDetected = Array.isArray(body.itemsDetected) ? body.itemsDetected : [];
@@ -325,6 +328,8 @@ export async function POST(req: Request) {
           imageDataUrl: result.imageDataUrl,
           expectedAction:
             customPrompt || projectTitle || `${mode} preview for ${slug || "concept"}`,
+          expectedFeatures:
+            customPrompt || description || catalogEntry?.shortDescription,
           materialSpec: materialVisualSpec || catalogEntry?.sketchPrompt,
           mode,
         });

@@ -220,5 +220,16 @@ export function isPhysicallyFeasibleForItems(
     return false;
   }
 
+  // Shallow containers (<= 3.5 cm deep) cannot support deep-rooted plants or large potted planters
+  if (bounds.depthCm <= 3.5) {
+    if (
+      /\b(deep-?rooted|terracotta\s+pot|potted\s+plant|large\s+pot|basil\s+plant|mint\s+plant|tomato|hanging\s+planter)\b/.test(
+        text
+      )
+    ) {
+      return false;
+    }
+  }
+
   return true;
 }

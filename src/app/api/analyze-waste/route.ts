@@ -408,6 +408,22 @@ Return STRICT COMPACT JSON ONLY:
         ? `${usedOnlySpec}${usedOnlySpec.includes("cm") ? "" : sizeClause}`
         : buildLockedPartSpec(itemsDetected, materialVisualSpec);
 
+      // Explicitly surface an extra helper material badge if the concept uses cardboard/cardstock not in the photo
+      let extraMaterialBadge: string | undefined;
+      if ((detectedCounts.cardboard ?? 0) === 0 && /\bcardboard\b/i.test(`${description} ${entry.shortDescription}`)) {
+        extraMaterialBadge =
+          language === "ar" ? "+ يحتاج قطعة كرتون إضافية" : "+ Needs scrap cardboard";
+      } else if (
+        (detectedCounts.paper ?? 0) === 0 &&
+        (detectedCounts.cardboard ?? 0) === 0 &&
+        /\b(?:note\s*card|index\s*card|paper\s*card|cardstock)\b/i.test(
+          `${description} ${entry.shortDescription}`
+        )
+      ) {
+        extraMaterialBadge =
+          language === "ar" ? "+ يحتاج ورقة مقواة إضافية" : "+ Needs spare note card";
+      }
+
       return {
         id: `idea-${entry.slug}-${idx + 1}`,
         slug: entry.slug,
@@ -429,6 +445,7 @@ Return STRICT COMPACT JSON ONLY:
         realisticImage: entry.realisticImage,
         usedSummary: candidate.usedSummary,
         leftoverSummary: candidate.leftoverSummary,
+        extraMaterialBadge,
         materialTags: Object.keys(entry.minMaterials),
         materialVisualSpec: lockedVisualSpec || undefined,
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),

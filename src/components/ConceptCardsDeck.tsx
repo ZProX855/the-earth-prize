@@ -119,6 +119,7 @@ export function ConceptCardsDeck({
           slug,
           mode: "sketch",
           projectTitle: idea.title,
+          description: idea.description,
           materialVisualSpec: idea.materialVisualSpec,
           itemsDetected: itemsDetectedRef.current,
           guidance: 5.0,
@@ -198,27 +199,27 @@ export function ConceptCardsDeck({
 
     if (toGenerate.length === 0) return;
 
-    const concurrency = 2;
-    let cursor = 0;
-    const runWorker = async () => {
-      while (cursor < toGenerate.length) {
-        const nextIdea = toGenerate[cursor++];
-        if (!nextIdea) break;
+    // Serialize Vertex concept sketch generation (1 at a time with 450ms stagger)
+    // to prevent simultaneous regional bursts from triggering 429s or dropped candidates.
+    const runSequential = async () => {
+      for (let idx = 0; idx < toGenerate.length; idx++) {
+        const nextIdea = toGenerate[idx];
+        if (!nextIdea) continue;
+        if (idx > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 450));
+        }
         await generateSketchForIdea(nextIdea);
       }
     };
 
-    void Promise.all(
-      Array.from({ length: Math.min(concurrency, toGenerate.length) }, () =>
-        runWorker()
-      )
-    );
+    void runSequential();
   }, [batchSignature, generateSketchForIdea]);
 
-  // Auto pre-warm Realistic Finish for the currently viewed concept in parallel
-  // using Nano Banana 3 (with local/high-rated cache lookup first) so Blueprint opens instantaneously.
+  // Auto pre-warm Realistic Finish for the currently viewed concept ONLY after
+  // active concept sketches finish settling so requests never collide concurrently.
   useEffect(() => {
     if (!currentIdea) return;
+    if (pendingSlugs.size > 0) return;
     const slug = currentIdea.slug?.trim().toLowerCase() || "";
     if (!slug) return;
     if (getLocalRealisticUrl(slug || currentIdea.title)) return;
@@ -594,6 +595,11 @@ export function ConceptCardsDeck({
                 {currentIdea.usedSummary && (
                   <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
                     {lang === "ar" ? "المستخدم:" : "Used:"} {currentIdea.usedSummary}
+                  </span>
+                )}
+                {currentIdea.extraMaterialBadge && (
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-900">
+                    {currentIdea.extraMaterialBadge}
                   </span>
                 )}
                 {currentIdea.leftoverSummary &&
