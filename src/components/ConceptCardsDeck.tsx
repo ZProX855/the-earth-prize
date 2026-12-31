@@ -14,8 +14,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CustomFocusPanel } from "@/components/CustomFocusPanel";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { getLocalSketchUrl } from "@/lib/conceptAssetManifest";
+import { formatMoreIdeasLabel } from "@/lib/customFocusTags";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -31,6 +33,12 @@ interface ConceptCardsDeckProps {
   ideas: ConceptIdea[];
   itemsDetected: DetectedWasteItem[];
   safetyBadge: string;
+  customTags: string[];
+  draftTags: string[];
+  sizeSanityNote?: string | null;
+  onChangeDraftTags: (nextTags: string[]) => void;
+  onApplyFocusTags: (nextTags: string[]) => void;
+  onBackToAuto: () => void;
   onSelectIdea: (idea: ConceptIdea) => void;
   onSketchGenerated?: (slug: string, dataUrl: string) => void;
   onRefreshIdeas: () => void;
@@ -45,6 +53,12 @@ export function ConceptCardsDeck({
   ideas,
   itemsDetected,
   safetyBadge,
+  customTags,
+  draftTags,
+  sizeSanityNote,
+  onChangeDraftTags,
+  onApplyFocusTags,
+  onBackToAuto,
   onSelectIdea,
   onSketchGenerated,
   onRefreshIdeas,
@@ -316,6 +330,22 @@ export function ConceptCardsDeck({
             ))}
           </div>
         )}
+
+        {/* Custom Focus / Tag Steering Toggle & Drawer */}
+        <div className="mt-3.5 border-t border-[#DCE6E4] pt-3.5">
+          <CustomFocusPanel
+            activeTags={draftTags}
+            onChangeTags={onChangeDraftTags}
+            onApplyTags={onApplyFocusTags}
+            onBackToAuto={onBackToAuto}
+            sizeSanityNote={sizeSanityNote}
+            isLoading={isRefreshing}
+            showApplyButton
+            layoutIdPrefix="deck-focus"
+            t={t}
+            lang={lang}
+          />
+        </div>
       </div>
 
       {/* Swipeable 3-Idea Concept Card Deck */}
@@ -562,7 +592,7 @@ export function ConceptCardsDeck({
         </div>
       </div>
 
-      {/* Prominent Secondary CTA: Else — Show 3 Different Ideas */}
+      {/* Prominent Secondary CTA: More Ideas for [Tag Name] / Show 3 Different Ideas */}
       <motion.button
         type="button"
         whileTap={{ scale: 0.97 }}
@@ -572,9 +602,11 @@ export function ConceptCardsDeck({
       >
         <RefreshCw
           size={14}
-          className={`text-[#119DA4] ${isRefreshing ? "animate-spin" : ""}`}
+          className={`shrink-0 text-[#119DA4] ${isRefreshing ? "animate-spin" : ""}`}
         />
-        <span>{t.studio.concepts.elseDifferentIdeas}</span>
+        <span className="truncate whitespace-nowrap">
+          {formatMoreIdeasLabel(customTags, lang)}
+        </span>
       </motion.button>
     </motion.div>
   );

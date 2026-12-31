@@ -5,6 +5,10 @@ import {
   hasSketchAsset,
 } from "@/lib/conceptAssetManifest";
 import {
+  normalizeFocusTags,
+  scoreIdeaAgainstFocusTags,
+} from "@/lib/customFocusTags";
+import {
   buildVisualIsolationSkillPrompt,
   isLazyOrTrivialIdea,
 } from "@/lib/skills/circularEngineeringSkill";
@@ -56,6 +60,7 @@ export interface CatalogIdeaEntry {
 export interface ScoredCatalogCandidate {
   entry: CatalogIdeaEntry;
   score: number;
+  tagMatchScore: number;
   usedSummary: string;
   leftoverSummary: string;
   usedMaterials: Partial<Record<CatalogMaterialKey, number>>;
@@ -425,6 +430,7 @@ export function evaluateCatalogCompatibility(
   detectedCounts: Partial<Record<CatalogMaterialKey, number>>,
   options: {
     goal?: string;
+    customTags?: string[];
     excludeSet?: Set<string>;
     relaxed?: boolean;
     detectedItems?: DetectedWasteItem[];
@@ -438,6 +444,21 @@ export function evaluateCatalogCompatibility(
   const isDryPaperOnly = keysPresent.every((k) => k === "cardboard" || k === "paper");
   const liquidPlanterRegex =
     /\b(water|liquid|hydro|planter|soil|basin|reservoir|terrarium|herb|vase|irrigator|sprinkler|rinse)\b/i;
+
+  const activeTags = normalizeFocusTags(options.customTags ?? []);
+  const tagMatchScore =
+    activeTags.length > 0
+      ? scoreIdeaAgainstFocusTags(
+          {
+            slug: entry.slug,
+            title: entry.title,
+            description: entry.shortDescription,
+            category: entry.category,
+            archetype: entry.archetype,
+          },
+          activeTags
+        )
+      : 0;
 
   // Hard Disqualifier 0: Reject lazy/trivial concepts (e.g., Twin-Bottle Cardboard Desk Station / uncut bottles in boxes)
   if (
@@ -589,6 +610,13 @@ export function evaluateCatalogCompatibility(
     score += 14;
   }
 
+  // Custom Focus Tag semantic steering boost (dominates unrelated categories when user specifies a goal!)
+  if (tagMatchScore > 0) {
+    score += 160 + tagMatchScore * 2.2;
+  } else if (activeTags.length > 0) {
+    score -= 90;
+  }
+
   // Small freshness jitter so repeated scans feel fresh without overriding high-impact builds
   score += Math.random() * 10;
 
@@ -598,7 +626,7 @@ export function evaluateCatalogCompatibility(
     (options.excludeSet.has(entry.slug.toLowerCase()) ||
       options.excludeSet.has(entry.title.toLowerCase()))
   ) {
-    score -= 120;
+    score -= 260;
   }
 
   // Detect clear plain-English extra items required beyond the uploaded photo
@@ -660,6 +688,7 @@ export function evaluateCatalogCompatibility(
   return {
     entry,
     score,
+    tagMatchScore,
     usedSummary: formatMaterialSummary(usedMaterials) || "Detected items",
     leftoverSummary: formatMaterialSummary(leftoverMaterials) || "None",
     usedMaterials,
@@ -673,9 +702,15 @@ export function evaluateCatalogCompatibility(
 
 export function selectTopCatalogCandidates(
   items: DetectedWasteItem[],
-  options: { goal?: string; excludeTitles?: string[]; limit?: number } = {}
+  options: {
+    goal?: string;
+    customTags?: string[];
+    excludeTitles?: string[];
+    limit?: number;
+  } = {}
 ): ScoredCatalogCandidate[] {
   const counts = normalizeMaterialCounts(items);
+  const customTags = normalizeFocusTags(options.customTags ?? []);
   const excludeSet = new Set(
     (options.excludeTitles ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean)
   );
@@ -684,6 +719,7 @@ export function selectTopCatalogCandidates(
   const scored = IDEA_CATALOG.map((entry) =>
     evaluateCatalogCompatibility(entry, counts, {
       goal: options.goal,
+      customTags,
       excludeSet,
       relaxed: false,
       detectedItems: items,
@@ -696,6 +732,7 @@ export function selectTopCatalogCandidates(
     const relaxedScored = IDEA_CATALOG.map((entry) =>
       evaluateCatalogCompatibility(entry, counts, {
         goal: options.goal,
+        customTags,
         excludeSet,
         relaxed: true,
         detectedItems: items,
@@ -733,7 +770,7 @@ export function selectTopCatalogCandidates(
       usedSlugs.add(candidate.entry.slug);
       usedArchetypes.add(candidate.entry.archetype);
       usedCategories.add(catKey);
-      if (limit === 3 && picked.length >= 1 && predicate === soloPredicate) {
+      if (customTags.length === 0 && limit === 3 && picked.length >= 1 && predicate === soloPredicate) {
         return;
       }
     }
@@ -742,10 +779,14 @@ export function selectTopCatalogCandidates(
   const soloPredicate = (c: ScoredCatalogCandidate) => !c.requiresExtra;
   const creativeExtraPredicate = (c: ScoredCatalogCandidate) => c.requiresExtra;
 
-  // Balanced 3-concept mix when limit === 3:
-  // 1) Top solo-item build (✓ Uses only your item)
-  // 2) Up to 2 creative multi-unit / extra-material builds
-  if (limit === 3) {
+  if (customTags.length > 0) {
+    // When Custom Focus tags are active, prioritize strong semantic matches first!
+    tryPick((c) => c.tagMatchScore > 0, true, false);
+    if (picked.length < limit) tryPick((c) => c.tagMatchScore > 0, false, false);
+  } else if (limit === 3) {
+    // Balanced 3-concept mix for Auto mode:
+    // 1) Top solo-item build (✓ Uses only your item)
+    // 2) Up to 2 creative multi-unit / extra-material builds
     tryPick(soloPredicate, true, true);
     if (picked.length === 0) tryPick(soloPredicate, false, false);
 

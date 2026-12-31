@@ -9,6 +9,13 @@ import {
   parseModelJson,
 } from "@/lib/gemini";
 import {
+  expandSemanticKeywords,
+  getTagSizeSanityNote,
+  normalizeFocusTags,
+  sanitizeFocusTag,
+  scoreIdeaAgainstFocusTags,
+} from "@/lib/customFocusTags";
+import {
   buildUsedOnlyMaterialSpec,
   getCatalogEntryBySlug,
   getPurposeSummaryForEntry,
@@ -26,7 +33,11 @@ import {
   isPhysicallyFeasibleForItems,
   type RawCalibrationPayload,
 } from "@/lib/vision/calibration";
-import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
+import type {
+  ConceptIdea,
+  DetectedWasteItem,
+  VisualArchetype,
+} from "@/types/studio";
 
 export const maxDuration = 60;
 
@@ -45,6 +56,9 @@ interface AnalyzeRequestBody {
     visual_archetype?: VisualArchetype;
   };
   excludeTitles?: string[];
+  excludeIdeas?: string[];
+  customTags?: string[];
+  focusQuery?: string;
 }
 
 export async function POST(req: Request) {
@@ -91,11 +105,26 @@ export async function POST(req: Request) {
       );
     }
 
-    const excludeTitles = Array.isArray(body.excludeTitles)
-      ? body.excludeTitles
+    const rawExcludeList = [
+      ...(Array.isArray(body.excludeTitles) ? body.excludeTitles : []),
+      ...(Array.isArray(body.excludeIdeas) ? body.excludeIdeas : []),
+    ];
+    const excludeTitles = Array.from(
+      new Set(
+        rawExcludeList
           .map((t) => (typeof t === "string" ? t.trim() : ""))
           .filter(Boolean)
-      : [];
+      )
+    );
+
+    const rawFocusInputs = [
+      ...(Array.isArray(body.customTags) ? body.customTags : []),
+      ...(typeof body.focusQuery === "string" && body.focusQuery.trim()
+        ? [body.focusQuery]
+        : []),
+    ];
+    const customTags = normalizeFocusTags(rawFocusInputs);
+    const expandedKeywords = expandSemanticKeywords(customTags);
 
     const catalogSlugIndex = IDEA_CATALOG.filter(
       (e) =>
@@ -117,7 +146,17 @@ export async function POST(req: Request) {
       goal,
       tools,
       excludeTitles,
+      customTags,
     });
+
+    const selectionRuleBlock =
+      customTags.length > 0
+        ? `User Custom Focus Tags: ${customTags.map((t) => `"${t}"`).join(", ")} (related semantic concepts: ${expandedKeywords.slice(0, 14).join(", ")}).
+Suggest 3 UNIQUE, genuinely useful, physically feasible ideas matching this user intent using the detected waste material(s):
+- Prefer matching slugs from our verified catalog whenever they genuinely fit the tag and material: ${catalogSlugIndex}.
+- If fewer than 3 catalog slugs match the requested tag, invent fresh custom ideas with clean slug names prefixed by "custom-" (e.g. "custom-compact-phone-cradle"), setting "extra_needed" if extra cardboard/rubber bands/clips are required for structural strength or size.`
+        : `Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
+${catalogSlugIndex}`;
 
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
 Inspect ALL provided photos carefully:
@@ -127,8 +166,7 @@ Inspect ALL provided photos carefully:
 ${skillBlock}
 Every idea MUST use Grade 6-8 everyday English and include "purpose_summary": 1 short, fresh practical benefit sentence answering "Why build this?" (NEVER repeat the description!).
 
-Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
-${catalogSlugIndex}
+${selectionRuleBlock}
 
 Return STRICT COMPACT JSON ONLY:
 {
@@ -165,12 +203,16 @@ Return STRICT COMPACT JSON ONLY:
       "slug": string,
       "title": string,
       "description": string,
-      "purpose_summary": string
+      "purpose_summary": string,
+      "extra_needed": string,
+      "difficulty": "Easy" | "Medium" | "Hard",
+      "estimated_time_min": number,
+      "waste_diverted_g": number
     }
   ]
 }`;
 
-    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${goal}. Language: ${language}. Inspect all ${images.length} photo(s) carefully, list exact quantities/colors/cm sizes, and pick 3 distinct verified catalog slugs.`;
+    const userPromptText = `Tools: ${tools.join(", ")}. Goal: ${customTags.length > 0 ? `Custom Focus (${customTags.join(", ")})` : goal}. Language: ${language}.${excludeTitles.length > 0 ? ` Exclude already shown: ${excludeTitles.slice(-20).join(", ")}.` : ""} Inspect all ${images.length} photo(s) carefully, list exact quantities/colors/cm sizes, and pick 3 distinct matching ideas.`;
 
     const parts = [
       { text: userPromptText },
@@ -220,6 +262,10 @@ Return STRICT COMPACT JSON ONLY:
         title?: string;
         description?: string;
         purpose_summary?: string;
+        extra_needed?: string;
+        difficulty?: string;
+        estimated_time_min?: number;
+        waste_diverted_g?: number;
       }>;
     }
 
@@ -283,12 +329,14 @@ Return STRICT COMPACT JSON ONLY:
       parsed.material_visual_spec?.trim() ||
       "standard 600ml clear PET bottle with horizontal ribs and screw cap";
 
-    // Score & verify ALL catalog ideas against real detected materials & quantities
+    // Score & verify ALL catalog ideas against real detected materials, quantities & custom tags
     // Enforces strict requiredMaterials ⊆ detectedMaterials (zero wrong-material ideas!)
     const detectedCounts = normalizeMaterialCounts(itemsDetected);
     const hasPetBottle = (detectedCounts.pet_bottle ?? 0) > 0;
+    const sizeSanityNote = getTagSizeSanityNote(customTags, itemsDetected, language);
     const topCompatible = selectTopCatalogCandidates(itemsDetected, {
       goal,
+      customTags,
       excludeTitles,
       limit: 12,
     });
@@ -306,18 +354,20 @@ Return STRICT COMPACT JSON ONLY:
       { title?: string; description?: string; purposeSummary?: string }
     >();
 
-    // Build balanced 3-concept mix: 1 concept using ONLY user's item(s) + 2 higher-value concepts
-    // (multiple identical units or 1–2 common household extras), keeping distinct categories/archetypes.
+    // Optional custom AI ideas (only used when Custom Focus tags are active and catalog has <3 tag matches)
+    const customAiIdeas: ConceptIdea[] = [];
+
+    // Build balanced 3-concept mix:
+    // - Auto mode: 1 solo-item concept + 2 multi-unit/extra-material concepts
+    // - Custom Focus mode: prioritize semantic tag matches (pre-made catalog first, then live Vertex AI custom ideas)
     const soloBucket: typeof topCompatible = [];
     const extraBucket: typeof topCompatible = [];
+    const matchedTagBucket: typeof topCompatible = [];
 
     // Collect valid AI-selected candidates first
     for (const rawIdea of parsed.ideas ?? []) {
       const slug = rawIdea.slug?.trim().toLowerCase();
       if (!slug) continue;
-      const verified = getCatalogEntryBySlug(slug);
-      const scored = compatibleBySlug.get(slug);
-      if (!verified || !scored) continue;
       if (
         !hasPetBottle &&
         /\b(pet\s*bottle|bottle)\b/i.test(
@@ -332,30 +382,155 @@ Return STRICT COMPACT JSON ONLY:
           title: rawIdea.title,
           description: rawIdea.description,
           purposeSummary: rawIdea.purpose_summary,
-        }) ||
-        !isPhysicallyFeasibleForItems(
-          `${slug} ${rawIdea.title || ""} ${rawIdea.description || ""}`,
-          itemsDetected
-        )
+        })
       ) {
         continue;
       }
-      if (excludeSet.has(slug)) continue;
+      if (
+        excludeSet.has(slug) ||
+        (rawIdea.title && excludeSet.has(rawIdea.title.trim().toLowerCase()))
+      ) {
+        continue;
+      }
 
-      localizedTextBySlug.set(slug, {
-        title: rawIdea.title?.trim(),
-        description: rawIdea.description?.trim(),
-        purposeSummary: rawIdea.purpose_summary?.trim(),
-      });
-      if (scored.requiresExtra) {
-        extraBucket.push(scored);
-      } else {
-        soloBucket.push(scored);
+      const verified = getCatalogEntryBySlug(slug);
+      const scored = compatibleBySlug.get(slug);
+
+      if (verified && scored) {
+        if (
+          !isPhysicallyFeasibleForItems(
+            `${slug} ${rawIdea.title || ""} ${rawIdea.description || ""}`,
+            itemsDetected
+          )
+        ) {
+          continue;
+        }
+        localizedTextBySlug.set(slug, {
+          title: rawIdea.title?.trim(),
+          description: rawIdea.description?.trim(),
+          purposeSummary: rawIdea.purpose_summary?.trim(),
+        });
+        if (customTags.length > 0 && scored.tagMatchScore > 0) {
+          matchedTagBucket.push(scored);
+        } else if (scored.requiresExtra) {
+          extraBucket.push(scored);
+        } else {
+          soloBucket.push(scored);
+        }
+        continue;
+      }
+
+      // Allow clean semantic custom idea when user explicitly chose a Custom Focus tag
+      if (customTags.length > 0 && rawIdea.title?.trim() && rawIdea.description?.trim()) {
+        const cleanTitle = sanitizeFocusTag(rawIdea.title.trim());
+        const customSlug = `custom-${cleanTitle
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 40)}`;
+        if (
+          !customSlug ||
+          customSlug === "custom-" ||
+          excludeSet.has(customSlug) ||
+          customAiIdeas.some((c) => c.slug === customSlug)
+        ) {
+          continue;
+        }
+        const rawExtra = rawIdea.extra_needed?.trim();
+        const combinedFitText = `${customSlug} ${rawIdea.title} ${rawIdea.description}`;
+        const physicallyFits = isPhysicallyFeasibleForItems(
+          combinedFitText,
+          itemsDetected
+        );
+        const derivedExtra =
+          rawExtra ||
+          (!physicallyFits
+            ? language === "ar"
+              ? "كرتون مقوّى إضافي للتثبيت"
+              : "extra cardboard support"
+            : undefined);
+        const baseSpec =
+          buildLockedPartSpec(itemsDetected, materialVisualSpec) ||
+          materialVisualSpec;
+        const wasteG = Number(rawIdea.waste_diverted_g);
+        const estMin = Number(rawIdea.estimated_time_min);
+        const diffRaw = rawIdea.difficulty?.toLowerCase();
+        const difficulty: "Easy" | "Medium" | "Hard" =
+          diffRaw === "hard" ? "Hard" : diffRaw === "medium" ? "Medium" : "Easy";
+        const defaultArch: VisualArchetype = detectedCounts.food_tray
+          ? "food_tray_organizer"
+          : detectedCounts.cardboard
+            ? "cardboard_desk_tray"
+            : detectedCounts.pet_bottle
+              ? "desk_caddy"
+              : "desk_caddy";
+        const usedSummary = itemsDetected
+          .slice(0, 2)
+          .map((i) => `${i.quantity ?? 1}× ${i.label}`)
+          .join(", ");
+        const matchScore = scoreIdeaAgainstFocusTags(
+          {
+            slug: customSlug,
+            title: rawIdea.title,
+            description: rawIdea.description,
+            category: customTags[0] || "Custom Focus",
+            archetype: defaultArch,
+          },
+          customTags
+        );
+        if (matchScore > 0 || customTags.length > 0) {
+          customAiIdeas.push({
+            id: `idea-${customSlug}-${customAiIdeas.length + 1}`,
+            slug: customSlug,
+            seed_id: customSlug,
+            category: customTags[0] || "Custom Focus",
+            title: rawIdea.title.trim(),
+            description: rawIdea.description.trim(),
+            purposeSummary:
+              rawIdea.purpose_summary?.trim() ||
+              `Built directly for your ${customTags[0]} goal using your scanned material.`,
+            visual_archetype: defaultArch,
+            difficulty,
+            estimated_time_min:
+              Number.isFinite(estMin) && estMin >= 5 && estMin <= 120
+                ? Math.round(estMin)
+                : 15,
+            waste_diverted_g:
+              Number.isFinite(wasteG) && wasteG >= 20 && wasteG <= 2000
+                ? Math.round(wasteG)
+                : 90,
+            co2_prevented_g: Math.round(
+              (Number.isFinite(wasteG) && wasteG >= 20 ? wasteG : 90) * 2.4
+            ),
+            visual_prompt: baseSpec
+              ? `Parts strictly used: ${baseSpec}. ${rawIdea.title.trim()} — ${rawIdea.description.trim()}`
+              : `${rawIdea.title.trim()} — ${rawIdea.description.trim()}`,
+            fallback_image: "",
+            sketchImage: undefined,
+            realisticImage: undefined,
+            usedSummary: usedSummary || "Detected items",
+            leftoverSummary: "None",
+            extraMaterialBadge: derivedExtra
+              ? language === "ar"
+                ? `+ يحتاج: ${derivedExtra}`
+                : `+ Needs: ${derivedExtra}`
+              : undefined,
+            usesOnlyDetected: !derivedExtra,
+            materialTags: Object.keys(detectedCounts),
+            materialVisualSpec: baseSpec || undefined,
+            scene_objects: normalizeSceneObjects(undefined, itemsDetected),
+          });
+        }
       }
     }
 
     // Append catalog-ranked compatible items as fallbacks
     for (const candidate of topCompatible) {
+      if (customTags.length > 0 && candidate.tagMatchScore > 0) {
+        if (!matchedTagBucket.some((c) => c.entry.slug === candidate.entry.slug)) {
+          matchedTagBucket.push(candidate);
+        }
+      }
       if (candidate.requiresExtra) {
         if (!extraBucket.some((c) => c.entry.slug === candidate.entry.slug)) {
           extraBucket.push(candidate);
@@ -387,21 +562,23 @@ Return STRICT COMPACT JSON ONLY:
       }
     };
 
-    // Slot 1: top solo-item build (✓ Uses only your item)
-    pushUnique(soloBucket, 1, true, true);
-    if (chosenCandidates.length < 1) pushUnique(soloBucket, 1, false, false);
+    if (customTags.length > 0) {
+      // Custom Focus: pick strongest semantic catalog matches first (instant pre-made assets!)
+      pushUnique(matchedTagBucket, 3, false, true);
+      if (chosenCandidates.length < 3) pushUnique(matchedTagBucket, 3, false, false);
+    } else {
+      // Auto mode: Slot 1 solo-item build + Slots 2–3 creative multi-unit / extra-material builds
+      pushUnique(soloBucket, 1, true, true);
+      if (chosenCandidates.length < 1) pushUnique(soloBucket, 1, false, false);
 
-    // Slots 2–3: two creative multi-unit / extra-material builds
-    pushUnique(extraBucket, 3, true, true);
-    if (chosenCandidates.length < 3) pushUnique(extraBucket, 3, false, true);
-    if (chosenCandidates.length < 3) pushUnique(extraBucket, 3, false, false);
+      pushUnique(extraBucket, 3, true, true);
+      if (chosenCandidates.length < 3) pushUnique(extraBucket, 3, false, true);
+      if (chosenCandidates.length < 3) pushUnique(extraBucket, 3, false, false);
+    }
 
-    // Final safety fill if fewer than 2 extra-material concepts exist
-    if (chosenCandidates.length < 3) pushUnique(topCompatible, 3, true, true);
-    if (chosenCandidates.length < 3) pushUnique(topCompatible, 3, false, true);
-    if (chosenCandidates.length < 3) pushUnique(topCompatible, 3, false, false);
-
-    const ideas = chosenCandidates.slice(0, 3).map((candidate, idx) => {
+    const catalogIdeas: ConceptIdea[] = chosenCandidates
+      .slice(0, 3)
+      .map((candidate, idx) => {
       const entry = candidate.entry;
       const aiCopy = localizedTextBySlug.get(entry.slug);
       const useLocalizedCopy = language === "ar" && Boolean(aiCopy?.title);
@@ -463,8 +640,85 @@ Return STRICT COMPACT JSON ONLY:
       };
     });
 
+    // Hybrid merge: fill remaining slots under Custom Focus with live Vertex AI custom ideas first,
+    // then remaining general catalog ideas only if still under 3.
+    const ideas: ConceptIdea[] = [...catalogIdeas];
+    if (customTags.length > 0 && ideas.length < 3) {
+      for (const customIdea of customAiIdeas) {
+        if (ideas.length >= 3) break;
+        if (ideas.some((i) => i.slug === customIdea.slug)) continue;
+        ideas.push(customIdea);
+      }
+    }
+
+    if (ideas.length < 3) {
+      const remainingPool = topCompatible.filter(
+        (c) => !ideas.some((i) => i.slug === c.entry.slug)
+      );
+      for (const candidate of remainingPool) {
+        if (ideas.length >= 3) break;
+        const entry = candidate.entry;
+        const aiCopy = localizedTextBySlug.get(entry.slug);
+        const useLocalizedCopy = language === "ar" && Boolean(aiCopy?.title);
+        const title = useLocalizedCopy ? aiCopy!.title! : entry.title;
+        const description = useLocalizedCopy
+          ? aiCopy?.description || entry.shortDescription
+          : entry.shortDescription;
+        const difficulty: "Easy" | "Medium" | "Hard" =
+          entry.maxComplexity === "hard"
+            ? "Hard"
+            : entry.maxComplexity === "medium"
+              ? "Medium"
+              : "Easy";
+        const usedOnlySpec =
+          buildUsedOnlyMaterialSpec(entry.minMaterials, itemsDetected) ||
+          buildLockedPartSpec(itemsDetected, materialVisualSpec);
+        const sizeClause = calibrated?.summaryText
+          ? ` (measured size ${calibrated.summaryText})`
+          : "";
+        const lockedVisualSpec = usedOnlySpec
+          ? `${usedOnlySpec}${usedOnlySpec.includes("cm") ? "" : sizeClause}`
+          : buildLockedPartSpec(itemsDetected, materialVisualSpec);
+        const extraMaterialBadge = candidate.requiresExtra
+          ? language === "ar"
+            ? `+ يحتاج: ${candidate.extraNeededAr || candidate.extraNeededEn}`
+            : `+ Needs: ${candidate.extraNeededEn}`
+          : undefined;
+        ideas.push({
+          id: `idea-${entry.slug}-${ideas.length + 1}`,
+          slug: entry.slug,
+          seed_id: entry.slug,
+          category: entry.category,
+          title,
+          description,
+          purposeSummary: getPurposeSummaryForEntry(entry, aiCopy?.purposeSummary),
+          visual_archetype: entry.archetype,
+          difficulty,
+          estimated_time_min: entry.estimatedMinutes,
+          waste_diverted_g: entry.wasteDivertedG,
+          co2_prevented_g: entry.co2PreventedG,
+          visual_prompt: lockedVisualSpec
+            ? `Parts strictly used: ${lockedVisualSpec}. ${entry.sketchPrompt}`
+            : entry.sketchPrompt,
+          fallback_image: entry.sketchImage || "",
+          sketchImage: entry.sketchImage,
+          realisticImage: entry.realisticImage,
+          usedSummary: candidate.usedSummary,
+          leftoverSummary: candidate.leftoverSummary,
+          extraMaterialBadge,
+          usesOnlyDetected: !candidate.requiresExtra,
+          materialTags: Object.keys(entry.minMaterials),
+          materialVisualSpec: lockedVisualSpec || undefined,
+          scene_objects: normalizeSceneObjects(undefined, itemsDetected),
+        });
+      }
+    }
+
     return NextResponse.json({
       fallback: false,
+      focusMode: customTags.length > 0 ? "custom" : "auto",
+      activeTags: customTags,
+      sizeSanityNote,
       material_visual_spec: materialVisualSpec,
       items_detected: itemsDetected,
       safety_status: {

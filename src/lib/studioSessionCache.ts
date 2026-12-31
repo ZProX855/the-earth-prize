@@ -1,4 +1,14 @@
-import type { BlueprintPlan } from "@/types/studio";
+import type { BlueprintPlan, ConceptIdea, DetectedWasteItem } from "@/types/studio";
+
+export interface CachedConceptsBatchPayload {
+  ideas: ConceptIdea[];
+  itemsDetected: DetectedWasteItem[];
+  safetyBadge: string;
+  activeTags: string[];
+  batchIndex: number;
+  materialVisualSpec?: string;
+  sizeSanityNote?: string | null;
+}
 
 const SESSION_CACHE_PREFIX = "circular_studio_session_v1:";
 
@@ -6,6 +16,7 @@ const memoryVisualCache = new Map<string, string>();
 const memoryStepCache = new Map<string, string>();
 const memoryStepOwner = new Map<string, string>();
 const memoryBlueprintCache = new Map<string, BlueprintPlan>();
+const memoryConceptsCache = new Map<string, CachedConceptsBatchPayload>();
 
 function safeSessionGet(key: string): string | null {
   if (typeof window === "undefined") return null;
@@ -183,6 +194,50 @@ export function setCachedBlueprint(
   }
 }
 
+function conceptsKey(
+  sessionId: string,
+  normalizedTagsKey: string,
+  batchIndex: number
+): string {
+  return `ideas::${sessionId}::${normalizedTagsKey || "auto"}::${batchIndex}`;
+}
+
+export function getCachedConceptsBatch(
+  sessionId: string,
+  normalizedTagsKey: string,
+  batchIndex: number
+): CachedConceptsBatchPayload | undefined {
+  if (!sessionId) return undefined;
+  const k = conceptsKey(sessionId, normalizedTagsKey, batchIndex);
+  const mem = memoryConceptsCache.get(k);
+  if (mem) return mem;
+  const raw = safeSessionGet(k);
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as CachedConceptsBatchPayload;
+    memoryConceptsCache.set(k, parsed);
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+export function setCachedConceptsBatch(
+  sessionId: string,
+  normalizedTagsKey: string,
+  batchIndex: number,
+  payload: CachedConceptsBatchPayload
+): void {
+  if (!sessionId) return;
+  const k = conceptsKey(sessionId, normalizedTagsKey, batchIndex);
+  memoryConceptsCache.set(k, payload);
+  try {
+    safeSessionSet(k, JSON.stringify(payload));
+  } catch {
+    // Already caught inside safeSessionSet
+  }
+}
+
 export function clearSessionAssets(sessionId: string): void {
   if (!sessionId) return;
   for (const key of Array.from(memoryVisualCache.keys())) {
@@ -197,6 +252,9 @@ export function clearSessionAssets(sessionId: string): void {
   }
   for (const key of Array.from(memoryBlueprintCache.keys())) {
     if (key.includes(`::${sessionId}::`)) memoryBlueprintCache.delete(key);
+  }
+  for (const key of Array.from(memoryConceptsCache.keys())) {
+    if (key.includes(`::${sessionId}::`)) memoryConceptsCache.delete(key);
   }
   if (typeof window !== "undefined") {
     try {

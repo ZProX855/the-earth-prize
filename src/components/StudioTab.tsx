@@ -22,6 +22,7 @@ import { useCallback, useRef, useState } from "react";
 import { AiBlueprintLoader } from "@/components/AiBlueprintLoader";
 import { BlueprintCarousel } from "@/components/BlueprintCarousel";
 import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
+import { CustomFocusPanel } from "@/components/CustomFocusPanel";
 import { SmartImage } from "@/components/SmartImage";
 import {
   buildMockFallbackBlueprint,
@@ -30,6 +31,11 @@ import {
   SAMPLE_MATERIALS,
   TOOL_OPTIONS,
 } from "@/data/mockData";
+import {
+  getNormalizedTagsCacheKey,
+  getTagSizeSanityNote,
+  normalizeFocusTags,
+} from "@/lib/customFocusTags";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import {
   EASE_EDITORIAL,
@@ -40,8 +46,10 @@ import {
 import {
   clearSessionAssets,
   getCachedBlueprint,
+  getCachedConceptsBatch,
   getCachedConceptVisual,
   setCachedBlueprint,
+  setCachedConceptsBatch,
   setCachedConceptVisual,
 } from "@/lib/studioSessionCache";
 import type {
@@ -221,7 +229,12 @@ export function StudioTab({
   const [toolLevel, setToolLevel] = useState<ToolOption>("Scissors + Glue");
   const [goal, setGoal] = useState<GoalOption>("Auto");
 
-  // Stage 4: 3 Concepts state
+  // Stage 4: 3 Concepts state + Custom Focus / Tag Steering
+  const [customTags, setCustomTags] = useState<string[]>([]);
+  const [draftTags, setDraftTags] = useState<string[]>([]);
+  const [tagBatchIndices, setTagBatchIndices] = useState<Record<string, number>>({});
+  const [tagExclusions, setTagExclusions] = useState<Record<string, string[]>>({});
+  const [sizeSanityNote, setSizeSanityNote] = useState<string | null>(null);
   const [conceptIdeas, setConceptIdeas] = useState<ConceptIdea[]>([]);
   const [shownIdeaTitles, setShownIdeaTitles] = useState<string[]>([]);
   const [conceptsBatchKey, setConceptsBatchKey] = useState(0);
@@ -265,6 +278,9 @@ export function StudioTab({
     setSessionId(
       `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
     );
+    setTagBatchIndices({});
+    setTagExclusions({});
+    setSizeSanityNote(null);
     setConceptIdeas([]);
     setChosenIdea(null);
     setAnalysisError(null);
@@ -327,14 +343,58 @@ export function StudioTab({
   );
 
   const fetchIdeasBatch = useCallback(
-    async (excludeList: string[]) => {
+    async (
+      excludeList: string[],
+      options?: {
+        tagsOverride?: string[];
+        batchIndexOverride?: number;
+        forceRefresh?: boolean;
+      }
+    ) => {
+      const targetTags = normalizeFocusTags(
+        options?.tagsOverride ?? customTags
+      );
+      const cacheKey = getNormalizedTagsCacheKey(targetTags);
+      const targetBatchIndex =
+        options?.batchIndexOverride ?? tagBatchIndices[cacheKey] ?? 0;
+
+      // Return cached batch instantaneously when switching back to a previously visited tag!
+      if (!options?.forceRefresh) {
+        const cached = getCachedConceptsBatch(
+          sessionId,
+          cacheKey,
+          targetBatchIndex
+        );
+        if (cached && cached.ideas.length > 0) {
+          setCustomTags(targetTags);
+          setDraftTags(targetTags);
+          setDetectedItems(cached.itemsDetected);
+          setSafetyBadge(cached.safetyBadge);
+          setSizeSanityNote(
+            cached.sizeSanityNote ??
+              getTagSizeSanityNote(targetTags, cached.itemsDetected, lang)
+          );
+          setConceptIdeas(cached.ideas);
+          setConceptsBatchKey((k) => k + 1);
+          setAnalysisError(null);
+          setStage(4);
+          return;
+        }
+      }
+
+      setCustomTags(targetTags);
+      setDraftTags(targetTags);
+      setTagBatchIndices((prev) => ({ ...prev, [cacheKey]: targetBatchIndex }));
       setLoaderMode("ideas");
       setStage(3);
       setAnalysisError(null);
 
-      const mergedExclusions = Array.from(
-        new Set([...loadSeenIdeaExclusions(), ...excludeList])
-      ).slice(-45);
+      const perTagSeen = tagExclusions[cacheKey] ?? [];
+      const baseExclusions =
+        targetTags.length > 0
+          ? [...perTagSeen, ...excludeList]
+          : [...loadSeenIdeaExclusions(), ...excludeList];
+      const mergedExclusions = Array.from(new Set(baseExclusions)).slice(-45);
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 55000);
@@ -351,7 +411,9 @@ export function StudioTab({
             tools: [toolLevel],
             goal,
             language: lang,
+            customTags: targetTags,
             excludeTitles: mergedExclusions,
+            excludeIdeas: mergedExclusions,
           }),
         });
 
@@ -364,20 +426,70 @@ export function StudioTab({
 
         if (data.fallback) {
           const mock = buildMockIdeas(selectedSample, goal, lang, mergedExclusions);
+          const nextNote = getTagSizeSanityNote(
+            targetTags,
+            mock.items_detected,
+            lang
+          );
           setDetectedItems(mock.items_detected);
           setSafetyBadge(mock.safety_status.badge);
+          setSizeSanityNote(nextNote);
           setConceptIdeas(mock.ideas);
           persistNewExclusions(mock.ideas);
+          setTagExclusions((prev) => ({
+            ...prev,
+            [cacheKey]: Array.from(
+              new Set([
+                ...(prev[cacheKey] ?? []),
+                ...mock.ideas.flatMap((i) => [i.title, i.slug || ""]).filter(Boolean),
+              ])
+            ).slice(-45),
+          }));
+          setCachedConceptsBatch(sessionId, cacheKey, targetBatchIndex, {
+            ideas: mock.ideas,
+            itemsDetected: mock.items_detected,
+            safetyBadge: mock.safety_status.badge,
+            activeTags: targetTags,
+            batchIndex: targetBatchIndex,
+            sizeSanityNote: nextNote,
+          });
           setConceptsBatchKey((k) => k + 1);
           setStage(4);
           return;
         }
 
         const nextIdeas: ConceptIdea[] = data.ideas ?? [];
-        setDetectedItems(data.items_detected ?? []);
-        setSafetyBadge(data.safety_status?.badge || "Safety Checked");
+        const nextDetected: DetectedWasteItem[] = data.items_detected ?? [];
+        const nextSafety = data.safety_status?.badge || "Safety Checked";
+        const nextNote: string | null =
+          typeof data.sizeSanityNote === "string"
+            ? data.sizeSanityNote
+            : getTagSizeSanityNote(targetTags, nextDetected, lang);
+        setDetectedItems(nextDetected);
+        setSafetyBadge(nextSafety);
+        setSizeSanityNote(nextNote);
         setConceptIdeas(nextIdeas);
-        persistNewExclusions(nextIdeas);
+        if (targetTags.length === 0) {
+          persistNewExclusions(nextIdeas);
+        }
+        setTagExclusions((prev) => ({
+          ...prev,
+          [cacheKey]: Array.from(
+            new Set([
+              ...(prev[cacheKey] ?? []),
+              ...nextIdeas.flatMap((i) => [i.title, i.slug || ""]).filter(Boolean),
+            ])
+          ).slice(-45),
+        }));
+        setCachedConceptsBatch(sessionId, cacheKey, targetBatchIndex, {
+          ideas: nextIdeas,
+          itemsDetected: nextDetected,
+          safetyBadge: nextSafety,
+          activeTags: targetTags,
+          batchIndex: targetBatchIndex,
+          materialVisualSpec: data.material_visual_spec,
+          sizeSanityNote: nextNote,
+        });
         setConceptsBatchKey((k) => k + 1);
         setStage(4);
       } catch (err) {
@@ -398,6 +510,10 @@ export function StudioTab({
       }
     },
     [
+      customTags,
+      tagBatchIndices,
+      tagExclusions,
+      sessionId,
       getPayloadImages,
       persistNewExclusions,
       toolLevel,
@@ -410,16 +526,64 @@ export function StudioTab({
   );
 
   const handleExploreIdeas = useCallback(() => {
-    void fetchIdeasBatch(shownIdeaTitles);
-  }, [fetchIdeasBatch, shownIdeaTitles]);
+    const clean = normalizeFocusTags(draftTags);
+    const cacheKey = getNormalizedTagsCacheKey(clean);
+    const batchIdx = tagBatchIndices[cacheKey] ?? 0;
+    const perTagSeen = tagExclusions[cacheKey] ?? [];
+    void fetchIdeasBatch(clean.length > 0 ? perTagSeen : shownIdeaTitles, {
+      tagsOverride: clean,
+      batchIndexOverride: batchIdx,
+    });
+  }, [draftTags, tagBatchIndices, tagExclusions, fetchIdeasBatch, shownIdeaTitles]);
+
+  const handleApplyFocusTags = useCallback(
+    (nextTags: string[]) => {
+      const clean = normalizeFocusTags(nextTags);
+      const cacheKey = getNormalizedTagsCacheKey(clean);
+      const batchIdx = tagBatchIndices[cacheKey] ?? 0;
+      const perTagSeen = tagExclusions[cacheKey] ?? [];
+      void fetchIdeasBatch(perTagSeen, {
+        tagsOverride: clean,
+        batchIndexOverride: batchIdx,
+      });
+    },
+    [tagBatchIndices, tagExclusions, fetchIdeasBatch]
+  );
+
+  const handleBackToAutoIdeas = useCallback(() => {
+    setDraftTags([]);
+    if (customTags.length === 0) return;
+    const autoKey = getNormalizedTagsCacheKey([]);
+    const autoBatch = tagBatchIndices[autoKey] ?? 0;
+    void fetchIdeasBatch(shownIdeaTitles, {
+      tagsOverride: [],
+      batchIndexOverride: autoBatch,
+    });
+  }, [customTags.length, tagBatchIndices, fetchIdeasBatch, shownIdeaTitles]);
 
   const handleShowDifferentIdeas = useCallback(() => {
-    clearSessionAssets(sessionId);
-    setSessionId(
-      `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const cacheKey = getNormalizedTagsCacheKey(customTags);
+    const nextBatchIndex = (tagBatchIndices[cacheKey] ?? 0) + 1;
+    const existingExclusions = Array.from(
+      new Set([
+        ...(tagExclusions[cacheKey] ?? []),
+        ...conceptIdeas.flatMap((i) => [i.title, i.slug || ""]).filter(Boolean),
+        ...(customTags.length === 0 ? shownIdeaTitles : []),
+      ])
     );
-    void fetchIdeasBatch(shownIdeaTitles);
-  }, [fetchIdeasBatch, sessionId, shownIdeaTitles]);
+    void fetchIdeasBatch(existingExclusions, {
+      tagsOverride: customTags,
+      batchIndexOverride: nextBatchIndex,
+      forceRefresh: true,
+    });
+  }, [
+    customTags,
+    tagBatchIndices,
+    tagExclusions,
+    conceptIdeas,
+    shownIdeaTitles,
+    fetchIdeasBatch,
+  ]);
 
   const handleGenerateBlueprintForIdea = useCallback(
     async (idea: ConceptIdea) => {
@@ -584,6 +748,11 @@ export function StudioTab({
     setStage(1);
     setUploadedPhotos([]);
     setActivePhotoIdx(0);
+    setCustomTags([]);
+    setDraftTags([]);
+    setTagBatchIndices({});
+    setTagExclusions({});
+    setSizeSanityNote(null);
     setConceptIdeas([]);
     setChosenIdea(null);
     setAnalysisError(null);
@@ -1143,6 +1312,17 @@ export function StudioTab({
                       })}
                     </div>
                   </div>
+                  {/* Custom Focus / Tag Steering inside Step 2 */}
+                  <div className="mt-6 border-t border-[#DCE6E4] pt-5">
+                    <CustomFocusPanel
+                      activeTags={draftTags}
+                      onChangeTags={setDraftTags}
+                      sizeSanityNote={sizeSanityNote}
+                      layoutIdPrefix="step2-focus"
+                      t={t}
+                      lang={lang}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex gap-2.5">
@@ -1226,11 +1406,17 @@ export function StudioTab({
             {/* STAGE 4: 3 Realistic Concept Cards */}
             {stage === 4 && (
               <ConceptCardsDeck
-                key={`concepts-batch-${sessionId}-${conceptsBatchKey}`}
+                key={`concepts-batch-${sessionId}-${getNormalizedTagsCacheKey(customTags)}-${conceptsBatchKey}`}
                 sessionId={sessionId}
                 ideas={conceptIdeas}
                 itemsDetected={detectedItems}
                 safetyBadge={safetyBadge}
+                customTags={customTags}
+                draftTags={draftTags}
+                sizeSanityNote={sizeSanityNote}
+                onChangeDraftTags={setDraftTags}
+                onApplyFocusTags={handleApplyFocusTags}
+                onBackToAuto={handleBackToAutoIdeas}
                 onSelectIdea={handleGenerateBlueprintForIdea}
                 onSketchGenerated={(slug, dataUrl) => {
                   setCachedConceptVisual(sessionId, slug, "sketch", dataUrl);

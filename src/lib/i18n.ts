@@ -75,6 +75,18 @@ export interface Translations {
       renderingPreview: string;
       wasteSaved: string;
     };
+    focus: {
+      autoIdeas: string;
+      customFocus: string;
+      inputPlaceholder: string;
+      addBtn: string;
+      selectedLabel: string;
+      clearBackToAuto: string;
+      presetLabel: string;
+      showAll: string;
+      showLess: string;
+      pickTagPrompt: string;
+    };
     blueprint: {
       cardInventory: string;
       cardMeasureMark: string;
@@ -268,6 +280,18 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         backToConstraints: "Adjust Tools",
         renderingPreview: "Styling concept preview…",
         wasteSaved: "waste saved",
+      },
+      focus: {
+        autoIdeas: "Auto Ideas",
+        customFocus: "Choose What to Build",
+        inputPlaceholder: "Type a goal, e.g. Device Holder, Desk Storage…",
+        addBtn: "Add",
+        selectedLabel: "Active Focus",
+        clearBackToAuto: "Clear / Back to Auto",
+        presetLabel: "Popular Categories",
+        showAll: "Show all tags",
+        showLess: "Show less",
+        pickTagPrompt: "Pick or type a tag above",
       },
       blueprint: {
         cardInventory: "Parts Inventory",
@@ -469,6 +493,18 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
         backToConstraints: "تعديل الأدوات",
         renderingPreview: "جاري تنسيق صورة الفكرة…",
         wasteSaved: "مخلفات موفرة",
+      },
+      focus: {
+        autoIdeas: "أفكار تلقائية",
+        customFocus: "اختر ماذا تصنع",
+        inputPlaceholder: "اكتب هدفك مثل: حامل أجهزة، تنظيم المكتب…",
+        addBtn: "إضافة",
+        selectedLabel: "التركيز النشط",
+        clearBackToAuto: "مسح / العودة للتلقائي",
+        presetLabel: "فئات جاهزة",
+        showAll: "عرض كل الفئات",
+        showLess: "عرض أقل",
+        pickTagPrompt: "اختر أو اكتب فئة أعلاه",
       },
       blueprint: {
         cardInventory: "جرد الأجزاء",

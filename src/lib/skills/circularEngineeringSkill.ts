@@ -222,11 +222,24 @@ export function buildIdeaAnalysisSkillPrompt(options: {
   goal: string;
   tools: string[];
   excludeTitles: string[];
+  customTags?: string[];
+  sizeSanityNote?: string | null;
 }): string {
   const rotationHint = CREATIVE_CATEGORY_ROTATION.join(", ");
   const exclusionClause =
     options.excludeTitles.length > 0
       ? `\nROTATION & ANTI-REPEAT GATE (already shown — do NOT repeat): ${options.excludeTitles.slice(-30).join(" | ")}.`
+      : "";
+  const activeTags = (options.customTags ?? [])
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const customFocusClause =
+    activeTags.length > 0
+      ? `\nCUSTOM USER FOCUS / SEMANTIC EXPANSION (HIGHEST PRIORITY):
+   - The user explicitly chose to build: ${activeTags.map((t) => `"${t}"`).join(", ")}.
+   - Interpret these tags SEMANTICALLY (NOT literal string matching only)! Example: "Device Holder" -> Phone Stand, Tablet Holder, Laptop Riser, Headphone Stand, Watch Stand, Sound Amplifier, or Charging Dock.
+   - Return 3 DISTINCT, genuinely useful ideas matching this user intent using the detected waste material(s).
+   - If the requested item exceeds the coin-calibrated dimensions of the detected material, EITHER offer realistic compact builds matching the same intent OR clearly note extra cardboard/materials needed (never pretend a tiny ~9×11.5 cm tray can hold a full laptop alone!).${options.sizeSanityNote ? `\n   - SIZE SANITY NOTE: ${options.sizeSanityNote}` : ""}`
       : "";
 
   return `CIRCULAR ENGINEERING SKILL (MANDATORY):
@@ -244,11 +257,11 @@ export function buildIdeaAnalysisSkillPrompt(options: {
    - REQUIRED MATERIALS SUBSET RULE: Obey \`requiredMaterials ⊆ detectedMaterials\`. NEVER suggest PET Bottle concepts when a Black Food Tray, Cardboard Box, Tin Can, or Cloth is uploaded!
    - Extract exact "geometry_features" and "material_visual_spec" matching ONLY the real uploaded shape (e.g., "1 single open matte black rectangular tray with rounded corners and flat waffle-textured bottom, NO built-in 4-grid compartments"). Ignore any calibration coin or card as a build material.
    - Cardboard/paper builds stay 100% dry. Plastic drinking straws cannot wick water upward.
-5) SMART 3-IDEA BALANCED MIX & CREATIVE DIVERSITY (${options.goal === "Auto" ? "balanced rotation" : options.goal}, tools: ${options.tools.join(", ")}):
-   - Always aim for a smart mix of 3 concepts:
+5) SMART 3-IDEA BALANCED MIX & CREATIVE DIVERSITY (${activeTags.length > 0 ? `Custom Focus: ${activeTags.join(", ")}` : options.goal === "Auto" ? "balanced rotation" : options.goal}, tools: ${options.tools.join(", ")}):
+   - ${activeTags.length > 0 ? "Prioritize 3 distinct builds matching the user's selected Custom Focus tag(s), mixing solo-item fits and clearly labeled multi-unit/extra-material upgrades where helpful." : `Always aim for a smart mix of 3 concepts:
      * 1 concept using ONLY the uploaded item(s) (1x) with zero extra materials.
-     * 2 higher-value, more creative concepts that either use multiple identical units (e.g. 2x Food Tray hinged/stacked) OR add 1–2 simple household extras (scrap cardboard, rubber bands, clips, note card).
-   - Pick 3 distinct categories from (${rotationHint}).${exclusionClause}`;
+     * 2 higher-value, more creative concepts that either use multiple identical units (e.g. 2x Food Tray hinged/stacked) OR add 1–2 simple household extras (scrap cardboard, rubber bands, clips, note card).`}
+   - ${activeTags.length > 0 ? "Keep variety across the 3 options even inside the same focus area." : `Pick 3 distinct categories from (${rotationHint}).`}${customFocusClause}${exclusionClause}`;
 }
 
 export function buildBlueprintSkillPrompt(params: {
