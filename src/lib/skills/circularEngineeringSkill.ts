@@ -244,7 +244,10 @@ export function buildIdeaAnalysisSkillPrompt(options: {
    - REQUIRED MATERIALS SUBSET RULE: Obey \`requiredMaterials ⊆ detectedMaterials\`. NEVER suggest PET Bottle concepts when a Black Food Tray, Cardboard Box, Tin Can, or Cloth is uploaded!
    - Extract exact "geometry_features" and "material_visual_spec" matching ONLY the real uploaded shape (e.g., "1 single open matte black rectangular tray with rounded corners and flat waffle-textured bottom, NO built-in 4-grid compartments"). Ignore any calibration coin or card as a build material.
    - Cardboard/paper builds stay 100% dry. Plastic drinking straws cannot wick water upward.
-5) CREATIVE DIVERSITY (${options.goal === "Auto" ? "balanced rotation" : options.goal}, tools: ${options.tools.join(", ")}):
+5) SMART 3-IDEA BALANCED MIX & CREATIVE DIVERSITY (${options.goal === "Auto" ? "balanced rotation" : options.goal}, tools: ${options.tools.join(", ")}):
+   - Always aim for a smart mix of 3 concepts:
+     * 1 concept using ONLY the uploaded item(s) (1x) with zero extra materials.
+     * 2 higher-value, more creative concepts that either use multiple identical units (e.g. 2x Food Tray hinged/stacked) OR add 1–2 simple household extras (scrap cardboard, rubber bands, clips, note card).
    - Pick 3 distinct categories from (${rotationHint}).${exclusionClause}`;
 }
 
@@ -377,11 +380,11 @@ export function buildVisualIsolationSkillPrompt(
   const cleanObject = objectDesc.replace(/\.+$/, "").trim();
   const isTray = /food\s*tray|thermoformed|waffle/i.test(cleanObject);
   const trayLock = isTray
-    ? " Keep exact thermoformed plastic tray silhouette: thin ~1.2 mm walls, smooth flat sloped outer sides (NO vertical flutes/ribs on side walls), rounded corners, flared outward top lip, and embossed square waffle-grid interior floor visible."
+    ? " Keep exact thermoformed plastic tray silhouette: thin ~1.2 mm matte/dark-slate walls, smooth flat sloped outer sides (NO vertical flutes/ribs on outer walls), rounded corners, flared outward top lip, and embossed square waffle-grid interior floor clearly visible."
     : "";
 
   if (mode === "realistic") {
     return `Photorealistic Scandinavian studio photograph of ${cleanObject}, matching the exact reference sketch geometry, single-object cavity/shape, and orientation.${trayLock} NO upside-down objects, NO merged/fused parts, NO random green/beige blocks, NO hallucinated grid compartments unless built by hand. Crisp bright off-white tabletop (#F4F7F6) and soft plaster wall background, diffused natural window daylight, realistic shadows, tasteful minimal finishing touches. ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} 4:3 composition.`;
   }
-  return `Single isolated finished product centered on a clean solid #FAFDFC pure off-white background. Isometric 3/4 view of ${cleanObject}. Crisp uniform #114B5F dark-teal line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft). All parts physically connected or slotted together with realistic gravity and contact points.${trayLock} Preserve exact object geometry (NO hallucinated 4-grid compartments on open trays, NO stray floating blocks). ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} 4:3 composition.`;
+  return `FLAT 2D VECTOR-STYLE EDITORIAL LINE-ART ILLUSTRATION ONLY (STRICTLY NOT A PHOTOGRAPH, NOT A 3D RENDER, NO REALISTIC CAMERA LIGHTING OR PLASTIC GLOSS). Single isolated finished build centered on a pure solid #FAFDFC off-white background in clean isometric 3/4 view: MUST VISIBLY DEPICT EVERY PROMISED CUT, TAB, SLOT, AND PROP for ${cleanObject}. Crisp uniform #114B5F dark-teal ink outlines with clean flat cel fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft, matte #2A353A slate for black plastic). All parts physically connected or slotted together with realistic gravity.${trayLock} NEVER draw an empty unmodified tray when cuts, cards, or props are required. ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
 }

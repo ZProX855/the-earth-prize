@@ -15,10 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
-import {
-  getLocalRealisticUrl,
-  getLocalSketchUrl,
-} from "@/lib/conceptAssetManifest";
+import { getLocalSketchUrl } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -36,7 +33,6 @@ interface ConceptCardsDeckProps {
   safetyBadge: string;
   onSelectIdea: (idea: ConceptIdea) => void;
   onSketchGenerated?: (slug: string, dataUrl: string) => void;
-  onRealisticGenerated?: (slug: string, dataUrl: string) => void;
   onRefreshIdeas: () => void;
   isRefreshing?: boolean;
   onBack: () => void;
@@ -51,7 +47,6 @@ export function ConceptCardsDeck({
   safetyBadge,
   onSelectIdea,
   onSketchGenerated,
-  onRealisticGenerated,
   onRefreshIdeas,
   isRefreshing = false,
   onBack,
@@ -78,31 +73,14 @@ export function ConceptCardsDeck({
     }
     return init;
   });
-  const [generatedRealistics, setGeneratedRealistics] = useState<
-    Record<string, string>
-  >(() => {
-    const init: Record<string, string> = {};
-    for (const idea of ideas) {
-      const slug = idea.slug?.trim().toLowerCase() || "";
-      if (!slug) continue;
-      const cached =
-        idea.realisticImage ||
-        getCachedConceptVisual(sessionId, slug, "realistic") ||
-        getHighRatedAssets(slug)?.realisticImage;
-      if (cached) init[slug] = cached;
-    }
-    return init;
-  });
   const [pendingSlugs, setPendingSlugs] = useState<Set<string>>(
     () => new Set()
   );
   const [genErrors, setGenErrors] = useState<Record<string, string>>({});
   const [loadedSrcs, setLoadedSrcs] = useState<Set<string>>(() => new Set());
   const requestedSlugsRef = useRef<Set<string>>(new Set());
-  const requestedRealisticSlugsRef = useRef<Set<string>>(new Set());
   const mountedRef = useRef(true);
   const onSketchGeneratedRef = useRef(onSketchGenerated);
-  const onRealisticGeneratedRef = useRef(onRealisticGenerated);
   const itemsDetectedRef = useRef(itemsDetected);
 
   useEffect(() => {
@@ -115,10 +93,6 @@ export function ConceptCardsDeck({
   useEffect(() => {
     onSketchGeneratedRef.current = onSketchGenerated;
   }, [onSketchGenerated]);
-
-  useEffect(() => {
-    onRealisticGeneratedRef.current = onRealisticGenerated;
-  }, [onRealisticGenerated]);
 
   useEffect(() => {
     itemsDetectedRef.current = itemsDetected;
@@ -203,55 +177,6 @@ export function ConceptCardsDeck({
     }
   }, [sessionId]);
 
-  const generateRealisticForIdea = useCallback(
-    async (idea: ConceptIdea, activeSketchForSlug: string) => {
-      const slug = idea.slug?.trim().toLowerCase() || "";
-      if (!slug || !activeSketchForSlug) return;
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 50000);
-      const sketchInput = activeSketchForSlug.startsWith("data:")
-        ? [{ base64: activeSketchForSlug }]
-        : undefined;
-
-      try {
-        const res = await fetch("/api/generate-visual", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            slug,
-            mode: "realistic",
-            width: 896,
-            height: 672,
-            projectTitle: idea.title,
-            materialVisualSpec: idea.materialVisualSpec,
-            itemsDetected: itemsDetectedRef.current,
-            guidance: 5.0,
-            ...(sketchInput ? { inputImages: sketchInput } : {}),
-          }),
-        });
-        const data = (await res.json().catch(() => ({}))) as {
-          imageUrl?: string;
-          imageDataUrl?: string;
-        };
-        const url = data.imageDataUrl || data.imageUrl;
-        if (res.ok && url) {
-          setCachedConceptVisual(sessionId, slug, "realistic", url);
-          if (mountedRef.current) {
-            setGeneratedRealistics((prev) => ({ ...prev, [slug]: url }));
-          }
-          onRealisticGeneratedRef.current?.(slug, url);
-        }
-      } catch {
-        // BlueprintCarousel provides explicit Retry UI if pre-warm didn't complete in time
-      } finally {
-        clearTimeout(timer);
-      }
-    },
-    [sessionId]
-  );
-
   const batchSignature = ideas.map((i) => i.slug || i.id).join("|");
   const ideasSnapshotRef = useRef(ideas);
 
@@ -259,7 +184,8 @@ export function ConceptCardsDeck({
     ideasSnapshotRef.current = ideas;
   }, [ideas]);
 
-  // Preload local/session/cached sketches AND fire sequential requests ONLY for uncached concepts
+  // Preload local/session/cached sketches AND fire controlled concurrency=2 workers
+  // (Realistic Finish is NEVER auto-generated in the background here unless user switches to it).
   useEffect(() => {
     if (typeof window === "undefined") return;
     const batchIdeas = ideasSnapshotRef.current;
@@ -297,67 +223,20 @@ export function ConceptCardsDeck({
 
     if (toGenerate.length === 0) return;
 
-    const runSequential = async () => {
-      for (let idx = 0; idx < toGenerate.length; idx++) {
+    let cursor = 0;
+    const workerCount = Math.min(2, toGenerate.length);
+    const runWorker = async () => {
+      while (cursor < toGenerate.length) {
         if (!mountedRef.current) break;
+        const idx = cursor++;
         const nextIdea = toGenerate[idx];
-        if (!nextIdea) continue;
-        if (idx > 0) {
-          await new Promise((resolve) => setTimeout(resolve, 400));
-        }
+        if (!nextIdea) break;
         await generateSketchForIdea(nextIdea);
       }
     };
 
-    void runSequential();
+    void Promise.all(Array.from({ length: workerCount }, () => runWorker()));
   }, [batchSignature, sessionId, generateSketchForIdea]);
-
-  // Promptly pre-warm Realistic Finish for the active concept right after its 2D sketch resolves
-  // (never aborting in-flight realistic fetches on unrelated state updates).
-  useEffect(() => {
-    if (!currentIdea) return;
-    const slug = currentIdea.slug?.trim().toLowerCase() || "";
-    if (!slug) return;
-    if (getLocalRealisticUrl(slug || currentIdea.title)) return;
-    if (
-      currentIdea.realisticImage ||
-      generatedRealistics[slug] ||
-      getCachedConceptVisual(sessionId, slug, "realistic")
-    ) {
-      return;
-    }
-
-    const cached = getHighRatedAssets(slug);
-    if (cached?.realisticImage) {
-      requestedRealisticSlugsRef.current.add(slug);
-      setCachedConceptVisual(sessionId, slug, "realistic", cached.realisticImage);
-      const cachedUrl = cached.realisticImage;
-      const rafId = window.requestAnimationFrame(() => {
-        setGeneratedRealistics((prev) => ({ ...prev, [slug]: cachedUrl }));
-        onRealisticGeneratedRef.current?.(slug, cachedUrl);
-      });
-      return () => window.cancelAnimationFrame(rafId);
-    }
-
-    const activeSketchForSlug =
-      getLocalSketchUrl(slug || currentIdea.title) ||
-      generatedSketches[slug] ||
-      currentIdea.sketchImage ||
-      getCachedConceptVisual(sessionId, slug, "sketch");
-
-    if (!activeSketchForSlug || pendingSlugs.has(slug)) return;
-    if (requestedRealisticSlugsRef.current.has(slug)) return;
-    requestedRealisticSlugsRef.current.add(slug);
-
-    void generateRealisticForIdea(currentIdea, activeSketchForSlug);
-  }, [
-    currentIdea,
-    sessionId,
-    generatedRealistics,
-    generatedSketches,
-    pendingSlugs,
-    generateRealisticForIdea,
-  ]);
 
   if (!currentIdea) return null;
 
@@ -569,6 +448,24 @@ export function ConceptCardsDeck({
                 )}
               </div>
 
+              {/* Clear Material Status Row directly under image: Used + Uses only your item / + Needs */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {currentIdea.usedSummary && (
+                  <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                    {lang === "ar" ? "المستخدم:" : "Used:"} {currentIdea.usedSummary}
+                  </span>
+                )}
+                {currentIdea.extraMaterialBadge ? (
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-900">
+                    {currentIdea.extraMaterialBadge}
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-[#C9FFE2]/80 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
+                    {lang === "ar" ? "✓ يستخدم غرضك فقط" : "✓ Uses only your item"}
+                  </span>
+                )}
+              </div>
+
               {/* Clean non-overlapping Difficulty & Build-Time Strip */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
@@ -615,16 +512,6 @@ export function ConceptCardsDeck({
                     {currentIdea.waste_diverted_g}g {t.studio.concepts.wasteSaved}
                   </span>
                 </div>
-                {currentIdea.usedSummary && (
-                  <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
-                    {lang === "ar" ? "المستخدم:" : "Used:"} {currentIdea.usedSummary}
-                  </span>
-                )}
-                {currentIdea.extraMaterialBadge && (
-                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-900">
-                    {currentIdea.extraMaterialBadge}
-                  </span>
-                )}
                 {currentIdea.leftoverSummary &&
                   currentIdea.leftoverSummary !== "None" && (
                     <span className="rounded-full border border-dashed border-[#119DA4]/40 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#4A6068]">

@@ -71,19 +71,24 @@ export async function critiqueGeneratedImage(
   const hasTargetSketch = Boolean(targetSketchImg);
   const targetIdx = hasComparison ? 3 : 2;
 
-  const systemInstruction = `Strict Visual QA & Structural Feature Inspector for Circular Blueprint Studio.
-Inspect IMAGE 1 (the newly generated ${input.mode === "realistic" ? "studio photograph" : input.mode === "step" ? `Step ${input.stepNumber ?? ""} illustration` : "editorial 2D sketch"}).
+  const isFlatLineArtMode = input.mode === "sketch" || input.mode === "step";
+
+  const systemInstruction = `Strict Visual QA & Style Inspector for Circular Blueprint Studio.
+Inspect IMAGE 1 (the newly generated ${input.mode === "realistic" ? "studio photograph" : input.mode === "step" ? `Step ${input.stepNumber ?? ""} illustration` : "editorial 2D line-art sketch"}).
 ${hasComparison ? "IMAGE 2 is the previous step (Step N-1) for step-to-step incremental continuity comparison." : ""}
 ${hasTargetSketch ? `IMAGE ${targetIdx} is the locked final concept sketch target for cut-geometry alignment.` : ""}
 ${input.geometrySpec ? `LOCKED BUILD GEOMETRY SPEC: ${input.geometrySpec}` : ""}
 Verify ALL gates strictly:
-1) MANDATORY STRUCTURAL FEATURE PRESENCE: Based on "${input.expectedAction}"${input.expectedFeatures ? ` ("${input.expectedFeatures}")` : ""}, IMAGE 1 MUST VISIBLY contain the exact engineered modification promised:
-   - If notched divider strips / slotted dividers / pocket flaps are promised: interlocking divider strips OR folded divider tabs MUST visibly divide the tray interior — REJECT immediately if it only shows an empty undivided tray with loose coins or paper clips!
+${isFlatLineArtMode ? `0) STRICT 2D LINE-ART STYLE LOCK (CRITICAL): IMAGE 1 MUST be a crisp flat 2D technical line-art illustration with uniform dark ink outlines and flat vector-style fills on a clean light #FAFDFC background. REJECT IMMEDIATELY if IMAGE 1 looks like a photorealistic camera photograph, shiny realistic 3D plastic render, or bare empty product photo!` : ""}
+1) MANDATORY STRUCTURAL FEATURE & PROP PRESENCE: Based on "${input.expectedAction}"${input.expectedFeatures ? ` ("${input.expectedFeatures}")` : ""}, IMAGE 1 MUST VISIBLY depict the exact engineered cut/modification AND props:
+   - REJECT IMMEDIATELY if the main tray/bottle/box looks empty or unmodified without the promised cuts, tabs, memo cards, binder clips, rubber bands, stacked twin tray, notched dividers, drain holes, or sprouts!
+   - If notched divider strips / slotted dividers / pocket flaps are promised: interlocking divider strips OR folded divider tabs MUST visibly divide the tray interior — REJECT immediately if it only shows an empty undivided tray!
+   - If memo/note card + corner tabs + binder clips are promised: corner rim slots, an upright folded note card, and clips/pins MUST be visibly drawn!
    - If U-shaped cable slots, rim notches, or corner slots are promised: U-shaped cutouts MUST visibly interrupt the tray rim!
    - If drainage holes or air vents are promised: perforations/slots MUST be visibly pierced!
-   ${input.cardType === "measure_mark" || input.stepNumber === 2 ? "- Because this is the Marking step, IMAGE 1 MUST visibly show drawn guide/mark lines on the uncut material and NO scissors." : ""}
-   ${input.cardType === "cut_prep" ? "- Because this is the Cutting step, IMAGE 1 MUST visibly show separated/cut parts or slots/holes matching the final concept cut pattern — NOT intact uncut sheets and NOT messy spirals." : ""}
-   ${input.cardType === "assembly" ? "- Because this is the Assembly step, IMAGE 1 MUST visibly show parts joining/interlocking cleanly together." : ""}
+   ${input.cardType === "measure_mark" || input.stepNumber === 2 ? "- Marking step: IMAGE 1 MUST visibly show drawn guide/mark lines on the uncut material and NO scissors." : ""}
+   ${input.cardType === "cut_prep" ? "- Cutting step: IMAGE 1 MUST visibly show separated/cut parts or slots/holes matching the final concept cut pattern — NOT intact uncut sheets and NOT messy spirals." : ""}
+   ${input.cardType === "assembly" ? "- Assembly step: IMAGE 1 MUST visibly show parts joining/interlocking cleanly together." : ""}
 2) STEP-TO-STEP CONTINUITY & NO HALLUCINATED HARDWARE:
    ${hasComparison ? "- REJECT if IMAGE 1 morphs the cut geometry (e.g., straight vertical slits turning into diagonal spiral ribbons, closed containers turning into open baskets) compared to IMAGE 2 or the target concept sketch." : ""}
    - REJECT immediately if IMAGE 1 introduces unmentioned wire hooks, central metal rods, axles, or extra unrequested parts.
@@ -131,23 +136,22 @@ Return STRICT JSON ONLY:
 
   const ai = new GoogleGenAI({
     apiKey: geminiKey,
-    httpOptions: { timeout: 12000 },
+    httpOptions: { timeout: 8500 },
   });
 
-  const models = ["gemini-3.8-flash", "gemini-3.1-flash-lite"];
-  for (const model of models) {
-    try {
-      const res = await ai.models.generateContent({
-        model,
-        contents: [{ role: "user", parts }],
-        config: {
-          systemInstruction,
-          responseMimeType: "application/json",
-          maxOutputTokens: 280,
-          temperature: 0.1,
-        },
-      });
-      if (!res.text?.trim()) continue;
+  // Single fast QA pass on gemini-3.8-flash to eliminate multi-model blocking overhead
+  try {
+    const res = await ai.models.generateContent({
+      model: "gemini-3.8-flash",
+      contents: [{ role: "user", parts }],
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+        maxOutputTokens: 180,
+        temperature: 0.1,
+      },
+    });
+    if (res.text?.trim()) {
       const parsed = parseModelJson<{
         pass?: boolean;
         failureReason?: string;
@@ -159,9 +163,9 @@ Return STRICT JSON ONLY:
         failureReason: parsed.failureReason?.trim() || undefined,
         fixInstruction: parsed.fixInstruction?.trim() || undefined,
       };
-    } catch {
-      // Try next fast QA model or fail open cleanly
     }
+  } catch {
+    // Fail open cleanly if QA times out
   }
 
   return { pass: true, checked: false };

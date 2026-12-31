@@ -234,19 +234,31 @@ export async function POST(req: Request) {
       const specClause = usedOnlySpec
         ? ` ONLY depict these exact connected parts: ${usedOnlySpec}.`
         : "";
+      const featureChecklist =
+        description || catalogEntry?.shortDescription || "";
+      const sketchTailLock =
+        mode === "sketch"
+          ? `${featureChecklist ? ` MUST VISIBLY SHOW: ${featureChecklist}` : ""} STYLE LOCK: Flat 2D crisp dark-teal vector line-art illustration on #FAFDFC background — strictly NOT a photograph and NOT a bare empty container.`
+          : "";
+
       if (catalogEntry && !customPrompt) {
         finalPrompt =
           (mode === "realistic"
             ? applyStyleDna(catalogEntry.realisticPrompt, "realistic")
-            : catalogEntry.sketchPrompt) + specClause;
+            : catalogEntry.sketchPrompt) +
+          specClause +
+          sketchTailLock;
       } else if (customPrompt) {
-        finalPrompt = applyStyleDna(customPrompt, mode) + specClause;
+        finalPrompt =
+          applyStyleDna(customPrompt, mode) + specClause + sketchTailLock;
       } else {
         finalPrompt =
           applyStyleDna(
             projectTitle || "upcycled home organizer",
             mode
-          ) + specClause;
+          ) +
+          specClause +
+          sketchTailLock;
       }
     } else if (!finalPrompt) {
       return NextResponse.json(

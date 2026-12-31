@@ -60,6 +60,10 @@ export interface ScoredCatalogCandidate {
   leftoverSummary: string;
   usedMaterials: Partial<Record<CatalogMaterialKey, number>>;
   leftoverMaterials: Partial<Record<CatalogMaterialKey, number>>;
+  extraUnitsNeeded: Partial<Record<CatalogMaterialKey, number>>;
+  requiresExtra: boolean;
+  extraNeededEn?: string;
+  extraNeededAr?: string;
 }
 
 type RawIdeaSpec = [
@@ -261,8 +265,12 @@ const TRAY_SPECS: RawIdeaSpec[] = [
   ["tray-paint-palette-station", "Notched Brush & Paint Dock", "Cut two small U-shaped notches in the tray rim so wet paintbrushes rest flat above your colors.", "Art Studio", "food_tray_organizer", { food_tray: 1 }, [], "easy", 10, 75, "EXACTLY 1 thin-walled (~1.2 mm) black thermoformed plastic food tray with SMOOTH flat sloped outer walls (NO vertical ribs or fluting), rounded corners, outward flared top rim/lip, and visible embossed square waffle-grid flat interior bottom, with two neat U-shaped notches cut into opposite rim edges cradling two realistic wooden paintbrushes horizontally above small teal and sage paint dabs", "one thin-walled black thermoformed plastic tray with smooth sloped outer sides, rounded corners, flared lip, and visible embossed waffle-grid interior bottom holding two wooden paintbrushes seated cleanly in U-shaped rim notches"],
   ["tray-rim-flap-organizer", "Cut-Tab Pocket Divider Tray", "Slit and fold two corner tabs from the wide rim inward so the tray splits neatly for keys, coins, and earbuds using only the tray itself.", "Home Office", "food_tray_organizer", { food_tray: 1 }, [], "easy", 12, 85, "EXACTLY 1 thin-walled (~1.2 mm) black thermoformed plastic food tray with SMOOTH flat sloped outer side walls (NO vertical ribs or fluting), rounded corners, flared outward lip, and clearly visible embossed square waffle-grid bottom floor, modified by folding two clean inward-slit rim baffle flaps that divide the tray cavity into two sections holding realistic-sized coins and keys", "one thin-walled matte black thermoformed plastic tray with smooth sloped walls, rounded corners, and embossed square waffle-grid floor featuring two cut-and-folded black plastic divider tabs separating coins and brass keys"],
   ["tray-modular-desk-catchall", "Slotted Coin & Clip Tray", "Cut thin interlocking notched dividers from a scrap cardboard strip to split the tray for coins, paper clips, and SD cards.", "Home Office", "food_tray_organizer", { food_tray: 1 }, ["cardboard"], "easy", 15, 90, "EXACTLY 1 thin-walled (~1.2 mm) black thermoformed plastic food tray with SMOOTH flat sloped outer walls (NO vertical ribs or fluting), rounded corners, flared outward top rim/lip, and clearly visible embossed square waffle-grid bottom floor, VISIBLY divided inside by two intersecting notched tan kraft cardboard strips interlocked at 90 degrees forming four pockets containing realistic ~2.5 cm coins, ~3 cm paper clips, and an SD card", "one thin-walled black thermoformed plastic tray with smooth sloped walls, rounded corners, flared rim, and visible embossed square waffle-grid floor, visibly sectioned into 4 compartments by two interlocking notched kraft cardboard strips holding normal-sized coins and paper clips"],
-  ["tray-hinged-flap-holder", "Clip-On Memo & Pin Dock", "Cut small corner tabs in the rim so a folded note card stands upright behind binder clips and thumbtacks.", "Tech Desk", "food_tray_organizer", { food_tray: 1 }, ["paper"], "easy", 12, 70, "EXACTLY 1 thin-walled (~1.2 mm) black thermoformed plastic food tray with SMOOTH flat sloped outer walls (NO vertical ribs or fluting), rounded corners, flared outward lip, and clearly visible embossed square waffle-grid flat floor, with two small cut corner rim slots anchoring one folded cream memo card upright beside realistic brass binder clips", "one thin-walled black thermoformed plastic tray with smooth sloped walls, rounded corners, flared lip, and visible embossed square waffle-grid floor holding an upright cream note card wedged cleanly into cut rim corner tabs beside brass binder clips"],
+  ["tray-hinged-flap-holder", "Clip-On Memo & Pin Dock", "Cut small corner tabs in the rim so a folded note card stands upright behind binder clips and thumbtacks.", "Tech Desk", "food_tray_organizer", { food_tray: 1 }, ["paper"], "easy", 12, 70, "EXACTLY 1 thin-walled (~1.2 mm) black thermoformed plastic food tray with SMOOTH flat sloped outer walls (NO vertical ribs or fluting), rounded corners, flared outward lip, and clearly visible embossed square waffle-grid flat floor, VISIBLY featuring two clean scissor-slit corner tabs anchoring an upright folded cream memo note card beside 2 brass binder clips and pins", "one thin-walled black thermoformed plastic tray with smooth sloped walls, rounded corners, flared lip, and visible embossed waffle-grid floor holding an upright cream note card wedged cleanly into cut rim corner tabs beside brass binder clips"],
   ["tray-pebble-sprout-bed", "Vented Micro-Cuttings Rooting Bed", "Poke small corner air-slots and lay shallow damp pebbles or cotton across the waffle base to root small succulent leaves in 2.5 cm depth.", "Gardening", "food_tray_organizer", { food_tray: 1 }, [], "easy", 10, 65, "EXACTLY 1 thin-walled (~1.2 mm) black thermoformed plastic food tray with SMOOTH flat sloped outer walls (NO vertical ribs or fluting), rounded corners, flared outward top rim/lip, and embossed square waffle-grid bottom, with small pierced corner side vents holding a shallow ~1.5 cm bed of smooth pale river pebbles with 3–4 realistic succulent leaf cuttings resting naturally on top (NO tiny miniature terracotta pot)", "one thin-walled matte black thermoformed plastic tray with smooth sloped walls, rounded corners, flared lip, and embossed waffle-grid interior holding shallow ~1.5 cm pebbles rooting realistic succulent leaf cuttings cleanly on a pale windowsill"],
+  ["tray-hinged-clamshell-box", "Hinged Clamshell Gadget Case", "Tape two matching food trays along one long back rim with a front snap tab to carry earbuds, adapters, and SD cards safely.", "Travel", "food_tray_organizer", { food_tray: 2 }, [], "easy", 14, 160, "EXACTLY 2 matching thin-walled (~1.2 mm) matte black thermoformed plastic food trays with smooth sloped walls, rounded corners, flared top lips, and embossed waffle-grid floors, joined along one long rim by a clean teal cloth hinge strip and opened at ~105 degrees like a neat clamshell case holding coiled white earbuds and an SD card", "two matching thin-walled black thermoformed plastic trays hinged cleanly along the back rim with sage cloth tape opened flat on a desk holding earbuds and adapters"],
+  ["tray-stacked-sprout-greenhouse", "Double-Tray Sprouter & Drip Base", "Poke drain holes in one tray and nest it slightly raised inside a solid second tray so excess water drains cleanly without wetting your sill.", "Gardening", "food_tray_organizer", { food_tray: 2 }, [], "easy", 15, 165, "EXACTLY 2 nested thin-walled matte black thermoformed plastic food trays stacked slightly offset vertically: upper perforated tray lined with shallow dark soil and vibrant green microgreen sprouts nested neatly above an identical solid lower catch tray with waffle-grid edge visible", "two stacked thin-walled black thermoformed plastic trays forming a self-draining microgreen sprouter and catch base on a sunlit windowsill"],
+  ["tray-double-tier-stationery-rack", "Twin-Tray Double-Decker Desk Rack", "Slot two scrap cardboard side risers between two trays to create a two-shelf pocket desk rack for keys below and pens above.", "Home Office", "cardboard_desk_tray", { food_tray: 2 }, ["cardboard"], "medium", 22, 185, "EXACTLY 2 thin-walled matte black thermoformed plastic food trays with smooth sloped walls and embossed waffle-grid floors stacked vertically in two tiers supported by two crisp tan corrugated kraft cardboard slotted side risers holding pens on top and keys below", "two black thermoformed plastic trays mounted in two neat tiers on slotted kraft cardboard side legs holding desk stationery and keys"],
+  ["tray-rubber-band-phone-dock", "Rubber-Band Anti-Slip Desk Dock", "Cut two front rim notches and stretch two rubber bands across the tray to cradle a phone upright while keeping cables tidy underneath.", "Tech Desk", "cardboard_phone_stand", { food_tray: 1 }, [], "easy", 10, 82, "EXACTLY 1 thin-walled matte black thermoformed plastic food tray with smooth sloped outer walls, rounded corners, flared lip, and embossed square waffle-grid interior floor, notched cleanly at the front rim and wrapped vertically with two neat taut teal rubber bands holding an upright smartphone tilted at an ergonomic desk angle", "one thin-walled black thermoformed plastic tray wrapped cleanly with two taut teal rubber bands across notched front tabs holding a smartphone tilted beside small desk accessories"],
 ];
 
 // 5 Upcycled Cloth / Textile ideas (zero PET bottle leaks!)
@@ -459,17 +467,29 @@ export function evaluateCatalogCompatibility(
     return null;
   }
 
-  // Hard Disqualifier 2 (STRICT MATERIAL-TYPE SUBSET GATE: requiredMaterials ⊆ detectedMaterials)
-  // NEVER return a PET Bottle / Jar / Can / Box / Tray idea unless that exact material is detected.
+  // Hard Disqualifier 2 (STRICT MATERIAL-TYPE SUBSET GATE + OPTIONAL EXTRA IDENTICAL UNIT)
+  // NEVER suggest a different container type (e.g. PET Bottle when only Food Tray uploaded),
+  // but DO allow +1 extra identical unit (e.g. 2x Food Tray when user has 1x) clearly tagged!
   const usedMaterials: Partial<Record<CatalogMaterialKey, number>> = {};
+  const extraUnitsNeeded: Partial<Record<CatalogMaterialKey, number>> = {};
   let totalMinUsed = 0;
   for (const [matKey, minQty] of Object.entries(entry.minMaterials) as Array<
     [CatalogMaterialKey, number]
   >) {
     const have = detectedCounts[matKey] ?? 0;
-    if (have < minQty) return null;
-    usedMaterials[matKey] = minQty;
-    totalMinUsed += minQty;
+    if (have === 0) return null;
+    if (have < minQty) {
+      const gap = minQty - have;
+      const maxAllowedGap =
+        Object.keys(entry.minMaterials).length === 1 ? 1 : 0;
+      if (gap > maxAllowedGap) return null;
+      usedMaterials[matKey] = have;
+      extraUnitsNeeded[matKey] = gap;
+      totalMinUsed += have;
+    } else {
+      usedMaterials[matKey] = minQty;
+      totalMinUsed += minQty;
+    }
   }
 
   // Secondary Cross-Material Leak Guard
@@ -581,6 +601,62 @@ export function evaluateCatalogCompatibility(
     score -= 120;
   }
 
+  // Detect clear plain-English extra items required beyond the uploaded photo
+  const extraPartsEn: string[] = [];
+  const extraPartsAr: string[] = [];
+  for (const [k, gap] of Object.entries(extraUnitsNeeded) as Array<
+    [CatalogMaterialKey, number]
+  >) {
+    if (gap > 0) {
+      const enUnit =
+        k === "food_tray"
+          ? "identical tray"
+          : k === "pet_bottle"
+            ? "identical bottle"
+            : k === "cardboard"
+              ? "cardboard sheet"
+              : MATERIAL_HUMAN_NAMES[k].toLowerCase();
+      const arUnit =
+        k === "food_tray"
+          ? "صينية مماثلة"
+          : k === "pet_bottle"
+            ? "زجاجة مماثلة"
+            : k === "cardboard"
+              ? "قطعة كرتون"
+              : MATERIAL_HUMAN_NAMES[k];
+      extraPartsEn.push(`${gap}× extra ${enUnit}`);
+      extraPartsAr.push(`${gap}× ${arUnit} إضافية`);
+    }
+  }
+
+  const descLower = `${entry.title} ${entry.shortDescription}`.toLowerCase();
+  if ((detectedCounts.cardboard ?? 0) === 0 && /\bcardboard\b/.test(descLower)) {
+    extraPartsEn.push("scrap cardboard");
+    extraPartsAr.push("قطعة كرتون صغيرة");
+  }
+  if ((detectedCounts.paper ?? 0) === 0 && /\b(note\s*card|index\s*card|clips?)\b/.test(descLower)) {
+    extraPartsEn.push("spare note card & 2 clips");
+    extraPartsAr.push("بطاقة ورقية و٢ مشبك");
+  }
+  if (/\brubber\s*band/.test(descLower)) {
+    extraPartsEn.push("2 rubber bands");
+    extraPartsAr.push("٢ رباط مطاطي");
+  }
+  if (
+    entry.archetype === "self_watering_planter" &&
+    /\b(cotton|cloth\s*strip|string)\b/.test(descLower) &&
+    (detectedCounts.cloth ?? 0) === 0
+  ) {
+    extraPartsEn.push("cotton cloth strip");
+    extraPartsAr.push("شريط قماش قطني");
+  }
+
+  const extraNeededEn =
+    extraPartsEn.length > 0 ? extraPartsEn.join(" & ") : undefined;
+  const extraNeededAr =
+    extraPartsAr.length > 0 ? extraPartsAr.join(" و ") : undefined;
+  const requiresExtra = Boolean(extraNeededEn);
+
   return {
     entry,
     score,
@@ -588,6 +664,10 @@ export function evaluateCatalogCompatibility(
     leftoverSummary: formatMaterialSummary(leftoverMaterials) || "None",
     usedMaterials,
     leftoverMaterials,
+    extraUnitsNeeded,
+    requiresExtra,
+    extraNeededEn,
+    extraNeededAr,
   };
 }
 
@@ -637,36 +717,49 @@ export function selectTopCatalogCandidates(
   const usedArchetypes = new Set<VisualArchetype>();
   const usedCategories = new Set<string>();
 
+  const tryPick = (
+    predicate: (c: ScoredCatalogCandidate) => boolean,
+    requireUniqueArchetype: boolean,
+    requireUniqueCategory: boolean
+  ) => {
+    for (const candidate of scored) {
+      if (picked.length >= limit) return;
+      if (!predicate(candidate)) continue;
+      if (usedSlugs.has(candidate.entry.slug)) continue;
+      const catKey = candidate.entry.category.toLowerCase();
+      if (requireUniqueArchetype && usedArchetypes.has(candidate.entry.archetype)) continue;
+      if (requireUniqueCategory && usedCategories.has(catKey)) continue;
+      picked.push(candidate);
+      usedSlugs.add(candidate.entry.slug);
+      usedArchetypes.add(candidate.entry.archetype);
+      usedCategories.add(catKey);
+      if (limit === 3 && picked.length >= 1 && predicate === soloPredicate) {
+        return;
+      }
+    }
+  };
+
+  const soloPredicate = (c: ScoredCatalogCandidate) => !c.requiresExtra;
+  const creativeExtraPredicate = (c: ScoredCatalogCandidate) => c.requiresExtra;
+
+  // Balanced 3-concept mix when limit === 3:
+  // 1) Top solo-item build (✓ Uses only your item)
+  // 2) Up to 2 creative multi-unit / extra-material builds
+  if (limit === 3) {
+    tryPick(soloPredicate, true, true);
+    if (picked.length === 0) tryPick(soloPredicate, false, false);
+
+    tryPick(creativeExtraPredicate, true, true);
+    if (picked.length < 3) tryPick(creativeExtraPredicate, false, true);
+    if (picked.length < 3) tryPick(creativeExtraPredicate, false, false);
+  }
+
   // Pass 1: maximize distinct functional categories AND unique archetypes
-  for (const candidate of scored) {
-    if (picked.length >= limit) break;
-    const catKey = candidate.entry.category.toLowerCase();
-    if (usedSlugs.has(candidate.entry.slug)) continue;
-    if (usedArchetypes.has(candidate.entry.archetype)) continue;
-    if (usedCategories.has(catKey)) continue;
-    picked.push(candidate);
-    usedSlugs.add(candidate.entry.slug);
-    usedArchetypes.add(candidate.entry.archetype);
-    usedCategories.add(catKey);
-  }
-
-  // Pass 2: unique archetypes if fewer than 3 distinct categories exist
-  for (const candidate of scored) {
-    if (picked.length >= limit) break;
-    if (usedSlugs.has(candidate.entry.slug)) continue;
-    if (usedArchetypes.has(candidate.entry.archetype)) continue;
-    picked.push(candidate);
-    usedSlugs.add(candidate.entry.slug);
-    usedArchetypes.add(candidate.entry.archetype);
-  }
-
-  // Pass 3: fill remaining slots with unique slugs if fewer than 3 archetypes exist
-  for (const candidate of scored) {
-    if (picked.length >= limit) break;
-    if (usedSlugs.has(candidate.entry.slug)) continue;
-    picked.push(candidate);
-    usedSlugs.add(candidate.entry.slug);
-  }
+  tryPick(() => true, true, true);
+  // Pass 2: unique archetypes if fewer than limit distinct categories exist
+  tryPick(() => true, true, false);
+  // Pass 3: fill remaining slots with unique slugs
+  tryPick(() => true, false, false);
 
   return picked;
 }
@@ -712,6 +805,14 @@ const CUSTOM_PURPOSE_SUMMARIES: Record<string, string> = {
     "Keeps keys, coins, and earbuds separated inside one tray using nothing but the tray itself.",
   "tray-pebble-sprout-bed":
     "Roots fresh succulent cuttings right on a sunny shelf without taking up counter space.",
+  "tray-hinged-clamshell-box":
+    "Turns two identical trays into a snap-shut travel box for chargers, adapters, and earbuds.",
+  "tray-stacked-sprout-greenhouse":
+    "Prevents muddy sill leaks by catching excess watering runoff neatly in the lower tray.",
+  "tray-double-tier-stationery-rack":
+    "Doubles usable desk space vertically so keys tuck below and everyday pens stay on top.",
+  "tray-rubber-band-phone-dock":
+    "Holds your phone upright without sliding around so notifications stay visible while charging.",
   "tray-drip-saucer-base":
     "Protects wooden furniture and windowsills from messy plant water rings.",
 };

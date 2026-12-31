@@ -1242,16 +1242,6 @@ export function StudioTab({
                     )
                   );
                 }}
-                onRealisticGenerated={(slug, dataUrl) => {
-                  setCachedConceptVisual(sessionId, slug, "realistic", dataUrl);
-                  setConceptIdeas((prev) =>
-                    prev.map((item) =>
-                      item.slug?.toLowerCase() === slug.toLowerCase()
-                        ? { ...item, realisticImage: dataUrl }
-                        : item
-                    )
-                  );
-                }}
                 onRefreshIdeas={handleShowDifferentIdeas}
                 onBack={() => setStage(2)}
                 t={t}

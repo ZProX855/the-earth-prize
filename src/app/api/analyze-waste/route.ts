@@ -306,18 +306,26 @@ Return STRICT COMPACT JSON ONLY:
       { title?: string; description?: string; purposeSummary?: string }
     >();
 
-    // First honor valid, high-impact, physically compatible, distinct-category slugs returned by the AI
+    // Build balanced 3-concept mix: 1 concept using ONLY user's item(s) + 2 higher-value concepts
+    // (multiple identical units or 1–2 common household extras), keeping distinct categories/archetypes.
+    const soloBucket: typeof topCompatible = [];
+    const extraBucket: typeof topCompatible = [];
+
+    // Collect valid AI-selected candidates first
     for (const rawIdea of parsed.ideas ?? []) {
       const slug = rawIdea.slug?.trim().toLowerCase();
       if (!slug) continue;
       const verified = getCatalogEntryBySlug(slug);
       const scored = compatibleBySlug.get(slug);
       if (!verified || !scored) continue;
-      // Strict subset & bottle leak guard
-      if (!hasPetBottle && /\b(pet\s*bottle|bottle)\b/i.test(`${rawIdea.title || ""} ${rawIdea.description || ""} ${slug}`)) {
+      if (
+        !hasPetBottle &&
+        /\b(pet\s*bottle|bottle)\b/i.test(
+          `${rawIdea.title || ""} ${rawIdea.description || ""} ${slug}`
+        )
+      ) {
         continue;
       }
-      // Reject lazy/trivial, nonsense, or physically oversized concepts
       if (
         isLazyOrTrivialIdea({
           slug,
@@ -332,53 +340,66 @@ Return STRICT COMPACT JSON ONLY:
       ) {
         continue;
       }
-      const catKey = verified.category.toLowerCase();
-      if (usedSlugs.has(slug) || excludeSet.has(slug)) continue;
-      if (usedArchetypes.has(verified.archetype)) continue;
-      if (usedCategories.has(catKey)) continue;
+      if (excludeSet.has(slug)) continue;
 
       localizedTextBySlug.set(slug, {
         title: rawIdea.title?.trim(),
         description: rawIdea.description?.trim(),
         purposeSummary: rawIdea.purpose_summary?.trim(),
       });
-      chosenCandidates.push(scored);
-      usedSlugs.add(slug);
-      usedArchetypes.add(verified.archetype);
-      usedCategories.add(catKey);
-      if (chosenCandidates.length >= 3) break;
+      if (scored.requiresExtra) {
+        extraBucket.push(scored);
+      } else {
+        soloBucket.push(scored);
+      }
     }
 
-    // Pass 2: fill remaining slots with highest-scoring distinct-category verified catalog candidates
+    // Append catalog-ranked compatible items as fallbacks
     for (const candidate of topCompatible) {
-      if (chosenCandidates.length >= 3) break;
-      const catKey = candidate.entry.category.toLowerCase();
-      if (usedSlugs.has(candidate.entry.slug)) continue;
-      if (usedArchetypes.has(candidate.entry.archetype)) continue;
-      if (usedCategories.has(catKey)) continue;
-      chosenCandidates.push(candidate);
-      usedSlugs.add(candidate.entry.slug);
-      usedArchetypes.add(candidate.entry.archetype);
-      usedCategories.add(catKey);
+      if (candidate.requiresExtra) {
+        if (!extraBucket.some((c) => c.entry.slug === candidate.entry.slug)) {
+          extraBucket.push(candidate);
+        }
+      } else {
+        if (!soloBucket.some((c) => c.entry.slug === candidate.entry.slug)) {
+          soloBucket.push(candidate);
+        }
+      }
     }
 
-    // Pass 3: fill remaining slots with highest-scoring distinct archetypes
-    for (const candidate of topCompatible) {
-      if (chosenCandidates.length >= 3) break;
-      if (usedSlugs.has(candidate.entry.slug)) continue;
-      if (usedArchetypes.has(candidate.entry.archetype)) continue;
-      chosenCandidates.push(candidate);
-      usedSlugs.add(candidate.entry.slug);
-      usedArchetypes.add(candidate.entry.archetype);
-    }
+    const pushUnique = (
+      pool: typeof topCompatible,
+      maxCount: number,
+      requireUniqueCategory: boolean,
+      requireUniqueArchetype: boolean
+    ) => {
+      for (const candidate of pool) {
+        if (chosenCandidates.length >= maxCount) break;
+        const slug = candidate.entry.slug;
+        const catKey = candidate.entry.category.toLowerCase();
+        if (usedSlugs.has(slug)) continue;
+        if (requireUniqueArchetype && usedArchetypes.has(candidate.entry.archetype)) continue;
+        if (requireUniqueCategory && usedCategories.has(catKey)) continue;
+        chosenCandidates.push(candidate);
+        usedSlugs.add(slug);
+        usedArchetypes.add(candidate.entry.archetype);
+        usedCategories.add(catKey);
+      }
+    };
 
-    // Pass 3 if fewer than 3 distinct archetypes are compatible for tiny single-material sets
-    for (const candidate of topCompatible) {
-      if (chosenCandidates.length >= 3) break;
-      if (usedSlugs.has(candidate.entry.slug)) continue;
-      chosenCandidates.push(candidate);
-      usedSlugs.add(candidate.entry.slug);
-    }
+    // Slot 1: top solo-item build (✓ Uses only your item)
+    pushUnique(soloBucket, 1, true, true);
+    if (chosenCandidates.length < 1) pushUnique(soloBucket, 1, false, false);
+
+    // Slots 2–3: two creative multi-unit / extra-material builds
+    pushUnique(extraBucket, 3, true, true);
+    if (chosenCandidates.length < 3) pushUnique(extraBucket, 3, false, true);
+    if (chosenCandidates.length < 3) pushUnique(extraBucket, 3, false, false);
+
+    // Final safety fill if fewer than 2 extra-material concepts exist
+    if (chosenCandidates.length < 3) pushUnique(topCompatible, 3, true, true);
+    if (chosenCandidates.length < 3) pushUnique(topCompatible, 3, false, true);
+    if (chosenCandidates.length < 3) pushUnique(topCompatible, 3, false, false);
 
     const ideas = chosenCandidates.slice(0, 3).map((candidate, idx) => {
       const entry = candidate.entry;
@@ -395,9 +416,9 @@ Return STRICT COMPACT JSON ONLY:
             ? "Medium"
             : "Easy";
 
-      // STRICTLY USED-ONLY spec — preserve real geometry + calibrated cm dimensions, zero leftover waste!
+      // Use entry.minMaterials so 2x multi-tray/bottle concepts render ALL parts accurately
       const usedOnlySpec =
-        buildUsedOnlyMaterialSpec(candidate.usedMaterials, itemsDetected) ||
+        buildUsedOnlyMaterialSpec(entry.minMaterials, itemsDetected) ||
         buildLockedPartSpec(itemsDetected, materialVisualSpec);
       const sizeClause = calibrated?.summaryText
         ? ` (measured size ${calibrated.summaryText})`
@@ -406,21 +427,12 @@ Return STRICT COMPACT JSON ONLY:
         ? `${usedOnlySpec}${usedOnlySpec.includes("cm") ? "" : sizeClause}`
         : buildLockedPartSpec(itemsDetected, materialVisualSpec);
 
-      // Explicitly surface an extra helper material badge if the concept uses cardboard/cardstock not in the photo
-      let extraMaterialBadge: string | undefined;
-      if ((detectedCounts.cardboard ?? 0) === 0 && /\bcardboard\b/i.test(`${description} ${entry.shortDescription}`)) {
-        extraMaterialBadge =
-          language === "ar" ? "+ يحتاج قطعة كرتون إضافية" : "+ Needs scrap cardboard";
-      } else if (
-        (detectedCounts.paper ?? 0) === 0 &&
-        (detectedCounts.cardboard ?? 0) === 0 &&
-        /\b(?:note\s*card|index\s*card|paper\s*card|cardstock)\b/i.test(
-          `${description} ${entry.shortDescription}`
-        )
-      ) {
-        extraMaterialBadge =
-          language === "ar" ? "+ يحتاج ورقة مقواة إضافية" : "+ Needs spare note card";
-      }
+      // Clear plain-English extra requirement pill (+ Needs: ...) vs sole item badge
+      const extraMaterialBadge = candidate.requiresExtra
+        ? language === "ar"
+          ? `+ يحتاج: ${candidate.extraNeededAr || candidate.extraNeededEn}`
+          : `+ Needs: ${candidate.extraNeededEn}`
+        : undefined;
 
       return {
         id: `idea-${entry.slug}-${idx + 1}`,
@@ -444,6 +456,7 @@ Return STRICT COMPACT JSON ONLY:
         usedSummary: candidate.usedSummary,
         leftoverSummary: candidate.leftoverSummary,
         extraMaterialBadge,
+        usesOnlyDetected: !candidate.requiresExtra,
         materialTags: Object.keys(entry.minMaterials),
         materialVisualSpec: lockedVisualSpec || undefined,
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),

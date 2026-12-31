@@ -358,11 +358,11 @@ export function BlueprintCarousel({
     stepCacheKeyFor,
   ]);
 
-  // Fast single-shot Realistic Finish generator (never aborted by unrelated state updates)
+  // Only generate Realistic Finish when user explicitly switches to the Realistic Finish tab
   const localMatchedRealistic = getLocalRealisticUrl(
     bpSlug || blueprint.project_title
   );
-  const shouldLoadRealistic = !isSavedView || finishView === "realistic";
+  const shouldLoadRealistic = finishView === "realistic";
 
   const generateRealisticPreview = useCallback(async () => {
     const storageSlug = bpSlug || blueprint.id;

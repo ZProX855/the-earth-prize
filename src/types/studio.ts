@@ -135,6 +135,7 @@ export interface ConceptIdea {
   usedSummary?: string;
   leftoverSummary?: string;
   extraMaterialBadge?: string;
+  usesOnlyDetected?: boolean;
   materialTags?: string[];
   materialVisualSpec?: string;
   visual_archetype?: VisualArchetype;
