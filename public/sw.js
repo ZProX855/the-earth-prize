@@ -1,10 +1,18 @@
-const CACHE_NAME = "circular-studio-shell-v1";
-const OFFLINE_ASSETS = ["/manifest.json", "/icons/icon.svg"];
+const CACHE_NAME = "scrapie-shell-v2";
+const OFFLINE_ASSETS = [
+  "/manifest.json?v=2",
+  "/icons/icon-192x192.png?v=2",
+  "/icons/icon-512x512.png?v=2",
+  "/icons/maskable-512x512.png?v=2",
+  "/apple-touch-icon.png?v=2",
+  "/favicon.ico?v=2",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(OFFLINE_ASSETS))
   );
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

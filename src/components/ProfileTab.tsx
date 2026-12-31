@@ -27,6 +27,7 @@ import { BlueprintCarousel } from "@/components/BlueprintCarousel";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { SmartImage } from "@/components/SmartImage";
 import type { AppLanguage, Translations } from "@/lib/i18n";
+import { OverlayPortal, useRegisterOverlay } from "@/lib/modalContext";
 import { SPRING_SHEET, staggerContainer, staggerItem } from "@/lib/motion";
 import {
   PRIZE_UNLOCK_POINTS,
@@ -91,6 +92,9 @@ export function ProfileTab({
     useState<BlueprintPlan | null>(null);
   const [selectedMarketItem, setSelectedMarketItem] =
     useState<MarketItem | null>(null);
+  useRegisterOverlay(
+    showSettings || Boolean(selectedBlueprint) || Boolean(selectedMarketItem)
+  );
 
   const totalWasteKg = Number(
     (
@@ -452,13 +456,14 @@ export function ProfileTab({
       </motion.section>
 
       {/* Profile Settings Sheet (Gear Modal) */}
+      <OverlayPortal>
       <AnimatePresence>
         {showSettings && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#114B5F]/40 backdrop-blur-md sm:items-center"
+            className="fixed inset-0 z-[105] flex items-end justify-center bg-[#114B5F]/45 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setShowSettings(false)}
           >
             <motion.div
@@ -467,7 +472,7 @@ export function ProfileTab({
               exit={{ y: 40, opacity: 0 }}
               transition={SPRING_SHEET}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[430px] space-y-4 rounded-t-[32px] bg-white p-6 shadow-2xl sm:rounded-[32px]"
+              className="no-scrollbar max-h-[92dvh] w-full max-w-[430px] space-y-4 overflow-y-auto rounded-t-[32px] bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[32px] sm:pb-6"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -600,7 +605,7 @@ export function ProfileTab({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#114B5F]/40 backdrop-blur-md sm:items-center"
+            className="fixed inset-0 z-[105] flex items-end justify-center bg-[#114B5F]/45 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setSelectedBlueprint(null)}
           >
             <motion.div
@@ -661,7 +666,7 @@ export function ProfileTab({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#114B5F]/40 backdrop-blur-md sm:items-center"
+            className="fixed inset-0 z-[105] flex items-end justify-center bg-[#114B5F]/45 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setSelectedMarketItem(null)}
           >
             <motion.div
@@ -718,6 +723,7 @@ export function ProfileTab({
           </motion.div>
         )}
       </AnimatePresence>
+      </OverlayPortal>
     </motion.div>
   );
 }

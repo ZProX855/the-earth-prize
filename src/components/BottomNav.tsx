@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Compass, DraftingCompass, Gift, ShoppingBag, User } from "lucide-react";
 import type { Translations } from "@/lib/i18n";
+import { useOverlayVisibility } from "@/lib/modalContext";
 import { SPRING_UI } from "@/lib/motion";
 import type { TabKey } from "@/types/studio";
 
@@ -13,6 +14,7 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ activeTab, onChangeTab, t }: BottomNavProps) {
+  const hasOpenOverlay = useOverlayVisibility();
   const navItems: {
     key: TabKey;
     label: string;
@@ -28,7 +30,12 @@ export function BottomNav({ activeTab, onChangeTab, t }: BottomNavProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-0 inset-x-0 z-50 mx-auto w-full max-w-md border-t border-[#DCE6E4] bg-[#FFFFFF]/95 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_28px_rgba(17,75,95,0.08)] backdrop-blur-md sm:rounded-t-3xl"
+      aria-hidden={hasOpenOverlay}
+      className={`fixed bottom-0 inset-x-0 z-50 mx-auto w-full max-w-md border-t border-[#DCE6E4] bg-[#FFFFFF]/95 px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_28px_rgba(17,75,95,0.08)] backdrop-blur-md transition-all duration-200 sm:rounded-t-3xl ${
+        hasOpenOverlay
+          ? "pointer-events-none translate-y-full opacity-0"
+          : "translate-y-0 opacity-100"
+      }`}
     >
       <div className="grid grid-cols-5 gap-0.5">
         {navItems.map((item) => {

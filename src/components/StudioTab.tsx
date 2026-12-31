@@ -614,35 +614,44 @@ export function StudioTab({
         hasCoinOrCard: false,
         reaction:
           lang === "ar"
-            ? "وصلتني الصورة! تحب تضيف تفصيلتين سريعة قبل ما أطلعلك الأفكار؟"
-            : "Got your photo! Want to share two quick details before I pitch ideas?",
+            ? "يا سلام إنك ما رميتوش! تحب تديني لمحة سريعة قبل ما نخترع له حياة جديدة؟"
+            : "Nice save from the bin! Want to tell me the vibe so I pitch ideas you’ll actually love?",
         questions: [
           {
-            id: "length_cm",
+            id: "where_use",
             prompt:
               lang === "ar"
-                ? "الطول التقريبي كام سم؟ (من أبعد طرف لأبعد طرف)"
-                : "Rough length in cm? (end to end, longest side)",
-            quickReplies: ["15 cm", "22 cm", "26 cm", "30 cm"],
-            placeholder: lang === "ar" ? "مثال: 26 cm" : "e.g. 26 cm",
+                ? "ناوي تحطه فين لما يخلص؟"
+                : "Where do you want this to live when it’s done?",
+            quickReplies:
+              lang === "ar"
+                ? ["على المكتب", "الأوضة", "المطبخ", "البلكونة"]
+                : ["My desk", "Bedroom", "Kitchen", "Balcony / garden"],
+            placeholder: lang === "ar" ? "أو اكتب مكان تاني…" : "Or type a spot…",
           },
           {
-            id: "width_cm",
+            id: "vibe",
             prompt:
               lang === "ar"
-                ? "العرض التقريبي كام سم؟ (من أعرض جزء)"
-                : "Rough width in cm? (across the widest part)",
-            quickReplies: ["8 cm", "10 cm", "15 cm", "20 cm"],
-            placeholder: lang === "ar" ? "مثال: 10 cm" : "e.g. 10 cm",
+                ? "تحب الفكرة تكون عملية ولا ذكية ومختلفة؟"
+                : "What vibe are we going for today?",
+            quickReplies:
+              lang === "ar"
+                ? ["عملية ومنظمة", "ذكية ومبتكرة", "ديكور هادي"]
+                : ["Super practical", "Clever & fun", "Clean decor"],
+            placeholder: lang === "ar" ? "اكتب الجو اللي في بالك…" : "Tell me your style…",
           },
           {
-            id: "height_cm",
+            id: "rough_size",
             prompt:
               lang === "ar"
-                ? "الارتفاع أو العمق كام سم؟ (من الأرض لأعلى حافة)"
-                : "Rough height/depth in cm? (floor to top rim)",
-            quickReplies: ["3 cm", "6 cm", "10 cm", "15 cm"],
-            placeholder: lang === "ar" ? "مثال: 6 cm" : "e.g. 6 cm",
+                ? "تخمين سريع للمقاس علشان تظبط — تقريباً طوله وعرضه كام؟"
+                : "Quick sanity check — roughly how big is it? No ruler needed!",
+            quickReplies:
+              lang === "ar"
+                ? ["صغير (~10×10 سم)", "وسط (~20×12 سم)", "كبير (~28×18 سم)"]
+                : ["Small (~10×10 cm)", "Medium (~20×12 cm)", "Large (~28×18 cm)"],
+            placeholder: lang === "ar" ? "مثال: 26 × 10 سم" : "e.g. 26 × 10 cm",
           },
         ],
       });

@@ -28,10 +28,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BuildProofModal } from "@/components/BuildProofModal";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { RatingModal } from "@/components/RatingModal";
-import {
-  getLocalRealisticUrl,
-  getLocalSketchUrl,
-} from "@/lib/conceptAssetManifest";
+import { getLocalSketchUrl } from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -228,9 +225,13 @@ export function BlueprintCarousel({
         getCachedConceptVisual(sessionId, cleanSlug, "sketch") ||
         highRated?.sketchImage,
       realistic:
-        blueprint.realisticImage ||
+        (blueprint.realisticImage?.startsWith("data:")
+          ? blueprint.realisticImage
+          : undefined) ||
         getCachedConceptVisual(sessionId, cleanSlug, "realistic") ||
-        highRated?.realisticImage,
+        (highRated?.realisticImage?.startsWith("data:")
+          ? highRated.realisticImage
+          : undefined),
     };
   });
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
@@ -493,10 +494,8 @@ export function BlueprintCarousel({
     stepCacheKeyFor,
   ]);
 
-  // Only generate Realistic Finish when user explicitly switches to the Realistic Finish tab
-  const localMatchedRealistic = getLocalRealisticUrl(
-    bpSlug || blueprint.project_title
-  );
+  // STRICT ISOLATION: Always generate a live photorealistic render from THIS build's
+  // exact Catalog Sketch + detailedVisualSpec (NEVER fall back to mock Marketplace/static photos!).
   const shouldLoadRealistic = finishView === "realistic";
 
   const generateRealisticPreview = useCallback(async () => {
@@ -513,7 +512,9 @@ export function BlueprintCarousel({
     const sketchCandidate =
       generatedPreviews.sketch ||
       blueprint.sketchImage ||
-      getCachedConceptVisual(sessionId, storageSlug, "sketch");
+      getCachedConceptVisual(sessionId, storageSlug, "sketch") ||
+      getLocalSketchUrl(bpSlug || blueprint.project_title) ||
+      undefined;
     const sketchInput =
       sketchCandidate && sketchCandidate.startsWith("data:")
         ? [{ base64: sketchCandidate }]
@@ -532,8 +533,11 @@ export function BlueprintCarousel({
           mode: "realistic",
           width: 896,
           height: 672,
+          bypassLocalCache: true,
           projectTitle: blueprint.project_title,
+          description: blueprint.purposeSummary || blueprint.project_title,
           materialVisualSpec: blueprint.materialVisualSpec,
+          detailedVisualSpec: blueprint.detailedVisualSpec,
           itemsDetected: blueprint.items_detected,
           guidance: 5.0,
           ...(sketchInput ? { inputImages: sketchInput } : {}),
@@ -592,7 +596,7 @@ export function BlueprintCarousel({
     const storageSlug = bpSlug || blueprint.id;
     const lookupKey = bpSlug || blueprint.project_title.trim().toLowerCase();
     if (!lookupKey) return;
-    if (localMatchedRealistic || generatedPreviews.realistic) return;
+    if (generatedPreviews.realistic) return;
 
     const sessionRealistic = getCachedConceptVisual(
       sessionId,
@@ -610,7 +614,7 @@ export function BlueprintCarousel({
     if (requestedRealisticRef.current.has(lookupKey)) return;
 
     const cached = getHighRatedAssets(bpSlug);
-    if (cached?.realisticImage) {
+    if (cached?.realisticImage && cached.realisticImage.startsWith("data:")) {
       requestedRealisticRef.current.add(lookupKey);
       const cachedUrl = cached.realisticImage;
       setCachedConceptVisual(sessionId, storageSlug, "realistic", cachedUrl);
@@ -631,7 +635,6 @@ export function BlueprintCarousel({
     sessionId,
     blueprint.id,
     blueprint.project_title,
-    localMatchedRealistic,
     generatedPreviews.realistic,
     generateRealisticPreview,
   ]);
@@ -707,9 +710,9 @@ export function BlueprintCarousel({
       undefined;
     const resolvedRealistic =
       generatedPreviews.realistic ||
-      blueprint.realisticImage ||
-      getLocalRealisticUrl(bpSlug || blueprint.project_title) ||
-      undefined;
+      (blueprint.realisticImage?.startsWith("data:")
+        ? blueprint.realisticImage
+        : undefined);
     return {
       ...blueprint,
       sketchImage: resolvedSketch,
@@ -1296,24 +1299,16 @@ export function BlueprintCarousel({
             const matchedLocalSketch = getLocalSketchUrl(
               bpSlug || blueprint.project_title
             );
-            const matchedLocalRealistic = getLocalRealisticUrl(
-              bpSlug || blueprint.project_title
-            );
             const localSketchSrc =
               matchedLocalSketch && !failedFinishImages.has(matchedLocalSketch)
                 ? matchedLocalSketch
                 : blueprint.sketchImage?.startsWith("data:")
                   ? blueprint.sketchImage
                   : "";
-            const localRealisticSrc =
-              matchedLocalRealistic &&
-              !failedFinishImages.has(matchedLocalRealistic)
-                ? matchedLocalRealistic
-                : "";
 
             const activePreviewSrc =
               finishView === "realistic"
-                ? generatedPreviews.realistic || localRealisticSrc
+                ? generatedPreviews.realistic || ""
                 : generatedPreviews.sketch || localSketchSrc;
 
             const downloadExt = activePreviewSrc.startsWith("data:image/png")

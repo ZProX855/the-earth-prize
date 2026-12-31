@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { MascotAvatar, type ScrapiePose } from "@/components/MascotAvatar";
 import type { AppLanguage } from "@/lib/i18n";
 import { MASCOT_NAME, MASCOT_NAME_AR } from "@/lib/brandConfig";
+import { useRegisterOverlay } from "@/lib/modalContext";
 import { SPRING_UI } from "@/lib/motion";
 import type {
   MascotCheckResult,
@@ -42,6 +43,7 @@ export function EcoBotCompanion({
   const [questionIdx, setQuestionIdx] = useState(0);
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string }>>([]);
   const [customInput, setCustomInput] = useState("");
+  useRegisterOverlay(visible && !checkpointComplete);
 
   if (!visible) return null;
 
@@ -177,7 +179,7 @@ export function EcoBotCompanion({
   return createPortal(
     <>
       {gradientBackdrop}
-      <div className="pointer-events-none fixed bottom-[84px] inset-x-0 z-[45] mx-auto flex max-w-md flex-col items-end px-3">
+      <div className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-0 z-[105] mx-auto flex max-w-md flex-col items-end px-3">
       <AnimatePresence mode="wait">
         <motion.div
           key={isLoading ? "loading" : `${stepMode}-${questionIdx}`}
@@ -335,10 +337,12 @@ export function EcoBotCompanion({
             (isLoading
               ? "thinking"
               : stepMode === "intro"
-                ? "curious"
-                : questionIdx % 2 === 0
-                  ? "engineer"
-                  : "thinking") as ScrapiePose
+                ? "happy"
+                : questionIdx === 0
+                  ? "curious"
+                  : questionIdx === 1
+                    ? "thinking"
+                    : "engineer") as ScrapiePose
           }
           size={98}
           float

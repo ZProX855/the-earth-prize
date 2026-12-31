@@ -303,7 +303,7 @@ export async function POST(req: Request) {
           (catalogEntry
             ? buildUsedOnlyMaterialSpec(catalogEntry.minMaterials, itemsDetected)
             : buildLockedPartSpec(itemsDetected));
-        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's exact structure, part count, orientation, open/cut openings, and placement.${calSpec ? ` Subject geometry & calibrated scale: ${calSpec}.` : ""} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
+        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's EXACT DIY handmade structure, cut slits, openings, part count, orientation, and material (STRICTLY DO NOT replace it with a store-bought glass lamp, fabric shade, or unrelated commercial product!).${calSpec ? ` Subject geometry & calibrated scale: ${calSpec}.` : ""}${detailedVisualSpec ? ` X/Y/Z CAD BRIEF: ${detailedVisualSpec}.` : ""} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
       }
     }
 

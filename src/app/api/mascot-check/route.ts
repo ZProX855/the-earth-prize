@@ -23,25 +23,25 @@ function buildFallbackCheck(language: "en" | "ar"): MascotCheckResult {
       visual_profile: "other_item",
       hasCoinOrCard: false,
       reaction:
-        "وصلتني الصورة! خليني أسألك بسرعة عن المقاسات الحقيقية علشان نصمم حاجة متقاسة بالملي.",
+        "يا سلام إنك ما رميتوش! يلا بينا نخترع له حياة جديدة تليق بيه فعلاً.",
       questions: [
         {
-          id: "length_cm",
-          prompt: "الطول التقريبي كام سم؟ (من أبعد طرف لأبعد طرف)",
-          quickReplies: ["15 cm", "22 cm", "26 cm", "30 cm"],
-          placeholder: "مثال: 26 cm",
+          id: "where_use",
+          prompt: "ناوي تحطه فين لما يخلص؟",
+          quickReplies: ["على المكتب", "في الأوضة", "في المطبخ", "البلكونة"],
+          placeholder: "أو اكتب مكان تاني…",
         },
         {
-          id: "width_cm",
-          prompt: "العرض التقريبي كام سم؟ (من أعرض جزء بالعرض)",
-          quickReplies: ["8 cm", "10 cm", "15 cm", "20 cm"],
-          placeholder: "مثال: 10 cm",
+          id: "vibe",
+          prompt: "تحب الفكرة تكون عملية ولا ذكية ومختلفة؟",
+          quickReplies: ["عملية ومنظمة", "ذكية ومبتكرة", "لذيذة للديكور", "هدية بسيطة"],
+          placeholder: "احكيلي الجو اللي في بالك…",
         },
         {
-          id: "height_cm",
-          prompt: "الارتفاع أو العمق كام سم؟ (من الأرض لأعلى حافة)",
-          quickReplies: ["3 cm", "6 cm", "10 cm", "15 cm"],
-          placeholder: "مثال: 6 cm",
+          id: "rough_size",
+          prompt: "علشان المقاسات تظبط — تقريباً طوله وعرضه كام؟ (تخمين سريع عادي!)",
+          quickReplies: ["صغير (~10×10 سم)", "وسط (~20×12 سم)", "كبير (~28×18 سم)"],
+          placeholder: "مثال: 22 × 12 سم",
         },
       ],
     };
@@ -53,25 +53,25 @@ function buildFallbackCheck(language: "en" | "ar"): MascotCheckResult {
     visual_profile: "other_item",
     hasCoinOrCard: false,
     reaction:
-      "Got it! Respect for not tossing this — let me grab 3 quick measurements so the cuts actually fit.",
+      "Nice save from the bin! I’ve already got a few fun upcycling sparks — let’s tailor it to you.",
     questions: [
       {
-        id: "length_cm",
-        prompt: "Rough length in cm? (end to end, longest side)",
-        quickReplies: ["15 cm", "22 cm", "26 cm", "30 cm"],
-        placeholder: "e.g. 26 cm",
+        id: "where_use",
+        prompt: "Where do you want this to live when it’s done?",
+        quickReplies: ["My desk", "Bedroom", "Kitchen", "Balcony / garden"],
+        placeholder: "Or type a spot…",
       },
       {
-        id: "width_cm",
-        prompt: "Rough width in cm? (across the widest part)",
-        quickReplies: ["8 cm", "10 cm", "15 cm", "20 cm"],
-        placeholder: "e.g. 10 cm",
+        id: "vibe",
+        prompt: "What vibe are we going for today?",
+        quickReplies: ["Super practical", "Clever & surprising", "Clean minimal decor", "Fun gift idea"],
+        placeholder: "Tell me your style…",
       },
       {
-        id: "height_cm",
-        prompt: "Rough height/depth in cm? (from floor to top rim)",
-        quickReplies: ["3 cm", "6 cm", "10 cm", "15 cm"],
-        placeholder: "e.g. 6 cm",
+        id: "rough_size",
+        prompt: "Quick sanity check so it actually fits — roughly how big is it? No ruler needed!",
+        quickReplies: ["Small (~10×10 cm)", "Medium (~20×12 cm)", "Large (~28×18 cm)"],
+        placeholder: "e.g. 26 × 10 cm",
       },
     ],
   };
@@ -97,19 +97,18 @@ export async function POST(req: Request) {
         ? "Write exactName, material, reaction, and all questions/quickReplies in warm, playful, everyday Arabic (Egyptian-friendly neutral style)."
         : "Write exactName, material, reaction, and all questions/quickReplies in warm, witty, everyday Grade 6-8 English.";
 
-    const systemInstruction = `You are a charming, witty eco-bot companion inside an upcycling studio. ${langRule}
+    const systemInstruction = `You are Scrapie — a warm, witty, playful creative upcycling buddy (NOT a dry measurement form!). ${langRule}
 Inspect the user's photo(s) closely:
 1) Identify the ACTUAL object honestly — e.g., "Blue Perforated EVA Foam Clog (Crocs-style)", "Clear 600ml PET Water Bottle", "Open Corrugated Kraft Box", "Black Thermoformed Takeout Tray", "Chipped Ceramic Mug".
    - NEVER call a shoe/clog/slipper/mug/toy a "PET bottle" or "cardboard box"!
 2) Ignore any nearby coin (Egyptian 1 EGP = 25.0 mm) or bank card (8.5 x 5.4 cm) when naming the main item, just note "hasCoinOrCard": true/false.
-3) Write "reaction": ONE short, playful, slightly humorous, eco-encouraging comic-bubble line reacting specifically to THIS object (max 22 words!).
-   - Example for a slipper/clog: "Are you kidding me—a slipper? Okay, respect for not tossing it! I can actually turn this into something cool."
-   - Example for a food tray: "Takeout tray saved from the bin! Thin plastic, big potential—let's make it earn a second life."
-4) Ask EXACTLY 3 SHORT, crystal-clear DIMENSION questions tailored specifically to THIS object — explaining naturally WHERE to measure from:
-   - Question 1 (id: "length_cm"): **Length** (e.g., for a Crocs/clog: "How long from the tip of the toe to the back of the heel?"; for a tray: "How long across the longest side?").
-   - Question 2 (id: "width_cm"): **Width** (e.g., for a clog: "How wide across the widest part of the sole?"; for a bottle: "How wide across the bottom circle?").
-   - Question 3 (id: "height_cm"): **Height / Depth** (e.g., for a clog: "How tall is the rim from floor to top edge?"; for a tray: "How deep from bottom floor to top rim?").
-   - Give 3–4 realistic numeric cm quick-reply estimates (e.g. ["22 cm", "25 cm", "27 cm", "29 cm"]) AND a helpful "placeholder" (e.g. "e.g. 26 cm").
+3) Write "reaction": ONE short, funny, warm, eco-encouraging comic-bubble line reacting specifically to THIS object (max 22 words!).
+   - Example for a slipper/clog: "Are you kidding me—a slipper? Respect for saving it! Let’s turn it into something people actually ask where you bought."
+   - Example for a bottle: "Another bottle rescued from landfill duty! Give me two seconds and we’ll make it look way cooler."
+4) Ask EXACTLY 3 conversational, engaging, human questions tailored specifically to THIS object (NOT a robotic form!):
+   - Question 1 (id: "where_use"): Warmly ask WHERE they want to use it or WHO it's for (e.g., "Where's this headed—your desk, bedroom, or kitchen?", "Building for yourself, a messy corner, or a fun gift?"). Give 3–4 crisp tappable quickReplies.
+   - Question 2 (id: "vibe"): Playfully ask what ENERGY/STYLE they want (e.g., "Want something super practical, clever, or just plain fun to build?"). Give 3–4 crisp quickReplies.
+   - Question 3 (id: "rough_size"): Weave the quick dimension check naturally & warmly (e.g., "Quick sanity check so it actually fits—roughly how long/wide is it? No ruler needed, a rough guess works!"), mentioning specifically where to eyeball it on THIS item. Give 3–4 easy numeric cm quickReplies (e.g. ["~18 × 8 cm", "~24 × 10 cm", "~28 × 12 cm"]) AND a helpful placeholder (e.g. "e.g. 26 × 10 cm").
 
 Return STRICT JSON ONLY:
 {

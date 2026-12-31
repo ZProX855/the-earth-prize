@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import type { AppLanguage } from "@/lib/i18n";
+import { useRegisterOverlay } from "@/lib/modalContext";
 import { SPRING_SHEET } from "@/lib/motion";
 import {
   BUILD_REWARD_POINTS,
@@ -87,6 +88,7 @@ export function BuildProofModal({
 }: BuildProofModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showCamera, setShowCamera] = useState(false);
+  useRegisterOverlay(open);
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [proofMime, setProofMime] = useState("image/jpeg");
   const [isVerifying, setIsVerifying] = useState(false);

@@ -20,6 +20,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { SmartImage } from "@/components/SmartImage";
 import type { AppLanguage, Translations } from "@/lib/i18n";
+import { OverlayPortal, useRegisterOverlay } from "@/lib/modalContext";
 import {
   SPRING_SHEET,
   SPRING_UI,
@@ -71,6 +72,9 @@ export function MarketTab({
   const [showContactSheet, setShowContactSheet] = useState(false);
   const [pickupMessage, setPickupMessage] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  useRegisterOverlay(
+    Boolean(selectedItem) || showContactSheet || showCreateModal
+  );
 
   // Create listing form state
   const [newTitle, setNewTitle] = useState("");
@@ -452,13 +456,14 @@ export function MarketTab({
       </motion.button>
 
       {/* PRODUCT DETAIL MODAL */}
+      <OverlayPortal>
       <AnimatePresence>
         {selectedItem && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 flex items-end justify-center bg-[#114B5F]/35 backdrop-blur-sm sm:items-center"
+            className="fixed inset-0 z-[105] flex items-end justify-center bg-[#114B5F]/45 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setSelectedItem(null)}
           >
             <motion.div
@@ -613,7 +618,7 @@ export function MarketTab({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#114B5F]/40 backdrop-blur-md sm:items-center"
+            className="fixed inset-0 z-[105] flex items-end justify-center bg-[#114B5F]/45 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setShowContactSheet(false)}
           >
             <motion.div
@@ -687,7 +692,7 @@ export function MarketTab({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#114B5F]/40 backdrop-blur-md sm:items-center"
+            className="fixed inset-0 z-[105] flex items-end justify-center bg-[#114B5F]/45 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setShowCreateModal(false)}
           >
             <motion.div
@@ -858,6 +863,7 @@ export function MarketTab({
           </motion.div>
         )}
       </AnimatePresence>
+      </OverlayPortal>
     </div>
   );
 }

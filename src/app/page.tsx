@@ -18,6 +18,7 @@ import {
   INITIAL_MARKET_ITEMS,
 } from "@/data/mockData";
 import { type AppLanguage, DICTIONARY } from "@/lib/i18n";
+import { OverlayProvider } from "@/lib/modalContext";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import {
   awardBuildCompletionPoints,
@@ -381,7 +382,8 @@ export default function HomePage() {
   );
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-[100dvh] w-full">
+    <OverlayProvider>
+      <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-[100dvh] w-full">
       <div className="flex min-h-[100dvh] w-full items-center justify-center sm:px-4 sm:py-5">
         <Toast message={toastMessage} />
         <ServiceWorkerUpdater lang={lang} />
@@ -559,10 +561,11 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Root-level Fixed Bottom Navigation Bar (outside any transformed/overflowing container) */}
+      {/* Root-level Fixed Bottom Navigation Bar (auto-hides whenever any modal/sheet is open) */}
       {entryStep === "app" && (
         <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} t={t} />
       )}
     </div>
+    </OverlayProvider>
   );
 }

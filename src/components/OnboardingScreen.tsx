@@ -42,16 +42,16 @@ export function OnboardingScreen({ onEnter, t, lang }: OnboardingScreenProps) {
         className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-[#49974E] blur-3xl"
       />
 
-      {/* Top Brand Pill */}
+      {/* Top Brand Wordmark (clean & global) */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
-        className="relative z-10 flex items-center justify-between"
+        className="relative z-10 flex items-center"
       >
         <div className="flex items-center gap-2.5">
           <img
-            src="/icons/icon-192x192.png"
+            src="/icons/icon-192x192.png?v=2"
             alt={brandTitle}
             className="h-9 w-9 rounded-2xl border border-white/25 object-cover shadow-md"
           />
@@ -59,9 +59,6 @@ export function OnboardingScreen({ onEnter, t, lang }: OnboardingScreenProps) {
             {brandTitle}
           </span>
         </div>
-        <span className="rounded-full border border-[#C9FFE2]/25 bg-white/10 px-3 py-1 text-[11px] font-medium text-[#C9FFE2] backdrop-blur-sm">
-          {t.regionTag}
-        </span>
       </motion.div>
 
       {/* Center Hero Mascot Pop-in + Floating Idle */}

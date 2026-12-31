@@ -5,6 +5,7 @@ import { CheckCircle2, Star, X } from "lucide-react";
 import { useState } from "react";
 import { MascotAvatar, type ScrapiePose } from "@/components/MascotAvatar";
 import type { AppLanguage } from "@/lib/i18n";
+import { OverlayPortal, useRegisterOverlay } from "@/lib/modalContext";
 import { SPRING_SHEET } from "@/lib/motion";
 
 interface RatingModalProps {
@@ -26,6 +27,7 @@ export function RatingModal({
 }: RatingModalProps) {
   const [rating, setRating] = useState(5);
   const [note, setNote] = useState("");
+  useRegisterOverlay(open);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,15 +36,16 @@ export function RatingModal({
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onSkip}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-[#114B5F]/40 px-4 pb-6 backdrop-blur-sm sm:items-center sm:pb-0"
-        >
+    <OverlayPortal>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onSkip}
+            className="fixed inset-0 z-[115] flex items-end justify-center bg-[#114B5F]/45 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:pb-0"
+          >
           <motion.div
             initial={{ y: 36, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -175,5 +178,6 @@ export function RatingModal({
         </motion.div>
       )}
     </AnimatePresence>
+    </OverlayPortal>
   );
 }

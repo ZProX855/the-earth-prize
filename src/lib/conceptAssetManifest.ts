@@ -67,7 +67,6 @@ export const EXISTING_REALISTIC_SLUGS = new Set<string>([
   "pet-cutlery-drainer",
   "pet-scoop-shovel",
   "pet-funnel-pourer",
-  "pet-lantern-diffuser-led",
   "cap-mosaic-coaster",
 ]);
 

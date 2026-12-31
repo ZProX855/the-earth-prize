@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { SmartImage } from "@/components/SmartImage";
 import { ECO_BRANDS } from "@/data/mockData";
 import type { AppLanguage, Translations } from "@/lib/i18n";
+import { OverlayPortal, useRegisterOverlay } from "@/lib/modalContext";
 import {
   SPRING_SHEET,
   SPRING_UI,
@@ -41,6 +42,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
     useState<BrandCategory>("All");
   const [selectedCity, setSelectedCity] = useState("All Cities");
   const [activeBrand, setActiveBrand] = useState<EcoBrand | null>(null);
+  useRegisterOverlay(Boolean(activeBrand));
 
   const filteredBrands = useMemo(() => {
     return ECO_BRANDS.filter((brand) => {
@@ -230,13 +232,14 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
       </motion.div>
 
       {/* Brand Location & Drop-off Sheet */}
+      <OverlayPortal>
       <AnimatePresence>
         {activeBrand && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#114B5F]/40 backdrop-blur-md sm:items-center"
+            className="fixed inset-0 z-[105] flex items-end justify-center bg-[#114B5F]/45 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setActiveBrand(null)}
           >
             <motion.div
@@ -245,7 +248,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
               exit={{ y: 40, opacity: 0 }}
               transition={SPRING_SHEET}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[430px] overflow-hidden rounded-t-[32px] bg-white shadow-2xl sm:rounded-[32px]"
+              className="w-full max-w-[430px] overflow-hidden rounded-t-[32px] bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:rounded-[32px] sm:pb-0"
             >
               <div className="relative aspect-[16/9] w-full bg-[#F4F8F7]">
                 <SmartImage
@@ -329,6 +332,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
           </motion.div>
         )}
       </AnimatePresence>
+      </OverlayPortal>
     </motion.div>
   );
 }

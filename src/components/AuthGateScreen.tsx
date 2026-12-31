@@ -96,7 +96,7 @@ export function AuthGateScreen({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img
-            src="/icons/icon-192x192.png"
+            src="/icons/icon-192x192.png?v=2"
             alt={t.appName}
             className="h-9 w-9 rounded-2xl border border-[#DCE6E4] object-cover shadow-sm"
           />

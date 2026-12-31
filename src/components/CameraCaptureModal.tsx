@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AppLanguage } from "@/lib/i18n";
+import { useRegisterOverlay } from "@/lib/modalContext";
 import { SPRING_SHEET } from "@/lib/motion";
 
 interface CameraCaptureModalProps {
@@ -44,6 +45,7 @@ export function CameraCaptureModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const isClient = typeof document !== "undefined";
+  useRegisterOverlay(open);
 
   const stopTracks = useCallback(() => {
     const stream = streamRef.current;
