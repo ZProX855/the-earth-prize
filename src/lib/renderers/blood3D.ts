@@ -71,6 +71,7 @@ export interface CompileBloodSceneInput {
   usedMaterials?: string[];
   materialVisualSpec?: string;
   geometryInstruction?: string;
+  referenceSketchImage?: string;
   stepCardType?: StepCardType;
   targetItems?: string[];
   keepCm?: number;
@@ -1061,17 +1062,19 @@ export function compileBloodSceneSpec(
 export interface BloodRenderResult {
   ok: true;
   provider: "anomalyco/blood";
-  mode: "blood-http-worker" | "blood-webgl-scene";
+  mode: "blood-http-worker" | "blood-worker-unconfigured";
   workerConnected: boolean;
   sceneSpec: BloodSceneSpec;
   imageDataUrl?: string;
+  modelUrl?: string;
 }
 
 /**
- * Server-side adapter for `anomalyco/blood`.
+ * Server-side adapter for `anomalyco/blood` (`blood-worker/server.blood`).
  * If `BLOOD_API_URL` is configured (local/remote Blood HTTP worker via `blood run`),
- * dispatches strictly `usedMaterials` + `materialVisualSpec` + `sceneSpec` with `bakeText: false`.
- * Otherwise returns the compiled `BloodSceneSpec` cleanly so Vercel never crashes.
+ * dispatches `{ usedMaterials, materialVisualSpec, geometryInstruction, sceneSpec,
+ * referenceSketchImage, style: "scandinavian_studio", bakeText: false }` to `POST ${BLOOD_API_URL}/render`.
+ * Otherwise returns `workerConnected: false` cleanly so the UI shows setup steps instead of fake primitive boxes.
  */
 export async function renderWithBloodWorker(
   input: CompileBloodSceneInput
@@ -1083,14 +1086,14 @@ export async function renderWithBloodWorker(
     return {
       ok: true,
       provider: "anomalyco/blood",
-      mode: "blood-webgl-scene",
+      mode: "blood-worker-unconfigured",
       workerConnected: false,
       sceneSpec,
     };
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 14000);
   try {
     const apiKey = process.env.BLOOD_API_KEY?.trim();
     const res = await fetch(`${bloodUrl}/render`, {
@@ -1106,6 +1109,7 @@ export async function renderWithBloodWorker(
         usedMaterials: sceneSpec.usedMaterials,
         materialVisualSpec: sceneSpec.materialVisualSpec,
         geometryInstruction: input.geometryInstruction || "",
+        referenceSketchImage: input.referenceSketchImage || undefined,
         sceneSpec,
       }),
     });
@@ -1114,20 +1118,24 @@ export async function renderWithBloodWorker(
       const data = (await res.json().catch(() => ({}))) as {
         imageDataUrl?: string;
         imageUrl?: string;
+        modelUrl?: string;
         sceneSpec?: BloodSceneSpec;
       };
+      const resolvedImage = data.imageDataUrl || data.imageUrl;
+      const resolvedModel = data.modelUrl;
       return {
         ok: true,
         provider: "anomalyco/blood",
         mode: "blood-http-worker",
-        workerConnected: true,
+        workerConnected: Boolean(resolvedImage || resolvedModel),
         sceneSpec: data.sceneSpec || sceneSpec,
-        imageDataUrl: data.imageDataUrl || data.imageUrl,
+        imageDataUrl: resolvedImage,
+        modelUrl: resolvedModel,
       };
     }
   } catch (err) {
     console.warn(
-      "[blood3D] BLOOD_API_URL unreachable, serving compiled BloodSceneSpec:",
+      "[blood3D] BLOOD_API_URL unreachable:",
       err instanceof Error ? err.message : String(err)
     );
   } finally {
@@ -1137,7 +1145,7 @@ export async function renderWithBloodWorker(
   return {
     ok: true,
     provider: "anomalyco/blood",
-    mode: "blood-webgl-scene",
+    mode: "blood-worker-unconfigured",
     workerConnected: false,
     sceneSpec,
   };

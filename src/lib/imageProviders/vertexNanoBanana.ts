@@ -93,7 +93,7 @@ interface VertexGenerateContentResponse {
 }
 
 export function isNanoBananaEnabled(): boolean {
-  return process.env.ENABLE_NANO_BANANA === "true";
+  return process.env.ENABLE_NANO_BANANA !== "false";
 }
 
 export function isVertexConfigured(): boolean {

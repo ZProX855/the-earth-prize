@@ -1,0 +1,17 @@
+/// Blood 3D Worker package manifest (`https://github.com/anomalyco/blood`).
+Package {
+    name: "blood_worker"
+    entry: "blood_worker.main"
+    caps: [.Net, .Fs, .Clock, .Random, .Scheduler, .Stdio]
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Net, .Random, .Scheduler] }
+        Dep { name: "shader", source: .Blood, caps: [] }
+        Dep { name: "materials", source: .Blood, caps: [] }
+        Dep { name: "image", source: .Blood, caps: [] }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
+        Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], source: .Blood, caps: [.Fs, .Net] }
+    ]
+}

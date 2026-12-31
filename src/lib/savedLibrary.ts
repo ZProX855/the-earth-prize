@@ -5,12 +5,34 @@ const LEGACY_SAVED_KEY = "circular_saved_blueprints_v1";
 export const HIGH_RATED_CACHE_KEY = "circular_high_rated_cache_v1";
 export const FEEDBACK_LOG_KEY = "circular_feedback_log_v1";
 
+/**
+ * Deterministic 32-bit FNV-1a hex hash so each step prompt gets a strictly
+ * unique cache key (`${slug}__step-${num}__${hash}`) and never collides with Step N-1.
+ */
+export function hashStepPrompt(prompt: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < prompt.length; i++) {
+    h ^= prompt.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+export function buildStepCacheKey(
+  conceptSlug: string | undefined,
+  stepNumber: number,
+  stepPrompt: string
+): string {
+  const cleanSlug = (conceptSlug || "blueprint").trim().toLowerCase() || "blueprint";
+  return `${cleanSlug}__step-${stepNumber}__${hashStepPrompt(stepPrompt || String(stepNumber))}`;
+}
+
 export interface HighRatedAssetEntry {
   slug: string;
   rating: number;
   sketchImage?: string;
   realisticImage?: string;
-  stepImages?: Record<number, string>;
+  stepImages?: Record<string, string>;
   updatedAt: string;
 }
 
@@ -68,13 +90,11 @@ export function saveBlueprintLocally(plan: BlueprintPlan): { ok: boolean; savedL
     return { ok: true, savedList: next };
   }
 
-  // Quota fallback 1: shrink list to 8 latest full-image blueprints
   const compactList = next.slice(0, 8);
   if (safeWriteJson(SAVED_BLUEPRINTS_STORAGE_KEY, compactList)) {
     return { ok: true, savedList: compactList };
   }
 
-  // Quota fallback 2: keep the newest blueprint with all images, strip heavy base64 images on older items
   const trimmed = next.slice(0, 12).map((bp, idx) => {
     if (idx === 0) return bp;
     return {
@@ -120,22 +140,22 @@ export function getHighRatedAssets(slug?: string): HighRatedAssetEntry | null {
 }
 
 /**
- * Auto-caches verified artwork when a user rates a project 4★ or 5★ (including 4.5★),
- * so future runs serve those exact approved images instantaneously with zero Nano Banana 3 calls.
+ * Auto-caches verified artwork when a user rates a project 4★ or 5★,
+ * keyed strictly by unique step cache keys (`${slug}__step-${num}__${hash}`).
  */
 export function cacheHighRatedProjectAssets(params: {
   slug?: string;
   rating: number;
   sketchImage?: string;
   realisticImage?: string;
-  stepImages?: Record<number, string>;
+  stepImages?: Record<string, string>;
 }): boolean {
   const cleanSlug = params.slug?.trim().toLowerCase();
   if (!cleanSlug || params.rating < 4) return false;
 
   const cache = loadHighRatedCache();
   const prev = cache[cleanSlug];
-  const mergedSteps: Record<number, string> = {
+  const mergedSteps: Record<string, string> = {
     ...(prev?.stepImages ?? {}),
     ...(params.stepImages ?? {}),
   };
@@ -158,7 +178,6 @@ export function cacheHighRatedProjectAssets(params: {
     return true;
   }
 
-  // Evict oldest slugs if localStorage hits quota
   const sorted = Object.values(nextCache).sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt)
   );
@@ -167,7 +186,6 @@ export function cacheHighRatedProjectAssets(params: {
     return true;
   }
 
-  // Last resort: store only the current entry's sketch + realistic (drop bulky step dataURLs)
   const lite: Record<string, HighRatedAssetEntry> = {
     [cleanSlug]: {
       slug: cleanSlug,

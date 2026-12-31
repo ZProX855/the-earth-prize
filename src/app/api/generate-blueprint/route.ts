@@ -173,12 +173,12 @@ Create a KID-FRIENDLY, ULTRA-CLEAR STEP-BY-STEP MANUAL for: "${body.selectedIdea
 Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}
 
 CONCISE STEP COUNT RULE (STRICTLY 5 TO 7 STEPS MAX — NEVER bloat into 8+ steps):
-Combine small prep motions into clean logical milestones so there are strictly 5, 6, or 7 cards total:
-- Step 1 ("inventory"): Intact, uncut, un-holed raw parts ONLY matching bottleSpec (list exact counts & cm sizes; ZERO holes/cuts/glue/seeds).
-- Step 2 ("measure_mark"): Draw clear lines and hole marks with exact cm measurements on ONE isolated part (ZERO holes cut yet).
-- Step 3 ("cut_prep"): Ask an adult for help cutting/punching along marked lines (include keep_cm, discard_cm, show_discard: true). Holes appear ONLY starting here.
-- Step 4–6 ("punch_hole" / "assembly" / "glue_cure" / "fill_soil" / "fill_water"): Put parts together step by step. Glue appears ONLY as a tiny thin bead at the exact joint in glue_cure (NEVER giant melted puddles).
-- Last Step ("final"): Seeds/plants/pens/everyday items appear ONLY here inside the finished design; check finger safety and stability.
+Combine small prep motions into clean logical milestones so there are strictly 5, 6, or 7 cards total, EACH with a visibly distinct physical state:
+- Step 1 ("inventory"): Gather intact, uncut, unmarked starting material ONLY (e.g., 1x flat corrugated cardboard sheet or intact uncut bottles — zero marker lines, zero cuts).
+- Step 2 ("measure_mark"): Draw clear straight #114B5F marker cut/fold lines directly on the intact sheet/part with exact cm measurements (NO scissors, ZERO text/numbers).
+- Step 3 ("cut_prep"): Separate cut strips, halved pieces, or punched holes/slots laid neatly side-by-side (include keep_cm, discard_cm, show_discard: true — visibly cut apart!).
+- Step 4 ("assembly" / "punch_hole"): Show 2–3 cut pieces mid-assembly sliding together perpendicularly at 90 degrees through their half-slots (or joining into the base frame).
+- Step 5–6 ("glue_cure" / "final"): Complete cross-slotted / finished build matching the exact target design; check finger safety and stability.
 
 CRITICAL VISUAL_PROMPT RULE (required on EVERY step):
 Write a detailed, exact "visual_prompt" in English matching this exact editorial line-art catalog template:

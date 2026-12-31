@@ -175,17 +175,24 @@ export function buildStepDeltaEditPrompt(params: {
   bottleSpec: string;
   hasPrevStepImage: boolean;
   hasTargetSketch: boolean;
+  qaRetryFeedback?: string;
 }): string {
   const stepNum = Math.max(1, params.stepNum);
   const totalSteps = Math.max(stepNum, params.totalSteps);
   const isFinalStep =
     params.cardType === "final" || stepNum >= totalSteps;
+  const isMarkStep = params.cardType === "measure_mark" || stepNum === 2;
   const isGlueStep = params.cardType === "glue_cure";
   const isCutOrPunchStep =
     params.cardType === "cut_prep" ||
     params.cardType === "punch_hole" ||
     params.cardType === "trim_straw" ||
     params.cardType === "trim_punch";
+  const isAssemblyStep =
+    params.cardType === "assembly" ||
+    params.cardType === "thread_straw" ||
+    params.cardType === "fill_water" ||
+    params.cardType === "fill_soil";
 
   const cleanAction = (
     params.rawPrompt?.trim() ||
@@ -207,29 +214,46 @@ export function buildStepDeltaEditPrompt(params: {
       ? ` Active parts: ${params.targetItems.join(", ")}.`
       : "";
 
-  const prematureRule =
-    stepNum === 1
-      ? "Step 1 MUST depict intact, clean, uncut, un-holed raw parts ONLY. Zero holes, zero cuts, zero glue, zero seeds, zero plants, zero pens."
-      : isFinalStep
-        ? "Show the completed finished design cleanly in use matching the target sketch layout, with all parts connected and properly grounded."
-        : isGlueStep
-          ? "Show ONLY a tiny, neat thin adhesive bead strictly at the exact joint seam (NO giant melted puddles, NO seeds, NO plants)."
-          : isCutOrPunchStep
-            ? "Show ONLY the specific cut opening or hole described in this step on the exact part. Zero seeds, zero soil, zero leaves, zero finished contents."
-            : "Zero premature holes, zero glue puddles, zero seeds, zero plants, zero finished contents.";
+  let phaseDeltaRule = "";
+  if (stepNum === 1 || params.cardType === "inventory") {
+    phaseDeltaRule =
+      "STEP 1 (GATHER): Intact, clean, uncut, unmarked, un-holed starting raw materials ONLY matching bottleSpec. Zero marker lines, zero cuts, zero slots, zero holes, zero glue, zero finished contents.";
+  } else if (isMarkStep) {
+    phaseDeltaRule =
+      "STEP 2 (MARK): Show the same starting material WITH bold dark-teal (#114B5F) straight marker cut/fold lines drawn visibly directly on its surface. STRICTLY NO scissors, NO cut separation yet, zero text/numbers.";
+  } else if (isCutOrPunchStep) {
+    phaseDeltaRule =
+      "STEP 3 (CUT/PREP): Show clearly separated cut pieces, strips, or halved parts with visible rectangular half-slots, notches, or clean circular holes laid neatly side-by-side (visibly cut apart — MUST look clearly different from Step 2!).";
+  } else if (isAssemblyStep) {
+    phaseDeltaRule =
+      "STEP 4 (SLOT/JOIN): Show 2–3 cut pieces mid-assembly sliding together perpendicularly at 90 degrees through their half-slots (or joining directly into the base frame) — visibly partially assembled and clearly different from Step 3!";
+  } else if (isGlueStep) {
+    phaseDeltaRule =
+      "GLUE STEP: Show ONLY a tiny, neat thin adhesive bead strictly at the exact contact seam (NO giant melted puddles, NO seeds, NO plants).";
+  } else if (isFinalStep) {
+    phaseDeltaRule =
+      "FINAL STEP: Show the complete, fully assembled product cleanly finished matching the exact target concept sketch, with all parts interlocked and grounded.";
+  } else {
+    phaseDeltaRule =
+      "Apply ONLY this single step transformation clearly while keeping parts grounded.";
+  }
 
-  const styleFooter = `Crisp uniform #114B5F dark-teal editorial line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft) on a clean solid #FAFDFC pure off-white background, isometric 3/4 view. ${prematureRule} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
+  const qaCorrection = params.qaRetryFeedback?.trim()
+    ? ` MANDATORY QA CORRECTION: ${params.qaRetryFeedback.trim()}.`
+    : "";
+
+  const styleFooter = `Crisp uniform #114B5F dark-teal editorial line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft) on a clean solid #FAFDFC pure off-white background, isometric 3/4 view. ${phaseDeltaRule}${qaCorrection} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
 
   if (stepNum === 1) {
-    return `Draw Step 1 (starting raw materials inventory ONLY): neatly lay out the exact intact, uncut, un-holed starting parts matching: ${params.bottleSpec}.${activeParts} ${styleFooter}`;
+    return `Draw Step 1 (starting intact materials inventory ONLY): neatly lay out the exact intact, uncut, unmarked, un-holed starting parts matching: ${params.bottleSpec}.${activeParts} ${styleFooter}`;
   }
 
   if (isFinalStep && params.hasPrevStepImage && params.hasTargetSketch) {
-    return `REFERENCE IMAGE 1 is the current build from Step ${stepNum - 1}. REFERENCE IMAGE 2 is the approved target design sketch. Keep the exact same bottle silhouette, ridges, base, and camera angle from Reference Image 1 while completing the final step ("${params.title || "Final assembly"}") to align cleanly with Reference Image 2: ${cleanAction}.${activeParts} ${styleFooter}`;
+    return `REFERENCE IMAGE 1 is the mid-build state from Step ${stepNum - 1}. REFERENCE IMAGE 2 is the approved target finished concept sketch. Keep the exact same material silhouette and camera angle from Reference Image 1 while completing the final step ("${params.title || "Final assembly"}") so the finished object matches Reference Image 2 cleanly: ${cleanAction}.${activeParts} ${styleFooter}`;
   }
 
   if (params.hasPrevStepImage) {
-    return `Keep the exact same bottle silhouette, ridges, base, camera angle, and background from the reference image. Change ONLY: ${cleanAction}.${activeParts} Do NOT alter bottle proportions, do NOT add extra parts, leaves, scraps, or holes. ${styleFooter}`;
+    return `REFERENCE IMAGE 1 shows Step ${stepNum - 1}. Keep the exact same material profile, proportions, and clean #FAFDFC studio background, and TRANSFORM the scene visibly to show ONLY Step ${stepNum}'s physical delta ("${params.title || cleanAction}"): ${cleanAction}.${activeParts} Do NOT repeat Step ${stepNum - 1} unchanged! Do NOT add leftover scraps, leaves, or baked text. ${styleFooter}`;
   }
 
   return `Single isolated illustration matching locked geometry (${params.bottleSpec}): ${cleanAction}.${activeParts} ${styleFooter}`;

@@ -371,6 +371,7 @@ export function ConceptCardsDeck({
                     }
                     materialVisualSpec={currentIdea.materialVisualSpec}
                     geometryInstruction={currentIdea.description}
+                    referenceSketchImage={activeSketchSrc || currentIdea.sketchImage}
                   />
                 ) : canRenderSketch && activeSketchSrc ? (
                   <div className="relative h-full w-full">

@@ -9,14 +9,15 @@ import {
   getCatalogEntryBySlug,
 } from "@/lib/ideaCatalog";
 import {
-  generateOrEditImage as generateOrEditImageCloudflare,
   ImageProviderError,
   type InputImageBlob,
+  type ImageResult,
 } from "@/lib/imageProviders/cloudflareFlux2";
 import {
   generateOrEditImageWithVertex,
   isVertexConfigured,
 } from "@/lib/imageProviders/vertexNanoBanana";
+import { critiqueGeneratedImage } from "@/lib/qa/imageCritic";
 import {
   buildLockedPartSpec,
   SKILL_STRICT_NEGATIVE_CONSTRAINTS,
@@ -285,41 +286,63 @@ export async function POST(req: Request) {
       inputImages: finalInputImages,
     };
 
-    // 4. Primary: Google Cloud Vertex AI ($300 credits, hard 15s cap) -> Silent Fallback: Cloudflare Flux-2 (16s cap)
-    let result;
-    let vertexErrMessage = "";
+    // 4. Primary & Sole Active 2D Engine: Nano Banana 3 (Vertex AI) + Automatic Vision Self-Critique Retry QA (up to 2 retries)
+    if (!isVertexConfigured()) {
+      throw new ImageProviderError(
+        "Nano Banana 3 requires Vertex AI credentials (GCP_PROJECT_ID, GCP_SERVICE_ACCOUNT_JSON).",
+        "MISSING_CREDENTIALS",
+        503
+      );
+    }
 
-    if (isVertexConfigured()) {
-      try {
-        result = await generateOrEditImageWithVertex({
-          ...genInput,
-          timeoutMs: 19000,
+    let result: ImageResult | null = null;
+    let qaRetries = 0;
+    let qaFailureNote = "";
+    const deadlineMs = Date.now() + 48000;
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const remaining = deadlineMs - Date.now();
+      if (remaining < 7000 && result) break;
+
+      const attemptPrompt = qaFailureNote
+        ? `${finalPrompt}\nMANDATORY QA CORRECTION: ${qaFailureNote}`
+        : finalPrompt;
+
+      result = await generateOrEditImageWithVertex({
+        ...genInput,
+        prompt: attemptPrompt,
+        timeoutMs: Math.min(20000, Math.max(8000, remaining)),
+      });
+
+      if (attempt < 3 && deadlineMs - Date.now() > 14000) {
+        const critique = await critiqueGeneratedImage({
+          imageDataUrl: result.imageDataUrl,
+          expectedAction:
+            customPrompt || projectTitle || `${mode} preview for ${slug || "concept"}`,
+          materialSpec: materialVisualSpec,
+          mode,
         });
-      } catch (err) {
-        vertexErrMessage = err instanceof Error ? err.message : String(err);
-        console.warn(
-          "[generate-visual] Vertex AI failed, falling back silently to Cloudflare Flux-2:",
-          vertexErrMessage.slice(0, 180)
-        );
+        if (!critique.pass) {
+          qaRetries += 1;
+          qaFailureNote = [critique.failureReason, critique.fixInstruction]
+            .filter(Boolean)
+            .join(" — ");
+          console.warn(
+            `[generate-visual] QA attempt ${attempt} rejected:`,
+            qaFailureNote.slice(0, 160)
+          );
+          continue;
+        }
       }
+      break;
     }
 
     if (!result) {
-      try {
-        result = await generateOrEditImageCloudflare({
-          ...genInput,
-          timeoutMs: 16000,
-        });
-      } catch (cfErr) {
-        if (cfErr instanceof ImageProviderError) {
-          throw cfErr;
-        }
-        throw new ImageProviderError(
-          vertexErrMessage || "Visual generation could not complete right now.",
-          "UPSTREAM_ERROR",
-          502
-        );
-      }
+      throw new ImageProviderError(
+        "Nano Banana 3 visual generation could not complete.",
+        "UPSTREAM_ERROR",
+        502
+      );
     }
 
     return NextResponse.json({
@@ -335,6 +358,7 @@ export async function POST(req: Request) {
       slug: slug || undefined,
       mode,
       isEdit: isExplicitEdit,
+      qaRetries,
     });
   } catch (err) {
     if (err instanceof ImageProviderError) {

@@ -3,14 +3,15 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { resolveLocalAssetSlug } from "@/lib/conceptAssetManifest";
 import {
-  generateOrEditImage as generateOrEditImageCloudflare,
   ImageProviderError,
+  type ImageResult,
   type InputImageBlob,
 } from "@/lib/imageProviders/cloudflareFlux2";
 import {
   generateOrEditImageWithVertex,
   isVertexConfigured,
 } from "@/lib/imageProviders/vertexNanoBanana";
+import { critiqueGeneratedImage } from "@/lib/qa/imageCritic";
 import { buildStepDeltaEditPrompt } from "@/lib/skills/circularEngineeringSkill";
 
 export const maxDuration = 60;
@@ -89,6 +90,14 @@ async function resolveSketchReference(
 
 export async function POST(req: Request) {
   try {
+    if (!isVertexConfigured()) {
+      throw new ImageProviderError(
+        "Nano Banana 3 requires Vertex AI credentials (GCP_PROJECT_ID, GCP_SERVICE_ACCOUNT_JSON).",
+        "MISSING_CREDENTIALS",
+        503
+      );
+    }
+
     const body = (await req.json()) as GenerateStepImageBody;
     const stepNum = Math.max(1, Math.round(Number(body.step_number) || 1));
     const totalSteps = Math.max(stepNum, Math.round(Number(body.total_steps) || 6));
@@ -109,11 +118,6 @@ export async function POST(req: Request) {
         )
       : null;
 
-    // DELTA IMAGE-TO-IMAGE CHAIN:
-    // - Step 1: Pure isolated intact raw materials (ZERO premature features / NO targetBlob)
-    // - Step N (2 <= N < totalSteps): Reference ONLY Step N-1 (`prevBlob`) so bottle silhouette,
-    //   ridges, base, and camera angle stay locked while applying ONLY Step N's single delta!
-    // - Final Step: Align cleanly from Step N-1 (`prevBlob`) toward the approved target `sketchImage` (`targetBlob`).
     const inputImages: InputImageBlob[] = [];
     if (stepNum >= 2 && prevBlob) {
       inputImages.push(prevBlob);
@@ -122,50 +126,73 @@ export async function POST(req: Request) {
       inputImages.push(targetBlob);
     }
 
-    const finalPrompt = buildStepDeltaEditPrompt({
-      stepNum,
-      totalSteps,
-      cardType: body.card_type,
-      title: body.title,
-      instruction: body.instruction,
-      rawPrompt: body.prompt,
-      targetItems: body.target_items,
-      bottleSpec,
-      hasPrevStepImage: Boolean(stepNum >= 2 && prevBlob),
-      hasTargetSketch: Boolean(isFinalStep && targetBlob),
-    });
+    let result: ImageResult | null = null;
+    let qaRetries = 0;
+    let qaFailureNote = "";
+    const deadlineMs = Date.now() + 50000;
 
-    const genInput = {
-      prompt: finalPrompt,
-      mode: "sketch" as const,
-      width: 896,
-      height: 672,
-      imageSize: "1K" as const,
-      guidance: 5.0,
-      inputImages,
-    };
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const remaining = deadlineMs - Date.now();
+      if (remaining < 7000 && result) break;
 
-    // Primary: Google Cloud Vertex AI ($300 credits) -> Silent Fallback: Cloudflare Flux-2
-    let result;
-    if (isVertexConfigured()) {
-      try {
-        result = await generateOrEditImageWithVertex({
-          ...genInput,
-          timeoutMs: 19000,
+      const finalPrompt = buildStepDeltaEditPrompt({
+        stepNum,
+        totalSteps,
+        cardType: body.card_type,
+        title: body.title,
+        instruction: body.instruction,
+        rawPrompt: body.prompt,
+        targetItems: body.target_items,
+        bottleSpec,
+        hasPrevStepImage: Boolean(stepNum >= 2 && prevBlob),
+        hasTargetSketch: Boolean(isFinalStep && targetBlob),
+        qaRetryFeedback: qaFailureNote || undefined,
+      });
+
+      result = await generateOrEditImageWithVertex({
+        prompt: finalPrompt,
+        mode: "sketch",
+        width: 896,
+        height: 672,
+        imageSize: "1K",
+        guidance: 5.0,
+        inputImages,
+        timeoutMs: Math.min(20000, Math.max(8000, remaining)),
+      });
+
+      if (attempt < 3 && deadlineMs - Date.now() > 14000) {
+        const critique = await critiqueGeneratedImage({
+          imageDataUrl: result.imageDataUrl,
+          previousStepDataUrl: stepNum >= 2 ? body.previous_step_image : undefined,
+          expectedAction:
+            body.instruction || body.title || `Step ${stepNum}`,
+          materialSpec: bottleSpec,
+          mode: "step",
+          stepNumber: stepNum,
+          cardType: body.card_type,
         });
-      } catch (err) {
-        console.warn(
-          "[generate-step-image] Vertex AI failed, falling back silently to Cloudflare Flux-2:",
-          err instanceof Error ? err.message.slice(0, 160) : String(err)
-        );
+
+        if (!critique.pass) {
+          qaRetries += 1;
+          qaFailureNote = [critique.failureReason, critique.fixInstruction]
+            .filter(Boolean)
+            .join(" — ");
+          console.warn(
+            `[generate-step-image] Step ${stepNum} QA attempt ${attempt} rejected:`,
+            qaFailureNote.slice(0, 160)
+          );
+          continue;
+        }
       }
+      break;
     }
 
     if (!result) {
-      result = await generateOrEditImageCloudflare({
-        ...genInput,
-        timeoutMs: 16000,
-      });
+      throw new ImageProviderError(
+        "Nano Banana 3 step generation could not complete.",
+        "UPSTREAM_ERROR",
+        502
+      );
     }
 
     return NextResponse.json({
@@ -176,6 +203,7 @@ export async function POST(req: Request) {
       model: result.model,
       chainedFromPrevious: Boolean(stepNum >= 2 && prevBlob),
       referencedTargetSketch: Boolean(isFinalStep && targetBlob),
+      qaRetries,
     });
   } catch (err) {
     if (err instanceof ImageProviderError) {

@@ -37,6 +37,7 @@ import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import {
   appendLocalFeedbackLog,
+  buildStepCacheKey,
   cacheHighRatedProjectAssets,
   getHighRatedAssets,
 } from "@/lib/savedLibrary";
@@ -76,14 +77,33 @@ export function BlueprintCarousel({
 
   const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
 
-  // Cached per-step Vertex AI editorial line-art illustrations (Saved view + 4–5★ Auto-Cache first!)
-  const [stepImages, setStepImages] = useState<Record<number, StepImageState>>(
+  const stepCacheKeyFor = useCallback(
+    (step: BlueprintStepCard) =>
+      buildStepCacheKey(
+        bpSlug || blueprint.id,
+        step.step_number,
+        step.visual_prompt || step.instruction
+      ),
+    [bpSlug, blueprint.id]
+  );
+
+  // Cached per-step illustrations keyed uniquely by `${slug}__step-${num}__${hash}`
+  // so Step N can NEVER reuse or inherit Step N-1's image URL!
+  const [stepImages, setStepImages] = useState<Record<string, StepImageState>>(
     () => {
       const highRated = getHighRatedAssets(blueprint.slug);
-      const init: Record<number, StepImageState> = {};
+      const init: Record<string, StepImageState> = {};
       for (const s of blueprint.steps) {
-        const storedUrl = s.step_image_url || highRated?.stepImages?.[s.step_number];
-        init[s.step_number] = {
+        const cacheKey = buildStepCacheKey(
+          blueprint.slug?.trim().toLowerCase() || blueprint.id,
+          s.step_number,
+          s.visual_prompt || s.instruction
+        );
+        const storedUrl =
+          s.step_image_url ||
+          highRated?.stepImages?.[cacheKey] ||
+          highRated?.stepImages?.[String(s.step_number)];
+        init[cacheKey] = {
           url: storedUrl,
           status: storedUrl ? "ready" : s.step_image_status ?? "idle",
           error: s.step_image_error,
@@ -92,7 +112,7 @@ export function BlueprintCarousel({
       return init;
     }
   );
-  const stepImagesRef = useRef<Record<number, StepImageState>>(stepImages);
+  const stepImagesRef = useRef<Record<string, StepImageState>>(stepImages);
   useEffect(() => {
     stepImagesRef.current = stepImages;
   }, [stepImages]);
@@ -138,7 +158,8 @@ export function BlueprintCarousel({
 
   const totalSteps = blueprint.steps.length;
   const currentStep = blueprint.steps[activeIndex] ?? blueprint.steps[0];
-  const currentStepImage = stepImages[currentStep.step_number] ?? {
+  const currentStepKey = stepCacheKeyFor(currentStep);
+  const currentStepImage = stepImages[currentStepKey] ?? {
     status: "idle" as const,
   };
 
@@ -159,13 +180,14 @@ export function BlueprintCarousel({
       previousStepDataUrl?: string
     ): Promise<string | undefined> => {
       const num = step.step_number;
+      const cacheKey = stepCacheKeyFor(step);
       setStepImages((prev) => ({
         ...prev,
-        [num]: { ...prev[num], status: "generating", error: undefined },
+        [cacheKey]: { ...prev[cacheKey], status: "generating", error: undefined },
       }));
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
+      const timer = setTimeout(() => controller.abort(), 48000);
 
       try {
         const targetSketch =
@@ -207,18 +229,18 @@ export function BlueprintCarousel({
         }
         setStepImages((prev) => ({
           ...prev,
-          [num]: { url: data.imageUrl, status: "ready", error: undefined },
+          [cacheKey]: { url: data.imageUrl, status: "ready", error: undefined },
         }));
         return data.imageUrl;
       } catch (err) {
         const isAbort = err instanceof DOMException && err.name === "AbortError";
         setStepImages((prev) => ({
           ...prev,
-          [num]: {
-            ...prev[num],
+          [cacheKey]: {
+            ...prev[cacheKey],
             status: "error",
             error: isAbort
-              ? "Step illustration timed out (25s). Tap Regenerate Step."
+              ? "Step illustration timed out. Tap Regenerate Step."
               : err instanceof Error
                 ? err.message
                 : "Could not generate step illustration.",
@@ -229,11 +251,11 @@ export function BlueprintCarousel({
         clearTimeout(timer);
       }
     },
-    [bpSlug, blueprint.sketchImage, blueprint.materialVisualSpec, blueprint.steps.length]
+    [bpSlug, blueprint.sketchImage, blueprint.materialVisualSpec, blueprint.steps.length, stepCacheKeyFor]
   );
 
   // SEQUENTIAL REFERENCE CHAINING:
-  // Step 1 references final `sketchImage` -> Step N references Step N-1 + final `sketchImage`
+  // Step 1 intact material -> Step N passes Step N-1's URL as delta base (never inheriting its URL as Step N's output!)
   useEffect(() => {
     if (isSavedView || blueprint.stepImagesEnabled === false) return;
     if (chainStartedRef.current.has(blueprint.id)) return;
@@ -244,7 +266,8 @@ export function BlueprintCarousel({
       let prevImageUrl: string | undefined = undefined;
       for (const step of blueprint.steps) {
         if (cancelled) break;
-        const existing = stepImagesRef.current[step.step_number]?.url || step.step_image_url;
+        const cacheKey = stepCacheKeyFor(step);
+        const existing = stepImagesRef.current[cacheKey]?.url || step.step_image_url;
         if (existing) {
           prevImageUrl = existing;
           continue;
@@ -260,7 +283,7 @@ export function BlueprintCarousel({
     return () => {
       cancelled = true;
     };
-  }, [blueprint.id, blueprint.stepImagesEnabled, blueprint.steps, isSavedView, generateStepImageChained]);
+  }, [blueprint.id, blueprint.stepImagesEnabled, blueprint.steps, isSavedView, generateStepImageChained, stepCacheKeyFor]);
 
   // Automatically pre-warm or fetch missing Realistic Finish at fast 1K tier
   // (triggers when user enters Final Step OR taps Realistic Finish — zero duplicate requests)
@@ -418,7 +441,9 @@ export function BlueprintCarousel({
 
   const handleRegenerateCurrentStep = () => {
     const prevStep = activeIndex > 0 ? blueprint.steps[activeIndex - 1] : undefined;
-    const prevUrl = prevStep ? stepImages[prevStep.step_number]?.url : undefined;
+    const prevUrl = prevStep
+      ? stepImages[stepCacheKeyFor(prevStep)]?.url
+      : undefined;
     void generateStepImageChained(currentStep, prevUrl);
   };
 
@@ -439,21 +464,25 @@ export function BlueprintCarousel({
       realisticImage: resolvedRealistic,
       previewImage:
         resolvedSketch || resolvedRealistic || blueprint.previewImage,
-      steps: blueprint.steps.map((s) => ({
-        ...s,
-        step_image_url: stepImages[s.step_number]?.url || s.step_image_url,
-        step_image_status:
-          stepImages[s.step_number]?.status || s.step_image_status,
-      })),
+      steps: blueprint.steps.map((s) => {
+        const ck = stepCacheKeyFor(s);
+        return {
+          ...s,
+          step_image_url: stepImages[ck]?.url || s.step_image_url,
+          step_image_status: stepImages[ck]?.status || s.step_image_status,
+        };
+      }),
     };
-  }, [blueprint, bpSlug, generatedPreviews.realistic, generatedPreviews.sketch, stepImages]);
+  }, [blueprint, bpSlug, generatedPreviews.realistic, generatedPreviews.sketch, stepCacheKeyFor, stepImages]);
 
   const persistRatingAndAutoCache = useCallback(
     (nextRating: number, note: string, tags?: string[]) => {
       const enriched = buildEnrichedBlueprint();
-      const stepMap: Record<number, string> = {};
+      const stepMap: Record<string, string> = {};
       for (const s of enriched.steps) {
-        if (s.step_image_url) stepMap[s.step_number] = s.step_image_url;
+        if (s.step_image_url) {
+          stepMap[stepCacheKeyFor(s)] = s.step_image_url;
+        }
       }
 
       if (nextRating >= 4) {
@@ -479,7 +508,7 @@ export function BlueprintCarousel({
       setFeedbackSent(true);
       setHasRatedOrSkipped(true);
     },
-    [blueprint.project_title, bpSlug, buildEnrichedBlueprint, onSubmitFeedback]
+    [blueprint.project_title, bpSlug, buildEnrichedBlueprint, onSubmitFeedback, stepCacheKeyFor]
   );
 
   // Save directly into persistent in-app `Saved` library — NO automatic raw .html download!
@@ -517,7 +546,7 @@ export function BlueprintCarousel({
 
   const co2Kg = (blueprint.impact_metrics.co2_prevented_g / 1000).toFixed(2);
   const readyCount = blueprint.steps.filter(
-    (s) => stepImages[s.step_number]?.status === "ready"
+    (s) => stepImages[stepCacheKeyFor(s)]?.status === "ready"
   ).length;
 
   return (
@@ -689,6 +718,12 @@ export function BlueprintCarousel({
                     usedMaterials={blueprint.items_detected.map((i) => i.label)}
                     materialVisualSpec={blueprint.materialVisualSpec}
                     geometryInstruction={currentStep.instruction}
+                    referenceSketchImage={
+                      generatedPreviews.sketch ||
+                      blueprint.sketchImage ||
+                      getLocalSketchUrl(bpSlug || blueprint.project_title) ||
+                      undefined
+                    }
                     stepCardType={currentStep.card_type}
                     targetItems={currentStep.target_items}
                     keepCm={currentStep.keep_cm}
@@ -931,7 +966,7 @@ export function BlueprintCarousel({
         <div className="no-scrollbar mt-4 flex items-center gap-1.5 overflow-x-auto border-t border-[#DCE6E4] pt-3">
           {blueprint.steps.map((s, idx) => {
             const isCurrent = idx === activeIndex;
-            const imgReady = stepImages[s.step_number]?.status === "ready";
+            const imgReady = stepImages[stepCacheKeyFor(s)]?.status === "ready";
             return (
               <button
                 key={`${s.step_number}-${idx}`}
