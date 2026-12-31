@@ -150,16 +150,27 @@ export async function POST(req: Request) {
         qaRetryFeedback: qaFailureNote || undefined,
       });
 
-      result = await generateOrEditImageWithVertex({
-        prompt: finalPrompt,
-        mode: "sketch",
-        width: 896,
-        height: 672,
-        imageSize: "1K",
-        guidance: 5.0,
-        inputImages,
-        timeoutMs: Math.min(28000, Math.max(12000, remaining)),
-      });
+      try {
+        result = await generateOrEditImageWithVertex({
+          prompt: finalPrompt,
+          mode: "sketch",
+          width: 896,
+          height: 672,
+          imageSize: "1K",
+          guidance: 5.0,
+          inputImages,
+          timeoutMs: Math.min(28000, Math.max(12000, remaining)),
+        });
+      } catch (retryErr) {
+        if (result) {
+          console.warn(
+            `[generate-step-image] Step ${stepNum} QA retry failed, keeping previous valid image:`,
+            retryErr instanceof Error ? retryErr.message : String(retryErr)
+          );
+          break;
+        }
+        throw retryErr;
+      }
 
       if (attempt < 3 && deadlineMs - Date.now() > 14000) {
         const critique = await critiqueGeneratedImage({

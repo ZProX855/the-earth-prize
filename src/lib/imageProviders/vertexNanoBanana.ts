@@ -126,6 +126,12 @@ function buildAttemptPrompt(prompt: string, attempt: number): string {
   return `Clean minimalist 4:3 studio illustration of ${coreSlice}. Solid light background, no text.`;
 }
 
+function isGlobalOnlyVertexImageModel(model: string): boolean {
+  return /^(?:gemini-nano-banana|gemini-3(?:\.\d+)?-(?:pro|flash(?:-lite)?)-image)/i.test(
+    model.trim()
+  );
+}
+
 function buildRegionalVertexUrl(
   projectId: string,
   location: string,
@@ -135,7 +141,7 @@ function buildRegionalVertexUrl(
   const encodedLoc = encodeURIComponent(location);
   const encodedModel = encodeURIComponent(model);
   if (location === "global") {
-    return `https://aiplatform.googleapis.com/v1beta1/projects/${encodedProject}/locations/global/publishers/google/models/${encodedModel}:generateContent`;
+    return `https://aiplatform.googleapis.com/v1/projects/${encodedProject}/locations/global/publishers/google/models/${encodedModel}:generateContent`;
   }
   return `https://${location}-aiplatform.googleapis.com/v1/projects/${encodedProject}/locations/${encodedLoc}/publishers/google/models/${encodedModel}:generateContent`;
 }
@@ -201,7 +207,10 @@ export function createVertexNanoBananaProvider(): ImageProvider {
       }
 
       const projectId = process.env.GCP_PROJECT_ID?.trim() || "";
-      const location = process.env.GCP_LOCATION?.trim() || "global";
+      const envLocation = process.env.GCP_LOCATION?.trim() || "global";
+      const location = isGlobalOnlyVertexImageModel(configuredModel)
+        ? "global"
+        : envLocation;
       const rawCreds = process.env.GCP_SERVICE_ACCOUNT_JSON?.trim() || "";
 
       if (!projectId || !rawCreds) {
@@ -356,7 +365,12 @@ export function createVertexNanoBananaProvider(): ImageProvider {
           );
 
           if (res.status === 429) sawQuota = true;
-          if (res.status === 401 || res.status === 403) {
+          if (
+            res.status === 400 ||
+            res.status === 401 ||
+            res.status === 403 ||
+            res.status === 404
+          ) {
             break;
           }
         } catch (err) {

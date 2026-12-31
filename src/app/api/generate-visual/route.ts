@@ -317,11 +317,22 @@ export async function POST(req: Request) {
         ? `${finalPrompt}\nMANDATORY QA CORRECTION: ${qaFailureNote}`
         : finalPrompt;
 
-      result = await generateOrEditImageWithVertex({
-        ...genInput,
-        prompt: attemptPrompt,
-        timeoutMs: Math.min(28000, Math.max(12000, remaining)),
-      });
+      try {
+        result = await generateOrEditImageWithVertex({
+          ...genInput,
+          prompt: attemptPrompt,
+          timeoutMs: Math.min(28000, Math.max(12000, remaining)),
+        });
+      } catch (retryErr) {
+        if (result) {
+          console.warn(
+            "[generate-visual] QA retry failed, keeping previous valid image:",
+            retryErr instanceof Error ? retryErr.message : String(retryErr)
+          );
+          break;
+        }
+        throw retryErr;
+      }
 
       if (attempt < 3 && deadlineMs - Date.now() > 14000) {
         const critique = await critiqueGeneratedImage({
