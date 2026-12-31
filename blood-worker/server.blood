@@ -81,7 +81,6 @@ fn render_scandinavian_frame(req: RenderRequestBody) -> str fails { shader.Error
     let sh = shader.load_source("scandinavian_studio", SCANDINAVIAN_STUDIO_WGSL)?
     let mut vals = shader.default_values(sh.schema())
 
-    // Modulate accent intensity cleanly from materialVisualSpec presence
     let _mat_count = req.usedMaterials.len()
     let mut rgba: Vec<u8> = []
     sh.render_cpu(move vals, 640, 480, 0.0, mut rgba)?
@@ -90,6 +89,18 @@ fn render_scandinavian_frame(req: RenderRequestBody) -> str fails { shader.Error
     let png_bytes = image.png_encode(frame)?
     let b64 = std.encoding.base64.encode(png_bytes.as_slice())
     "data:image/png;base64,${b64}"
+}
+
+fn resolve_server_port() -> u16 needs { std.sys.Env } {
+    match std.sys.Env.var("PORT") {
+        .Some(raw) => {
+            match std.num.parse_u64(raw.trim()) {
+                .Some(p) if p >= 1u64 && p <= 65535u64 => p as u16,
+                _ => 8080u16,
+            }
+        }
+        .None => 8080u16,
+    }
 }
 
 @derive(http.Api)
@@ -123,7 +134,8 @@ layer BloodRenderApi.Live: BloodRenderApi {
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {
     provide { std.sys.Host, BloodRenderApi.Live, BloodRenderApi.Http.App } {
-        std.sys.Stdio.eprintln("Blood 3D Worker listening on http://0.0.0.0:8080 (POST /render)")
-        http.serve_with(8080, http.ServeOptions { addr: http.ANY_ADDR }, { _ => .Continue })?
+        let port = resolve_server_port()
+        std.sys.Stdio.eprintln("Blood 3D Worker listening on http://0.0.0.0:${port} (POST /render)")
+        http.serve_with(port, http.ServeOptions { addr: http.ANY_ADDR }, { _ => .Continue })?
     }
 }

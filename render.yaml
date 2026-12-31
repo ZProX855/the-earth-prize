@@ -1,0 +1,14 @@
+# Render Blueprint for Circular Blueprint Studio — Blood 3D Worker (Free Docker Web Service)
+services:
+  - type: web
+    name: circular-blood-3d-worker
+    runtime: docker
+    plan: free
+    branch: main
+    dockerContext: ./blood-worker
+    dockerfilePath: ./blood-worker/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
