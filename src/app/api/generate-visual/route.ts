@@ -42,6 +42,7 @@ interface JsonVisualRequest {
   visualArchetype?: VisualArchetype;
   itemsDetected?: DetectedWasteItem[];
   materialVisualSpec?: string;
+  detailedVisualSpec?: string;
   width?: number;
   height?: number;
   guidance?: number;
@@ -115,6 +116,7 @@ export async function POST(req: Request) {
     let description = "";
     let projectTitle = "";
     let materialVisualSpec = "";
+    let detailedVisualSpec = "";
     let itemsDetected: DetectedWasteItem[] = [];
     let width = 1024;
     let height = 768;
@@ -163,6 +165,7 @@ export async function POST(req: Request) {
       description = (body.description ?? "").trim();
       projectTitle = (body.projectTitle ?? "").trim();
       materialVisualSpec = (body.materialVisualSpec ?? "").trim();
+      detailedVisualSpec = (body.detailedVisualSpec ?? "").trim();
       itemsDetected = Array.isArray(body.itemsDetected) ? body.itemsDetected : [];
       if (
         typeof body.width === "number" &&
@@ -234,23 +237,35 @@ export async function POST(req: Request) {
       const specClause = usedOnlySpec
         ? ` ONLY depict these exact connected parts: ${usedOnlySpec}.`
         : "";
+      const cadBriefClause = detailedVisualSpec
+        ? ` NOVEL-LEVEL X/Y/Z INDUSTRIAL DESIGN CAD BRIEF (FOLLOW STRICTLY — DO NOT DRAW THE UNMODIFIED RAW OBJECT): ${detailedVisualSpec}.`
+        : "";
       const featureChecklist =
         description || catalogEntry?.shortDescription || "";
       const sketchTailLock =
         mode === "sketch"
-          ? `${featureChecklist ? ` MUST VISIBLY SHOW: ${featureChecklist}` : ""} STYLE LOCK: Flat 2D crisp dark-teal vector line-art illustration on #FAFDFC background — strictly NOT a photograph and NOT a bare empty container.`
+          ? `${featureChecklist ? ` MUST VISIBLY SHOW: ${featureChecklist}` : ""} STYLE LOCK: Flat 2D crisp dark-teal vector line-art illustration on #FAFDFC background — strictly NOT a photograph and NOT a bare unmodified container/shoe.`
           : "";
 
-      if (catalogEntry && !customPrompt) {
+      if (catalogEntry && !customPrompt && !detailedVisualSpec) {
         finalPrompt =
           (mode === "realistic"
             ? applyStyleDna(catalogEntry.realisticPrompt, "realistic")
             : catalogEntry.sketchPrompt) +
           specClause +
           sketchTailLock;
+      } else if (detailedVisualSpec && !customPrompt) {
+        finalPrompt =
+          applyStyleDna(projectTitle || "transformed upcycled design", mode) +
+          cadBriefClause +
+          specClause +
+          sketchTailLock;
       } else if (customPrompt) {
         finalPrompt =
-          applyStyleDna(customPrompt, mode) + specClause + sketchTailLock;
+          applyStyleDna(customPrompt, mode) +
+          cadBriefClause +
+          specClause +
+          sketchTailLock;
       } else {
         finalPrompt =
           applyStyleDna(

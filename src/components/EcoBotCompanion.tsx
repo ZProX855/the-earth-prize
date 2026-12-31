@@ -154,14 +154,25 @@ export function EcoBotCompanion({
   ): UserVerifiedItemContext => {
     const exactName = checkResult?.exactName || "Recycled Item";
     const material = checkResult?.material || "Household material";
-    const specsParts = [
-      checkResult?.accent_color ? `color: ${checkResult.accent_color}` : "",
-      checkResult?.dimensions_cm ? `approx size: ${checkResult.dimensions_cm}` : "",
-      checkResult?.geometry_features || "",
-    ].filter(Boolean);
     const notes = collectedAnswers
       .map((a) => `${a.question} -> ${a.answer}`)
       .join(" | ");
+    const dimSummary = collectedAnswers
+      .filter((a) => /\b(cm|mm|length|width|height|depth|طول|عرض|ارتفاع|عمق)\b/i.test(`${a.question} ${a.answer}`))
+      .map((a) => a.answer.trim())
+      .join(" × ");
+    const specsParts = [
+      checkResult?.accent_color ? `color: ${checkResult.accent_color}` : "",
+      dimSummary
+        ? `user-confirmed dimensions: ${dimSummary}`
+        : checkResult?.dimensions_cm
+          ? `approx size: ${checkResult.dimensions_cm}`
+          : "",
+      checkResult?.geometry_features || "",
+      collectedAnswers.length > 0
+        ? `exact answers: ${collectedAnswers.map((a) => a.answer).join(", ")}`
+        : "",
+    ].filter(Boolean);
 
     return {
       exactName,
@@ -208,37 +219,65 @@ export function EcoBotCompanion({
     onComplete(buildVerifiedContext(answers), true);
   };
 
+  if (typeof document === "undefined") return null;
+
+  // Render the smooth bottom-up gradient blur backdrop outside the conditional branch
+  // so it smoothly animates BOTH in AND out (320ms ease-out) whenever Eco-Bot opens/closes!
+  const gradientBackdrop = (
+    <AnimatePresence>
+      {visible && !checkpointComplete && (
+        <motion.div
+          key="ecobot-gradient-blur"
+          aria-hidden="true"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.32, ease: "easeOut" }}
+          style={{
+            maskImage:
+              "linear-gradient(to top, black 0%, black 45%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to top, black 0%, black 45%, transparent 100%)",
+          }}
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-[42] h-[72dvh] bg-[#F4F8F7]/68 backdrop-blur-md"
+        />
+      )}
+    </AnimatePresence>
+  );
+
   // Compact verified peeking pill once checkpoint is complete
   if (checkpointComplete && !isLoading) {
-    if (typeof document === "undefined") return null;
     return createPortal(
-      <div className="pointer-events-none fixed bottom-[86px] inset-x-0 z-[45] mx-auto flex max-w-md justify-end px-3">
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, y: 12, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          whileTap={{ scale: 0.96 }}
-          onClick={() => {
-            setStepMode("intro");
-            setQuestionIdx(0);
-            onReopen?.();
-          }}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#119DA4]/40 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#114B5F] shadow-[0_8px_24px_rgba(17,75,95,0.14)] backdrop-blur-sm"
-        >
-          <CheckCircle2 size={13} className="text-[#49974E]" />
-          <span className="max-w-[170px] truncate">
-            {botName}: {checkResult?.exactName || (lang === "ar" ? "تم التأكيد" : "Verified")}
-          </span>
-        </motion.button>
-      </div>,
+      <>
+        {gradientBackdrop}
+        <div className="pointer-events-none fixed bottom-[86px] inset-x-0 z-[45] mx-auto flex max-w-md justify-end px-3">
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={() => {
+              setStepMode("intro");
+              setQuestionIdx(0);
+              onReopen?.();
+            }}
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#119DA4]/40 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#114B5F] shadow-[0_8px_24px_rgba(17,75,95,0.14)] backdrop-blur-sm"
+          >
+            <CheckCircle2 size={13} className="text-[#49974E]" />
+            <span className="max-w-[170px] truncate">
+              {botName}: {checkResult?.exactName || (lang === "ar" ? "تم التأكيد" : "Verified")}
+            </span>
+          </motion.button>
+        </div>
+      </>,
       document.body
     );
   }
 
-  if (typeof document === "undefined") return null;
-
   return createPortal(
-    <div className="pointer-events-none fixed bottom-[84px] inset-x-0 z-[45] mx-auto flex max-w-md flex-col items-end px-3">
+    <>
+      {gradientBackdrop}
+      <div className="pointer-events-none fixed bottom-[84px] inset-x-0 z-[45] mx-auto flex max-w-md flex-col items-end px-3">
       <AnimatePresence mode="wait">
         <motion.div
           key={isLoading ? "loading" : `${stepMode}-${questionIdx}`}
@@ -393,7 +432,8 @@ export function EcoBotCompanion({
       >
         <SproutBotAvatar waving={!isLoading && stepMode === "intro"} />
       </motion.div>
-    </div>,
+    </div>
+    </>,
     document.body
   );
 }

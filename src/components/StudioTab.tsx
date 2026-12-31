@@ -618,23 +618,31 @@ export function StudioTab({
             : "Got your photo! Want to share two quick details before I pitch ideas?",
         questions: [
           {
-            id: "count",
-            prompt: lang === "ar" ? "معاك قطعة واحدة ولا أكتر؟" : "Just one item, or more?",
-            quickReplies:
-              lang === "ar"
-                ? ["قطعة واحدة", "قطعتين / زوج", "٣ أو أكتر"]
-                : ["Just one", "A pair (2)", "3 or more"],
-          },
-          {
-            id: "vibe",
+            id: "length_cm",
             prompt:
               lang === "ar"
-                ? "تحب نحولها لإيه؟"
-                : "What kind of project sounds best?",
-            quickReplies:
+                ? "الطول التقريبي كام سم؟ (من أبعد طرف لأبعد طرف)"
+                : "Rough length in cm? (end to end, longest side)",
+            quickReplies: ["15 cm", "22 cm", "26 cm", "30 cm"],
+            placeholder: lang === "ar" ? "مثال: 26 cm" : "e.g. 26 cm",
+          },
+          {
+            id: "width_cm",
+            prompt:
               lang === "ar"
-                ? ["تنظيم مكتب", "ديكور / نباتات", "فكرة عملية للبيت"]
-                : ["Desk organizer", "Outdoor / garden", "Fun home hack"],
+                ? "العرض التقريبي كام سم؟ (من أعرض جزء)"
+                : "Rough width in cm? (across the widest part)",
+            quickReplies: ["8 cm", "10 cm", "15 cm", "20 cm"],
+            placeholder: lang === "ar" ? "مثال: 10 cm" : "e.g. 10 cm",
+          },
+          {
+            id: "height_cm",
+            prompt:
+              lang === "ar"
+                ? "الارتفاع أو العمق كام سم؟ (من الأرض لأعلى حافة)"
+                : "Rough height/depth in cm? (floor to top rim)",
+            quickReplies: ["3 cm", "6 cm", "10 cm", "15 cm"],
+            placeholder: lang === "ar" ? "مثال: 6 cm" : "e.g. 6 cm",
           },
         ],
       });
@@ -841,6 +849,8 @@ export function StudioTab({
           best_finish_prompt: aiData.best_finish_prompt,
           materialVisualSpec:
             aiData.materialVisualSpec || idea.materialVisualSpec,
+          detailedVisualSpec:
+            aiData.detailedVisualSpec || idea.detailedVisualSpec,
           geometrySpec: aiData.geometrySpec,
           stepImagesEnabled: Boolean(aiData.stepImagesEnabled ?? true),
           sourceMaterial:

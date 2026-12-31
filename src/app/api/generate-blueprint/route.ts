@@ -46,6 +46,7 @@ interface GenerateBlueprintBody {
     sketchImage?: string;
     realisticImage?: string;
     materialVisualSpec?: string;
+    detailedVisualSpec?: string;
     purposeSummary?: string;
     title: string;
     description: string;
@@ -215,12 +216,14 @@ export async function POST(req: Request) {
       body.itemsDetected ?? [],
       body.selectedIdea?.materialVisualSpec
     );
-    const lockedGeometrySpec = buildGeometrySpec({
-      title: body.selectedIdea?.title || "Upcycling Build",
-      description: body.selectedIdea?.description || goal,
-      lockedPartSpec: lockedBottleSpec,
-      items: body.itemsDetected ?? [],
-    });
+    const rawDetailedCad = body.selectedIdea?.detailedVisualSpec?.trim() || "";
+    const lockedGeometrySpec =
+      buildGeometrySpec({
+        title: body.selectedIdea?.title || "Upcycling Build",
+        description: body.selectedIdea?.description || goal,
+        lockedPartSpec: lockedBottleSpec,
+        items: body.itemsDetected ?? [],
+      }) + (rawDetailedCad ? ` | CAD X/Y/Z SPEC: ${rawDetailedCad}` : "");
     const skillBlueprintBlock = buildBlueprintSkillPrompt({
       title: body.selectedIdea?.title || "Upcycling Build",
       archetype: resolvedArchetype,
@@ -710,16 +713,16 @@ ${JSON.stringify(parsed)}`;
       body.selectedIdea?.title ||
       "Custom Upcycling Blueprint";
     const finalGeometrySpec =
-      parsed.geometry_spec?.trim() ||
-      buildGeometrySpec({
-        title: projectTitle,
-        description: body.selectedIdea?.description || goal,
-        lockedPartSpec: lockedBottleSpec,
-        items:
-          itemsDetected.length > 0
-            ? itemsDetected
-            : (body.itemsDetected ?? []),
-      });
+      (parsed.geometry_spec?.trim() ||
+        buildGeometrySpec({
+          title: projectTitle,
+          description: body.selectedIdea?.description || goal,
+          lockedPartSpec: lockedBottleSpec,
+          items:
+            itemsDetected.length > 0
+              ? itemsDetected
+              : (body.itemsDetected ?? []),
+        })) + (rawDetailedCad ? ` | CAD X/Y/Z SPEC: ${rawDetailedCad}` : "");
 
     const localSketchMatch =
       getLocalSketchUrl(body.selectedIdea?.slug || projectTitle) || undefined;
@@ -731,6 +734,7 @@ ${JSON.stringify(parsed)}`;
       blueprint: {
         slug: body.selectedIdea?.slug,
         materialVisualSpec: lockedBottleSpec,
+        detailedVisualSpec: rawDetailedCad || undefined,
         geometrySpec: finalGeometrySpec,
         sketchImage:
           localSketchMatch || body.selectedIdea?.sketchImage || undefined,

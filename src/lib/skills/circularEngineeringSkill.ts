@@ -43,7 +43,7 @@ export function isLazyOrTrivialIdea(params: {
   if (slug && TRIVIAL_LAZY_IDEA_SLUGS.has(slug)) return true;
 
   const text = `${params.title || ""} ${params.description || ""} ${params.purposeSummary || ""}`;
-  return /uncut\s+bottle[s]?\s+(?:in|inside)|closed\s+capped|capped\s+bottle[s]?\s+(?:sitting|placed|inside)|put\s+bottles?\s+in\s+(?:a\s+)?box|just\s+(?:wash|rinse)\s+(?:the\s+)?tray|put\s+keys?\s+in\s+(?:it|tray)|decorative\s+only|no\s+purpose|\b(?:helical|spiral\s+vanes|spiral-slit|interwoven\s+ribbon|himmeli|octahedral|kinetic\s+mobile|central\s+axle)\b/i.test(
+  return /uncut\s+bottle[s]?\s+(?:in|inside)|closed\s+capped|capped\s+bottle[s]?\s+(?:sitting|placed|inside)|put\s+bottles?\s+in\s+(?:a\s+)?box|just\s+(?:wash|rinse)\s+(?:the\s+)?tray|put\s+keys?\s+in\s+(?:it|tray)|decorative\s+only|no\s+purpose|\b(?:pens?\s+(?:in|through|into)\s+(?:shoe|clog|crocs?)\s*(?:holes?|vents?)|(?:loop|thread|route)\s+cables?\s+through\s+(?:shoe|clog|crocs?)?\s*vents?|hang(?:ing)?\s+(?:the\s+)?(?:whole|intact)?\s*(?:shoe|clog|crocs?|slipper)|fill\s+(?:the\s+)?(?:shoe|clog|crocs?)\s+with\s+soil)\b|\b(?:helical|spiral\s+vanes|spiral-slit|interwoven\s+ribbon|himmeli|octahedral|kinetic\s+mobile|central\s+axle)\b/i.test(
     text
   );
 }

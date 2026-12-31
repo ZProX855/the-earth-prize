@@ -145,6 +145,7 @@ export function ConceptCardsDeck({
           projectTitle: idea.title,
           description: idea.description,
           materialVisualSpec: idea.materialVisualSpec,
+          detailedVisualSpec: idea.detailedVisualSpec,
           itemsDetected: itemsDetectedRef.current,
           guidance: 5.0,
         }),

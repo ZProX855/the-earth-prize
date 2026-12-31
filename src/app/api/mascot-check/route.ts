@@ -23,22 +23,25 @@ function buildFallbackCheck(language: "en" | "ar"): MascotCheckResult {
       visual_profile: "other_item",
       hasCoinOrCard: false,
       reaction:
-        "وصلتني الصورة! خليني أتأكد من كام تفصيلة صغيرة علشان أطلعلك أفكار مظبوطة فعلاً.",
+        "وصلتني الصورة! خليني أسألك بسرعة عن المقاسات الحقيقية علشان نصمم حاجة متقاسة بالملي.",
       questions: [
         {
-          id: "material",
-          prompt: "الخامة الأقرب ليه إيه؟",
-          quickReplies: ["بلاستيك / فوم طري", "بلاستيك صلب", "كرتون / ورق", "قماش / جلد"],
+          id: "length_cm",
+          prompt: "الطول التقريبي كام سم؟ (من أبعد طرف لأبعد طرف)",
+          quickReplies: ["15 cm", "22 cm", "26 cm", "30 cm"],
+          placeholder: "مثال: 26 cm",
         },
         {
-          id: "count",
-          prompt: "معاك قطعة واحدة ولا أكتر؟",
-          quickReplies: ["قطعة واحدة", "زوج / قطعتين", "٣ أو أكتر"],
+          id: "width_cm",
+          prompt: "العرض التقريبي كام سم؟ (من أعرض جزء بالعرض)",
+          quickReplies: ["8 cm", "10 cm", "15 cm", "20 cm"],
+          placeholder: "مثال: 10 cm",
         },
         {
-          id: "goal",
-          prompt: "تفضّل نحولها لإيه؟",
-          quickReplies: ["ديكور / نباتات", "تنظيم مكتب", "فكرة عملية للبيت"],
+          id: "height_cm",
+          prompt: "الارتفاع أو العمق كام سم؟ (من الأرض لأعلى حافة)",
+          quickReplies: ["3 cm", "6 cm", "10 cm", "15 cm"],
+          placeholder: "مثال: 6 cm",
         },
       ],
     };
@@ -50,22 +53,25 @@ function buildFallbackCheck(language: "en" | "ar"): MascotCheckResult {
     visual_profile: "other_item",
     hasCoinOrCard: false,
     reaction:
-      "Got it! Respect for not tossing this — let me check two quick things so I pitch ideas that actually fit.",
+      "Got it! Respect for not tossing this — let me grab 3 quick measurements so the cuts actually fit.",
     questions: [
       {
-        id: "material",
-        prompt: "What does it mostly feel like?",
-        quickReplies: ["Soft foam / rubber", "Hard plastic", "Cardboard / paper", "Fabric / metal"],
+        id: "length_cm",
+        prompt: "Rough length in cm? (end to end, longest side)",
+        quickReplies: ["15 cm", "22 cm", "26 cm", "30 cm"],
+        placeholder: "e.g. 26 cm",
       },
       {
-        id: "count",
-        prompt: "Do you have just one, or more?",
-        quickReplies: ["Just one", "A pair (2)", "3 or more"],
+        id: "width_cm",
+        prompt: "Rough width in cm? (across the widest part)",
+        quickReplies: ["8 cm", "10 cm", "15 cm", "20 cm"],
+        placeholder: "e.g. 10 cm",
       },
       {
-        id: "vibe",
-        prompt: "What kind of project sounds best?",
-        quickReplies: ["Outdoor / garden", "Desk organizer", "Fun home hack"],
+        id: "height_cm",
+        prompt: "Rough height/depth in cm? (from floor to top rim)",
+        quickReplies: ["3 cm", "6 cm", "10 cm", "15 cm"],
+        placeholder: "e.g. 6 cm",
       },
     ],
   };
@@ -99,9 +105,11 @@ Inspect the user's photo(s) closely:
 3) Write "reaction": ONE short, playful, slightly humorous, eco-encouraging comic-bubble line reacting specifically to THIS object (max 22 words!).
    - Example for a slipper/clog: "Are you kidding me—a slipper? Okay, respect for not tossing it! I can actually turn this into something cool."
    - Example for a food tray: "Takeout tray saved from the bin! Thin plastic, big potential—let's make it earn a second life."
-4) Ask 2 to 3 SHORT, genuinely relevant questions tailored specifically to THIS object so we build accurate ideas:
-   - e.g., material feel (soft foam/rubber vs hard plastic?), quantity (one shoe or a pair?), rough length in cm if hasCoinOrCard is false, or preferred destination (garden/outdoor, desk, or fun project?).
-   - Each question MUST include 2–4 crisp tappable "quickReplies".
+4) Ask EXACTLY 3 SHORT, crystal-clear DIMENSION questions tailored specifically to THIS object — explaining naturally WHERE to measure from:
+   - Question 1 (id: "length_cm"): **Length** (e.g., for a Crocs/clog: "How long from the tip of the toe to the back of the heel?"; for a tray: "How long across the longest side?").
+   - Question 2 (id: "width_cm"): **Width** (e.g., for a clog: "How wide across the widest part of the sole?"; for a bottle: "How wide across the bottom circle?").
+   - Question 3 (id: "height_cm"): **Height / Depth** (e.g., for a clog: "How tall is the rim from floor to top edge?"; for a tray: "How deep from bottom floor to top rim?").
+   - Give 3–4 realistic numeric cm quick-reply estimates (e.g. ["22 cm", "25 cm", "27 cm", "29 cm"]) AND a helpful "placeholder" (e.g. "e.g. 26 cm").
 
 Return STRICT JSON ONLY:
 {

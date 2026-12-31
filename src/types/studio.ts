@@ -169,6 +169,7 @@ export interface ConceptIdea {
   usesOnlyDetected?: boolean;
   materialTags?: string[];
   materialVisualSpec?: string;
+  detailedVisualSpec?: string;
   visual_archetype?: VisualArchetype;
   seed_id?: string;
   category?: string;
@@ -227,6 +228,7 @@ export interface BlueprintPlan {
   finishing_tips: string[];
   best_finish_prompt: string;
   materialVisualSpec?: string;
+  detailedVisualSpec?: string;
   geometrySpec?: string;
   stepImagesEnabled?: boolean;
   // UI Metadata

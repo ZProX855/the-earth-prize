@@ -23,6 +23,7 @@ import {
   normalizeMaterialCounts,
   selectTopCatalogCandidates,
 } from "@/lib/ideaCatalog";
+import { buildQualityGateAndPatternsPrompt } from "@/lib/ideaPatterns";
 import {
   buildIdeaAnalysisSkillPrompt,
   buildLockedPartSpec,
@@ -163,6 +164,10 @@ ${verifiedSpecs ? `- Verified Specs: ${verifiedSpecs}\n` : ""}${userItemNotes ? 
       excludeTitles,
       customTags,
     });
+    const qualityPatternsBlock = buildQualityGateAndPatternsPrompt({
+      material: detectedItemMaterial,
+      label: detectedItemName,
+    });
 
     const selectionRuleBlock =
       customTags.length > 0
@@ -184,7 +189,8 @@ Inspect ALL provided photos carefully:
 2) Measure the coin diameter in pixels vs. the main object's pixel bounding box (w, h) to compute TRUE width_cm x height_cm (length) x depth_cm BEFORE suggesting any concept!
 3) Describe the exact physical shape in "geometry_features" (e.g. "1 single blue perforated molded EVA foam clog/slipper with vent holes and heel strap, NO water bottle, NO cardboard box"). NEVER merge distinct item types or invent water bottles.${verifiedItemBlock}
 ${skillBlock}
-Every idea MUST use Grade 6-8 everyday English and include "purpose_summary": 1 short, fresh practical benefit sentence answering "Why build this?" (NEVER repeat the description!).
+${qualityPatternsBlock}
+Every idea MUST use Grade 6-8 everyday English, include "purpose_summary" (1 fresh practical benefit sentence answering "Why build this?"), AND include "detailed_visual_spec" (novel-level X/Y/Z industrial design CAD brief with exact cuts, removals, assembly, prop placement, and finish).
 
 ${selectionRuleBlock}
 
@@ -225,6 +231,7 @@ Return STRICT COMPACT JSON ONLY:
       "title": string,
       "description": string,
       "purpose_summary": string,
+      "detailed_visual_spec": string,
       "extra_needed": string,
       "difficulty": "Easy" | "Medium" | "Hard",
       "estimated_time_min": number,
@@ -251,8 +258,8 @@ Return STRICT COMPACT JSON ONLY:
       userText: userPromptText,
       images,
       parts,
-      maxOutputTokens: 2400,
-      temperature: 0.9,
+      maxOutputTokens: 3200,
+      temperature: 0.85,
     });
 
     interface RawIdeasResponse {
@@ -284,6 +291,7 @@ Return STRICT COMPACT JSON ONLY:
         title?: string;
         description?: string;
         purpose_summary?: string;
+        detailed_visual_spec?: string;
         extra_needed?: string;
         difficulty?: string;
         estimated_time_min?: number;
@@ -385,7 +393,12 @@ Return STRICT COMPACT JSON ONLY:
     const usedCategories = new Set<string>();
     const localizedTextBySlug = new Map<
       string,
-      { title?: string; description?: string; purposeSummary?: string }
+      {
+        title?: string;
+        description?: string;
+        purposeSummary?: string;
+        detailedVisualSpec?: string;
+      }
     >();
 
     // Optional custom AI ideas (only used when Custom Focus tags are active and catalog has <3 tag matches)
@@ -443,6 +456,7 @@ Return STRICT COMPACT JSON ONLY:
           title: rawIdea.title?.trim(),
           description: rawIdea.description?.trim(),
           purposeSummary: rawIdea.purpose_summary?.trim(),
+          detailedVisualSpec: rawIdea.detailed_visual_spec?.trim(),
         });
         if (customTags.length > 0 && scored.tagMatchScore > 0) {
           matchedTagBucket.push(scored);
@@ -522,7 +536,9 @@ Return STRICT COMPACT JSON ONLY:
               )
             : 1;
         if (matchScore > 0 || customTags.length > 0 || isNonCatalogMaterial) {
-          customAiIdeas.push({
+            const detailedVisualSpec =
+              rawIdea.detailed_visual_spec?.trim() || undefined;
+            customAiIdeas.push({
             id: `idea-${customSlug}-${customAiIdeas.length + 1}`,
             slug: customSlug,
             seed_id: customSlug,
@@ -551,9 +567,11 @@ Return STRICT COMPACT JSON ONLY:
             co2_prevented_g: Math.round(
               (Number.isFinite(wasteG) && wasteG >= 20 ? wasteG : 140) * 2.4
             ),
-            visual_prompt: baseSpec
-              ? `Parts strictly used: ${baseSpec}. STRICTLY preserve the real object shape & material (NO water bottles, NO unrelated containers unless explicitly listed). ${rawIdea.title.trim()} — ${rawIdea.description.trim()}`
-              : `${rawIdea.title.trim()} — ${rawIdea.description.trim()}`,
+            visual_prompt: detailedVisualSpec
+              ? `${detailedVisualSpec} Parts strictly used: ${baseSpec}. STRICTLY preserve the transformed CAD geometry (NO unmodified raw object, NO water bottles unless explicitly listed).`
+              : baseSpec
+                ? `Parts strictly used: ${baseSpec}. STRICTLY preserve the real object shape & material (NO water bottles, NO unrelated containers unless explicitly listed). ${rawIdea.title.trim()} — ${rawIdea.description.trim()}`
+                : `${rawIdea.title.trim()} — ${rawIdea.description.trim()}`,
             fallback_image: "",
             sketchImage: undefined,
             realisticImage: undefined,
@@ -569,6 +587,7 @@ Return STRICT COMPACT JSON ONLY:
               ? [itemsDetected[0]?.material || "Recycled Item"]
               : Object.keys(detectedCounts),
             materialVisualSpec: baseSpec || undefined,
+            detailedVisualSpec,
             scene_objects: normalizeSceneObjects(undefined, itemsDetected),
           });
         }
@@ -675,9 +694,11 @@ Return STRICT COMPACT JSON ONLY:
         estimated_time_min: entry.estimatedMinutes,
         waste_diverted_g: entry.wasteDivertedG,
         co2_prevented_g: entry.co2PreventedG,
-        visual_prompt: lockedVisualSpec
-          ? `Parts strictly used: ${lockedVisualSpec}. ${entry.sketchPrompt}`
-          : entry.sketchPrompt,
+        visual_prompt: aiCopy?.detailedVisualSpec
+          ? `${aiCopy.detailedVisualSpec} Parts strictly used: ${lockedVisualSpec}.`
+          : lockedVisualSpec
+            ? `Parts strictly used: ${lockedVisualSpec}. ${entry.sketchPrompt}`
+            : entry.sketchPrompt,
         fallback_image: entry.sketchImage || "",
         sketchImage: entry.sketchImage,
         realisticImage: entry.realisticImage,
@@ -687,6 +708,7 @@ Return STRICT COMPACT JSON ONLY:
         usesOnlyDetected: !candidate.requiresExtra,
         materialTags: Object.keys(entry.minMaterials),
         materialVisualSpec: lockedVisualSpec || undefined,
+        detailedVisualSpec: aiCopy?.detailedVisualSpec,
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });
