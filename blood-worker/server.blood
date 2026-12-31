@@ -48,56 +48,51 @@ pub struct HealthResponse {
     pub runtime: str
 }
 
-// WGSL Scandinavian studio ray-shaded shader source compiled and executed via `pkg/shader` (`render_cpu`).
-const SCANDINAVIAN_STUDIO_WGSL: str = r#"
+// Scandinavian studio shader source compiled and rasterized via `pkg/shader` (`render_cpu`).
+priv const SCANDINAVIAN_STUDIO_SHADER: str = r#"
 // @shader name("ScandinavianStudio")
 struct Params {
     // @color default(#F4F7F6) label("Backdrop")
-    bg_color: vec3<f32>,
+    bg_color: vec3f,
     // @color default(#DEC49E) label("Kraft")
-    kraft_color: vec3<f32>,
+    kraft_color: vec3f,
     // @color default(#114B5F) label("Accent")
-    accent_color: vec3<f32>,
-    time_s: f32,
+    accent_color: vec3f,
 }
 
-@fragment
-fn shader_fs(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
-    let center = vec2<f32>(0.5, 0.52);
-    let d = length((uv - center) * vec2<f32>(1.25, 1.0));
-    let studio_wall = mix(vec3<f32>(0.97, 0.985, 0.98), vec3<f32>(0.92, 0.95, 0.94), uv.y);
-    let shadow = smoothstep(0.08, 0.34, length((uv - vec2<f32>(0.5, 0.68)) * vec2<f32>(1.0, 2.6)));
-    let floor_tint = mix(vec3<f32>(0.84, 0.89, 0.88), studio_wall, shadow);
+fn shade(uv: vec2f, px: vec2f) -> vec4f {
+    let center = vec2f(0.5, 0.52);
+    let d = length((uv - center) * vec2f(1.25, 1.0));
+    let studio_wall = mix(vec3f(0.97, 0.985, 0.98), vec3f(0.92, 0.95, 0.94), uv.y);
+    let shadow = smoothstep(0.08, 0.34, length((uv - vec2f(0.5, 0.68)) * vec2f(1.0, 2.6)));
+    let floor_tint = mix(vec3f(0.84, 0.89, 0.88), studio_wall, shadow);
     let sheen = smoothstep(0.35, 0.0, d) * 0.08;
-    let col = clamp(floor_tint + sheen * vec3<f32>(0.1, 0.25, 0.26), vec3<f32>(0.0), vec3<f32>(1.0));
-    return vec4<f32>(col, 1.0);
+    let col = clamp(floor_tint + sheen * vec3f(0.1, 0.25, 0.26), vec3f(0.0), vec3f(1.0));
+    return vec4f(col, 1.0);
 }
 "#
 
-fn render_scandinavian_frame(req: RenderRequestBody) -> str fails { shader.Error, image.Error } {
-    // Dispatch OpenPBR material surface calibration via `pkg/materials` + `pkg/shader` CPU rasterizer
+priv fn render_scandinavian_frame(req: RenderRequestBody) -> str fails { shader.Error, image.Error } {
+    // Reference OpenPBR studio material catalog (`pkg/materials`) + `pkg/shader` CPU rasterizer
     let _kraft_spec = materials.RecipeId.TimberWeathered
     let _linen_spec = materials.RecipeId.LinenNatural
-    let sh = shader.load_source("scandinavian_studio", SCANDINAVIAN_STUDIO_WGSL)?
-    let mut vals = shader.default_values(sh.schema())
+    let sh = shader.load_source("scandinavian_studio", SCANDINAVIAN_STUDIO_SHADER)?
+    let vals = shader.default_values(sh.schema())
 
     let _mat_count = req.usedMaterials.len()
-    let mut rgba: Vec<u8> = []
-    sh.render_cpu(move vals, 640, 480, 0.0, mut rgba)?
+    let rgba: Vec<u8> = []
+    sh.render_cpu(vals.clone(), 640, 480, 0.0, mut rgba)?
 
-    let frame = image.Image.from_rgba(640, 480, move rgba)?
-    let png_bytes = image.png_encode(frame)?
-    let b64 = std.encoding.base64.encode(png_bytes.as_slice())
+    let png_bytes = image.png_encode(image.Image { w: 640u32, h: 480u32, pixels: move rgba })?
+    let b64 = std.enc.base64_str(png_bytes.view_of(), .Standard)
     "data:image/png;base64,${b64}"
 }
 
-fn resolve_server_port() -> u16 needs { std.sys.Env } {
+priv fn resolve_server_port() -> u16 needs { std.sys.Env } {
     match std.sys.Env.var("PORT") {
         .Some(raw) => {
-            match std.num.parse_u64(raw.trim()) {
-                .Some(p) if p >= 1u64 && p <= 65535u64 => p as u16,
-                _ => 8080u16,
-            }
+            let parsed = std.num.parse_u64(raw.trim()) ?? 8080
+            if parsed >= 1 && parsed <= 65535 { parsed.to_u16() } else { 8080u16 }
         }
         .None => 8080u16,
     }
