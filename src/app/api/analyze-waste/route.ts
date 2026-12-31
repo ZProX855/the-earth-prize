@@ -433,6 +433,18 @@ Return STRICT COMPACT JSON ONLY:
       ) {
         continue;
       }
+      // Physical Conservation Gate: reject single-bottle concepts claiming 2 necks/rims/bases without extra bottle
+      if (
+        (detectedCounts.pet_bottle ?? 0) === 1 &&
+        /\b(two|dual|twin|2)\s+(?:trimmed\s+)?(?:bottle\s+)?(?:necks?|collars?|rims?|flanges?|bases?)\b/i.test(
+          `${rawIdea.title || ""} ${rawIdea.description || ""}`
+        ) &&
+        !/extra|2×|2x|two\s+bottles|identical\s+bottle/i.test(
+          `${rawIdea.extra_needed || ""} ${rawIdea.description || ""}`
+        )
+      ) {
+        continue;
+      }
       if (
         excludeSet.has(slug) ||
         (rawIdea.title && excludeSet.has(rawIdea.title.trim().toLowerCase()))

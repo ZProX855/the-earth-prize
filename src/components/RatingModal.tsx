@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Star, X } from "lucide-react";
 import { useState } from "react";
+import { MascotAvatar, type ScrapiePose } from "@/components/MascotAvatar";
 import type { AppLanguage } from "@/lib/i18n";
 import { SPRING_SHEET } from "@/lib/motion";
 
@@ -51,16 +52,37 @@ export function RatingModal({
             className="w-full max-w-[390px] rounded-[28px] border border-[#DCE6E4] bg-white p-5 shadow-[0_24px_60px_rgba(17,75,95,0.22)]"
           >
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#119DA4]">
-                  {lang === "ar" ? "تقييم المخطط" : "Quick Feedback"}
-                </p>
-                <h3 className="mt-0.5 font-serif text-lg font-semibold leading-snug text-[#114B5F]">
-                  {lang === "ar" ? "كيف كان هذا المشروع؟" : "How was this blueprint?"}
-                </h3>
-                <p className="mt-0.5 line-clamp-1 text-[11px] text-[#4A6068]">
-                  {projectTitle}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <MascotAvatar
+                  pose={
+                    (rating >= 5
+                      ? "love"
+                      : rating >= 4
+                        ? "ok"
+                        : rating === 3
+                          ? "thinking"
+                          : "sad") as ScrapiePose
+                  }
+                  size={60}
+                  float={false}
+                />
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#119DA4]">
+                    {lang === "ar" ? "تقييم المخطط" : "Quick Feedback"}
+                  </p>
+                  <h3 className="mt-0.5 font-serif text-lg font-semibold leading-snug text-[#114B5F]">
+                    {rating <= 2
+                      ? lang === "ar"
+                        ? "أوه! إيه اللي ما عجبكش؟"
+                        : "Oops! What felt off?"
+                      : lang === "ar"
+                        ? "كيف كان هذا المشروع؟"
+                        : "How was this blueprint?"}
+                  </h3>
+                  <p className="mt-0.5 line-clamp-1 text-[11px] text-[#4A6068]">
+                    {projectTitle}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -112,6 +134,13 @@ export function RatingModal({
                       : "4–5★ auto-caches these visuals for instant future reuse."}
                   </span>
                 </div>
+              )}
+              {rating <= 2 && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900">
+                  {lang === "ar"
+                    ? "قولي إيه اللي كان ناقص علشان سكرابي يصلّحه المرة الجاية!"
+                    : "Oops! Tell Scrapie what felt off so I can fix it next time."}
+                </p>
               )}
 
               <textarea

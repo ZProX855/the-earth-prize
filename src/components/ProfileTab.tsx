@@ -24,6 +24,7 @@ import {
 import { useState } from "react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { BlueprintCarousel } from "@/components/BlueprintCarousel";
+import { MascotAvatar } from "@/components/MascotAvatar";
 import { SmartImage } from "@/components/SmartImage";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { SPRING_SHEET, staggerContainer, staggerItem } from "@/lib/motion";
@@ -320,8 +321,9 @@ export function ProfileTab({
         </h2>
 
         {blueprints.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCE6E4] bg-white px-4 py-5 text-center text-xs text-[#4A6068]">
-            {t.profile.noSavedBlueprints}
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#DCE6E4] bg-white px-4 py-5 text-center text-xs text-[#4A6068]">
+            <MascotAvatar pose="sleeping" size={82} float={false} />
+            <p>{t.profile.noSavedBlueprints}</p>
           </div>
         ) : (
           <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
@@ -366,8 +368,9 @@ export function ProfileTab({
         </div>
 
         {bookmarkedItems.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCE6E4] bg-white px-4 py-5 text-center text-xs text-[#4A6068]">
-            {t.profile.noBookmarks}
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#DCE6E4] bg-white px-4 py-5 text-center text-xs text-[#4A6068]">
+            <MascotAvatar pose="market" size={82} float={false} />
+            <p>{t.profile.noBookmarks}</p>
           </div>
         ) : (
           <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">

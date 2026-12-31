@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { MascotAvatar } from "@/components/MascotAvatar";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import {
@@ -97,19 +98,24 @@ export function PrizesTab({
               </span>
               <span className="text-xs font-bold text-[#C9FFE2]">pts</span>
             </div>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold text-[#C9FFE2]">
-            {isUnlocked ? <Award size={11} /> : <Lock size={11} />}
-            <span>
-              {isUnlocked
-                ? lang === "ar"
-                  ? "مفتوحة الآن!"
-                  : "Rewards Unlocked!"
-                : lang === "ar"
-                  ? "الهدف ٢٬٠٠٠ نقطة"
-                  : "Goal: 2,000 pts"}
+            <span className="mt-2 inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold text-[#C9FFE2]">
+              {isUnlocked ? <Award size={11} /> : <Lock size={11} />}
+              <span>
+                {isUnlocked
+                  ? lang === "ar"
+                    ? "مفتوحة الآن!"
+                    : "Rewards Unlocked!"
+                  : lang === "ar"
+                    ? "الهدف ٢٬٠٠٠ نقطة"
+                    : "Goal: 2,000 pts"}
+              </span>
             </span>
-          </span>
+          </div>
+          <MascotAvatar
+            pose={isUnlocked ? "happy" : "sprout"}
+            size={84}
+            float
+          />
         </div>
 
         {/* Progress Bar toward 2,000 pts */}

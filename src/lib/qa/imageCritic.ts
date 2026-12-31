@@ -128,6 +128,7 @@ ${isFlatLineArtMode ? `0) STRICT 2D LINE-ART STYLE LOCK (CRITICAL): IMAGE 1 MUST
 3) REAL-WORLD SCALE REALISM: Check proportions against physical dimensions in materialSpec (e.g. ~8.8 x 11.2 x 2.5 cm). Secondary props (coins ~2.5 cm, paper clips ~3 cm, SD cards ~2.4x3.2 cm, USB cables, microgreen sprouts) MUST look accurately sized relative to the tray — REJECT microscopic doll-house props or giant props.
 4) ZERO DEFECTS & ZERO TEXT: Reject immediately if IMAGE 1 contains baked-in text, numbers, "cm" labels, part callout tags like "TRAY 1" or "BOTTLE 1", dimension arrows, dashed measurement callout labels, floating leaves/scraps, stray random green/beige blocks, giant melted glue blobs, upside-down fused objects, or background clutter.
 5) NO STEP DUPLICATION: ${hasComparison ? "Reject if IMAGE 1 looks nearly identical / unchanged compared to IMAGE 2 (Step N-1)." : "Check that all parts look structurally coherent and grounded."}
+6) PHYSICAL CONSERVATION & TOPOLOGICAL HONESTY: Reject immediately if hollow cut cylinder rings suddenly morph into solid flat molded industrial discs/flanges or central hubs, OR if a single-bottle build shows impossible extra bottle necks/caps/bases that didn't exist in the source material.
 
 Return STRICT JSON ONLY:
 {

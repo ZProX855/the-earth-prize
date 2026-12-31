@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { MascotAvatar, type ScrapiePose } from "@/components/MascotAvatar";
 import type { AppLanguage } from "@/lib/i18n";
-import { MASCOT_NAME, MASCOT_NAME_AR } from "@/lib/mascotConfig";
+import { MASCOT_NAME, MASCOT_NAME_AR } from "@/lib/brandConfig";
 import { SPRING_UI } from "@/lib/motion";
 import type {
   MascotCheckResult,
@@ -26,107 +27,6 @@ interface EcoBotCompanionProps {
   onComplete: (context: UserVerifiedItemContext, skipToIdeas: boolean) => void;
   onReopen?: () => void;
   lang: AppLanguage;
-}
-
-function SproutBotAvatar({ waving = false }: { waving?: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 88 92"
-      className="h-[74px] w-[72px] shrink-0 drop-shadow-[0_10px_18px_rgba(17,75,95,0.22)]"
-      aria-hidden="true"
-    >
-      {/* Sprout Leaf Antenna */}
-      <motion.g
-        animate={{ rotate: [-5, 6, -5] }}
-        transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-        style={{ transformOrigin: "44px 20px" }}
-      >
-        <path
-          d="M44 20 C44 13, 44 10, 44 8"
-          stroke="#49974E"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <path
-          d="M44 12 C34 8, 30 3, 36 2 C41 2, 43 7, 44 12 Z"
-          fill="#49974E"
-        />
-        <path
-          d="M44 11 C53 6, 59 5, 57 10 C55 14, 48 13, 44 11 Z"
-          fill="#7ED98A"
-        />
-      </motion.g>
-
-      {/* Rounded Body Peeking Up */}
-      <rect x="20" y="64" width="48" height="28" rx="14" fill="#119DA4" />
-      <rect x="33" y="70" width="22" height="12" rx="6" fill="#C9FFE2" opacity="0.85" />
-      <circle cx="44" cy="76" r="3" fill="#49974E" />
-
-      {/* Cute Side Arm */}
-      <motion.g
-        animate={waving ? { rotate: [0, -24, 6, -20, 0] } : { rotate: 0 }}
-        transition={{ duration: 1.6, repeat: waving ? Infinity : 0, repeatDelay: 1.2 }}
-        style={{ transformOrigin: "18px 68px" }}
-      >
-        <rect x="8" y="54" width="12" height="20" rx="6" fill="#114B5F" />
-        <circle cx="14" cy="52" r="5" fill="#C9FFE2" stroke="#114B5F" strokeWidth="2" />
-      </motion.g>
-
-      {/* Side Ear Pods */}
-      <rect x="10" y="34" width="9" height="18" rx="4.5" fill="#114B5F" />
-      <rect x="69" y="34" width="9" height="18" rx="4.5" fill="#114B5F" />
-
-      {/* Rounded Bot Head */}
-      <rect
-        x="16"
-        y="20"
-        width="56"
-        height="46"
-        rx="20"
-        fill="#FFFFFF"
-        stroke="#114B5F"
-        strokeWidth="3"
-      />
-
-      {/* Dark Teal Screen Face */}
-      <rect x="24" y="29" width="40" height="28" rx="12" fill="#114B5F" />
-
-      {/* Happy Mint Eyes */}
-      <motion.path
-        d="M32 42 Q36 37 40 42"
-        stroke="#C9FFE2"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        fill="none"
-        animate={{ scaleY: [1, 1, 0.15, 1] }}
-        transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.9, 0.95, 1] }}
-        style={{ transformOrigin: "36px 40px" }}
-      />
-      <motion.path
-        d="M48 42 Q52 37 56 42"
-        stroke="#C9FFE2"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        fill="none"
-        animate={{ scaleY: [1, 1, 0.15, 1] }}
-        transition={{ duration: 4.2, repeat: Infinity, times: [0, 0.9, 0.95, 1] }}
-        style={{ transformOrigin: "52px 40px" }}
-      />
-
-      {/* Subtle Mint Cheeks */}
-      <circle cx="30" cy="48" r="2.8" fill="#119DA4" opacity="0.65" />
-      <circle cx="58" cy="48" r="2.8" fill="#119DA4" opacity="0.65" />
-
-      {/* Friendly Smile */}
-      <path
-        d="M39 49 Q44 53.5 49 49"
-        stroke="#C9FFE2"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        fill="none"
-      />
-    </svg>
-  );
 }
 
 export function EcoBotCompanion({
@@ -423,14 +323,27 @@ export function EcoBotCompanion({
         </motion.div>
       </AnimatePresence>
 
-      {/* Peeking Eco-Bot Sprite */}
+      {/* Peeking Scrapie Mascot Pose (dynamic emotion engine!) */}
       <motion.div
         initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={SPRING_UI}
-        className="pointer-events-auto me-1"
+        className="pointer-events-auto me-0.5 -mb-1"
       >
-        <SproutBotAvatar waving={!isLoading && stepMode === "intro"} />
+        <MascotAvatar
+          pose={
+            (isLoading
+              ? "thinking"
+              : stepMode === "intro"
+                ? "curious"
+                : questionIdx % 2 === 0
+                  ? "engineer"
+                  : "thinking") as ScrapiePose
+          }
+          size={98}
+          float
+          priority
+        />
       </motion.div>
     </div>
     </>,

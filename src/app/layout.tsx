@@ -27,19 +27,25 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
+import { BRAND_NAME } from "@/lib/brandConfig";
+
 export const metadata: Metadata = {
-  title: "Circular Blueprint Studio — Upcycling & Eco Market",
+  title: `${BRAND_NAME} — AI Upcycling Studio & Eco Rewards`,
   description:
-    "Smart upcycling blueprint studio, local recycled marketplace, and sustainable brands directory tailored for Egypt and the Middle East.",
+    "Scrapie turns everyday waste into precision upcycling blueprints, local recycled marketplace finds, and sustainable brand rewards across Egypt & MENA.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Circular Studio",
+    title: BRAND_NAME,
   },
   icons: {
-    icon: "/icons/icon.svg",
-    apple: "/icons/icon.svg",
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

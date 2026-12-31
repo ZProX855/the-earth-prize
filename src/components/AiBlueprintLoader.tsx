@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { DraftingCompass } from "lucide-react";
 import { useEffect, useState } from "react";
+import { MascotAvatar } from "@/components/MascotAvatar";
 import type { Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
 
@@ -33,17 +33,19 @@ export function AiBlueprintLoader({ mode, t }: AiBlueprintLoaderProps) {
   }, [mode]);
 
   const progressPct = stageIndex === 0 ? 34 : stageIndex === 1 ? 68 : 92;
+  const loaderPose =
+    mode === "blueprint" || stageIndex >= 2 ? "engineer" : "thinking";
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-3xl border border-[#DCE6E4] bg-[#FFFFFF] px-6 py-10 text-center shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
-      {/* Single smooth pulsing rounded icon mark */}
-      <motion.div
-        animate={{ scale: [1, 1.06, 1], opacity: [0.92, 1, 0.92] }}
-        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#C9FFE2] text-[#114B5F]"
-      >
-        <DraftingCompass size={26} strokeWidth={1.75} />
-      </motion.div>
+    <div className="flex flex-col items-center gap-4 rounded-3xl border border-[#DCE6E4] bg-[#FFFFFF] px-6 py-9 text-center shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
+      {/* Dynamic Scrapie Mascot Pose */}
+      <div className="relative flex items-center justify-center">
+        <span
+          aria-hidden="true"
+          className="absolute inset-2 rounded-full bg-[#C9FFE2]/60 blur-xl"
+        />
+        <MascotAvatar pose={loaderPose} size={118} float priority />
+      </div>
 
       {/* Natural-height flex stack — prevents heading/subtitle overlap at any screen width */}
       <div className="flex min-h-[4.25rem] w-full flex-col items-center justify-center gap-2">

@@ -213,11 +213,11 @@ export interface Translations {
 
 export const DICTIONARY: Record<AppLanguage, Translations> = {
   en: {
-    appName: "Circular Studio",
+    appName: "Scrapie",
     regionTag: "Egypt & MENA",
-    onboardingHeadline: "Turn waste into timeless design.",
+    onboardingHeadline: "Turn everyday waste into studio-grade design.",
     onboardingSubtitle:
-      "Scan everyday packaging to generate precision upcycling blueprints, trade crafted pieces locally, and discover MENA's verified circular brands.",
+      "Snap your recyclables, chat with Scrapie for precision blueprints, earn +100 pts per real build, and trade locally.",
     enterStudio: "Get Started",
     nav: {
       studio: "Studio",
@@ -228,7 +228,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
     },
     auth: {
       eyebrow: "Creator Workspace",
-      title: "Sign in to Circular Studio",
+      title: "Sign in to Scrapie",
       subtitle:
         "Save custom upcycling blueprints, track your CO₂ impact, and trade pieces locally.",
       continueGoogle: "Continue with Google",
@@ -436,11 +436,11 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
     },
   },
   ar: {
-    appName: "استوديو التصميم الدائري",
+    appName: "سكرابي",
     regionTag: "مصر والشرق الأوسط",
-    onboardingHeadline: "حوّل المخلفات إلى تصاميم خالدة.",
+    onboardingHeadline: "حوّل المخلفات اليومية إلى تصاميم ذكية.",
     onboardingSubtitle:
-      "صوّر العبوات اليومية للحصول على مخططات إعادة تدوير دقيقة، وتبادل القطع المصنوعة محلياً، واكتشف العلامات المستدامة في مصر والمنطقة.",
+      "صوّر أي خامة مع سكرابي، احصل على مخطط عملي دقيق، واربح +١٠٠ نقطة مع كل عمل حقيقي.",
     enterStudio: "ابدأ الآن",
     nav: {
       studio: "الاستوديو",
@@ -451,7 +451,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
     },
     auth: {
       eyebrow: "مساحة الصانع الدائري",
-      title: "سجّل الدخول إلى الاستوديو",
+      title: "سجّل الدخول إلى سكرابي",
       subtitle:
         "احفظ مخططات إعادة التدوير وتابع أثرك البيئي وتبادل القطع محلياً.",
       continueGoogle: "المتابعة باستخدام Google",

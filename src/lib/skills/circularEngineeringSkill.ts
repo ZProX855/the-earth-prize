@@ -261,7 +261,11 @@ export function buildIdeaAnalysisSkillPrompt(options: {
 3) PLAIN, HUMAN, GRADE 6–8 ENGLISH COPY:
    - Write crisp, everyday titles and descriptions (e.g. "Mini herb tray — poke small drain holes in the bottom so sprouts grow without rotting."). Avoid stiff academic jargon.
    - "purpose_summary" answers "Why build this?" in ONE fresh practical benefit sentence (NEVER repeat the description!).
-4) STRICT MATERIAL-TYPE & VISUAL FIDELITY GATE:
+4) PHYSICAL CONSERVATION & SINGLE-ITEM ANATOMY GATE (CRITICAL):
+   - Count REAL anatomical parts strictly! A single 1x PET bottle has EXACTLY ONE threaded neck/cap, ONE shoulder, ONE ribbed cylinder wall, and ONE bottom base.
+   - AUTO-REJECT any idea that claims "two bottle necks", "two bottle collars/rims", "dual flange spool", or "two bottle bases" from a SINGLE bottle unless usedQuantity >= 2 is explicitly required AND surfaced as "+ Needs: 1x extra identical bottle".
+   - NEVER invent rigid molded industrial discs, hubs, or extruded flanges from thin flexible plastic bottles or flat sheets. Keep every cut piece faithful to the real bottle/box/item profile (neck, shoulder, ribbed wall, base).
+5) STRICT MATERIAL-TYPE & VISUAL FIDELITY GATE:
    - REQUIRED MATERIALS SUBSET RULE: Obey \`requiredMaterials ⊆ detectedMaterials\`. NEVER suggest PET Bottle concepts when a Black Food Tray, Cardboard Box, Tin Can, or Cloth is uploaded!
    - Extract exact "geometry_features" and "material_visual_spec" matching ONLY the real uploaded shape (e.g., "1 single open matte black rectangular tray with rounded corners and flat waffle-textured bottom, NO built-in 4-grid compartments"). Ignore any calibration coin or card as a build material.
    - Cardboard/paper builds stay 100% dry. Plastic drinking straws cannot wick water upward.
@@ -293,6 +297,9 @@ ${params.geometrySpec ? `- Locked Build Spec ("geometrySpec"): ${params.geometry
 - STEP IMAGE BUDGETING RULE ("needsVisual"):
   * Set "needsVisual": false on non-visual prep steps ("Gather materials", "Wash and dry", "Wipe clean", "Let sit 5 min", "Test fit"). Keep those as fast text checklists ONLY.
   * Set "needsVisual": true ONLY for steps with a real visual transformation: Mark & Measure, Cut / Notch / Punch Holes, Fold / Slot / Assemble, and Final Finished Build.
+- TOPOLOGICAL HONESTY & PART CONSERVATION RULE:
+  * Every cut piece in Step 1 -> Step N -> Final MUST come honestly from the real uploaded part anatomy (e.g. 1x PET bottle = 1 neck, 1 shoulder, 1 ribbed wall, 1 base).
+  * Hollow cylinder rings CANNOT magically turn into solid circular flat discs with a protruding central hub! If the cutting step yields hollow rings, the assembled final product MUST visibly be built from hollow rings.
 - ZERO PREMATURE FEATURES RULE:
   1) Mark Step ("measure_mark"): Single isolated part matching locked bottleSpec with clean marker cut lines ONLY. No holes cut yet, no stray blocks, no finished multi-part items beside it.
   2) Cut/Punch Step ("cut_prep" / "punch_hole" / "trim_straw" / "trim_punch"): Holes, notches, or cut openings appear ONLY in this cutting step.

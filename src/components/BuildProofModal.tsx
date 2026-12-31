@@ -2,10 +2,8 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertTriangle,
   Award,
   Camera,
-  CheckCircle2,
   Gift,
   Loader2,
   RotateCcw,
@@ -16,6 +14,7 @@ import {
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CameraCaptureModal } from "@/components/CameraCaptureModal";
+import { MascotAvatar } from "@/components/MascotAvatar";
 import type { AppLanguage } from "@/lib/i18n";
 import { SPRING_SHEET } from "@/lib/motion";
 import {
@@ -269,10 +268,10 @@ export function BuildProofModal({
               {result?.verified && !result.isLikelyAiOrScreen ? (
                 <div className="mt-4 space-y-4">
                   <div className="rounded-3xl border border-[#49974E]/30 bg-[#C9FFE2]/45 p-5 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#49974E] text-white shadow-[0_8px_20px_rgba(73,151,78,0.3)]">
-                      <CheckCircle2 size={24} />
+                    <div className="mx-auto flex justify-center">
+                      <MascotAvatar pose="happy" size={116} float priority />
                     </div>
-                    <h4 className="mt-3 font-serif text-xl font-semibold text-[#114B5F]">
+                    <h4 className="mt-2 font-serif text-xl font-semibold text-[#114B5F]">
                       {alreadyRewarded && awardedPointsTotal === null
                         ? lang === "ar"
                           ? "تم التحقق مسبقاً"
@@ -403,11 +402,8 @@ export function BuildProofModal({
                   {/* Rejection Feedback Card */}
                   {result && (!result.verified || result.isLikelyAiOrScreen) && (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-amber-950">
-                      <div className="flex items-start gap-2">
-                        <AlertTriangle
-                          size={16}
-                          className="mt-0.5 shrink-0 text-amber-700"
-                        />
+                      <div className="flex items-start gap-2.5">
+                        <MascotAvatar pose="sad" size={58} float={false} />
                         <div className="min-w-0">
                           <p className="text-xs font-bold">
                             {result.isLikelyAiOrScreen

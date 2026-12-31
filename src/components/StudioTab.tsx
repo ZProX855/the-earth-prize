@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Bell,
@@ -25,6 +24,7 @@ import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
 import { CustomFocusPanel } from "@/components/CustomFocusPanel";
 import { EcoBotCompanion } from "@/components/EcoBotCompanion";
+import { MascotAvatar } from "@/components/MascotAvatar";
 import { SmartImage } from "@/components/SmartImage";
 import {
   buildMockFallbackBlueprint,
@@ -1551,10 +1551,10 @@ export function StudioTab({
               >
                 {analysisError ? (
                   <div className="rounded-3xl border border-[#DCE6E4] bg-white p-6 text-center shadow-[0_8px_30px_rgb(17,75,95,0.07)]">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
-                      <AlertCircle size={22} />
+                    <div className="mx-auto flex justify-center">
+                      <MascotAvatar pose="sad" size={100} float={false} />
                     </div>
-                    <h3 className="mt-3 font-serif text-xl font-semibold text-[#114B5F]">
+                    <h3 className="mt-2 font-serif text-xl font-semibold text-[#114B5F]">
                       {lang === "ar"
                         ? "تعذر إكمال التحليل"
                         : "Vision Analysis Interrupted"}

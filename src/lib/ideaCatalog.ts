@@ -169,7 +169,7 @@ const PET_SPECS: RawIdeaSpec[] = [
   ["pet-scoop-shovel", "Ergonomic Dry-Goods Scoop", "Diagonal cut near the bottle neck turns the grip and cap into a sturdy scoop.", "Utility", "desk_caddy", { pet_bottle: 1 }, ["plastic_cap"], "easy", 10, 55, "a diagonally cut PET bottle transformed into an ergonomic scoop using its capped neck", "a clean clear PET bottle scoop beside a ceramic bowl of dry grains on linen"],
   ["pet-funnel-pourer", "Precision Pouring Funnel", "Cleanly inverted bottle neck funneling dry pantry grains, rice, or soil without spills.", "Kitchen", "desk_caddy", { pet_bottle: 1 }, [], "easy", 8, 45, "a trimmed inverted PET bottle upper cone acting as a clean wide funnel", "a crisp trimmed PET bottle pouring funnel resting neatly over a glass pantry jar"],
   ["pet-bag-seal-clip", "Screw-Cap Bag Seal Pourer", "Threaded bottle neck threaded through open snack bags for airtight re-sealable pouring.", "Kitchen", "cable_spool", { pet_bottle: 1 }, ["plastic_cap"], "easy", 8, 40, "a threaded PET bottle neck and cap sealing a folded dry-food pouch", "a neat pantry bag fitted with a recycled PET bottle screw-neck spout and blue cap"],
-  ["pet-cable-spool", "Dual-Flange Cable Spool", "Two trimmed bottle rims fused back-to-back winding chargers tangle-free for travel.", "Travel", "cable_spool", { pet_bottle: 1 }, [], "medium", 16, 75, "a compact bobbin spool made of two PET bottle collars wound with a USB cord", "a compact travel cable spool crafted from clear bottle rings holding a coiled braided teal USB cord"],
+  ["pet-cable-spool", "Dual-Collar Cable Spool", "Cut the upper threaded necks off 2 identical bottles and tape/bond their flat rims waist-to-waist to wind chargers neatly.", "Travel", "cable_spool", { pet_bottle: 2 }, [], "medium", 16, 110, "EXACTLY 2 real clear trimmed PET bottle upper shoulder-and-neck funnels taped tightly back-to-back at their cut waist edges (forming an hourglass bobbin made from REAL thin translucent plastic bottle shoulders with 1 threaded collar on each side — NO solid molded industrial flat discs, NO side-protruding hub!), holding a coiled braided teal USB cord around the center waist", "a clean travel cable spool crafted from 2 real trimmed clear PET bottle upper neck-and-shoulder cones bonded back-to-back with matte teal tape at the waist, winding a braided white USB cord neatly"],
   ["pet-zipper-pencil-case", "Clear Snap Stationery Tube", "Interlocking twin bottle bases nested snugly like a transparent capsule case.", "School", "desk_caddy", { pet_bottle: 2 }, [], "easy", 18, 130, "two nested PET bottle bases forming a closed capsule pencil case", "a clear nested PET bottle capsule case filled neatly with minimalist pencils and erasers"],
   ["pet-snack-canister", "Airtight Dry Canister", "Nested ribbed bottle halves storing dry stationery, screws, or craft beads visibly.", "Storage", "desk_caddy", { pet_bottle: 2 }, [], "easy", 15, 125, "two tightly nested clear PET bottle bases forming a transparent storage canister", "a clean clear PET capsule canister holding wooden craft beads on a warm-white shelf"],
   ["pet-watering-can-head", "Soft-Shower Watering Head", "Pin-pricked bottle cap converting any filled bottle into a gentle seedling shower.", "Gardening", "self_watering_planter", { pet_bottle: 1 }, ["plastic_cap"], "easy", 8, 45, "a PET bottle cap pierced with neat showerhead pinholes watering sprouts gently", "a clean clear PET bottle pouring a gentle mist onto fresh green basil seedlings"],
@@ -477,6 +477,17 @@ export function evaluateCatalogCompatibility(
       title: entry.title,
       description: entry.shortDescription,
     })
+  ) {
+    return null;
+  }
+
+  // Hard Disqualifier 0.5: Physical Conservation Gate (1x PET bottle has ONLY 1 neck, 1 shoulder, 1 base!)
+  const petNeed = entry.minMaterials.pet_bottle ?? 0;
+  if (
+    petNeed === 1 &&
+    /\b(two|dual|twin|2)\s+(?:trimmed\s+)?(?:bottle\s+)?(?:necks?|collars?|caps?|rims?|bases?|halves\s+fused|spools?)\b/i.test(
+      `${entry.title} ${entry.shortDescription}`
+    )
   ) {
     return null;
   }

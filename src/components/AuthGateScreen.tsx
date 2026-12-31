@@ -7,10 +7,10 @@ import {
   Globe,
   Lock,
   Mail,
-  Recycle,
   User,
 } from "lucide-react";
 import { useState } from "react";
+import { MascotAvatar } from "@/components/MascotAvatar";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL, SPRING_UI } from "@/lib/motion";
 import {
@@ -94,10 +94,12 @@ export function AuthGateScreen({
     >
       {/* Top Bar with Language Toggle */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#114B5F] text-[#C9FFE2]">
-            <Recycle size={17} strokeWidth={1.75} />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/icons/icon-192x192.png"
+            alt={t.appName}
+            className="h-9 w-9 rounded-2xl border border-[#DCE6E4] object-cover shadow-sm"
+          />
           <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#114B5F]">
             {t.appName}
           </span>
@@ -116,6 +118,9 @@ export function AuthGateScreen({
       {/* Main Luxury Auth Card */}
       <div className="my-auto py-4">
         <div className="rounded-3xl border border-[#DCE6E4] bg-white p-6 shadow-[0_12px_36px_rgba(17,75,95,0.08)]">
+          <div className="mb-2 flex justify-center">
+            <MascotAvatar pose="leaf" size={92} float priority />
+          </div>
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#119DA4]">
             {t.auth.eyebrow}
           </p>
