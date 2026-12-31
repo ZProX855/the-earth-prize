@@ -137,11 +137,17 @@ export async function POST(req: Request) {
         : blobToDataUrl(targetBlob);
 
     const inputImages: InputImageBlob[] = [];
-    if (stepNum >= 2 && prevBlob) {
-      inputImages.push(prevBlob);
-    }
-    if (targetBlob) {
+    if (isFinalStep && targetBlob) {
+      // Final Completed Check: place targetFinalReference FIRST for strict 1-to-1 parity
       inputImages.push(targetBlob);
+      if (prevBlob) inputImages.push(prevBlob);
+    } else {
+      if (stepNum >= 2 && prevBlob) {
+        inputImages.push(prevBlob);
+      }
+      if (targetBlob) {
+        inputImages.push(targetBlob);
+      }
     }
 
     let result: ImageResult | null = null;

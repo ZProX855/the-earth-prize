@@ -260,8 +260,15 @@ export function buildBlueprintSkillPrompt(params: {
   return `CIRCULAR ENGINEERING & VISUAL CONSISTENCY SKILL (LOCKED):
 - Locked Part Geometry ("bottleSpec"): ${params.bottleSpec}.
 ${params.geometrySpec ? `- Locked Build Spec ("geometrySpec"): ${params.geometrySpec}\n` : ""}- Target Project: "${params.title}" (archetype: ${params.archetype}).
-- SCISSOR-BUILDABLE INCREMENTAL SEQUENCE (5–6 STEPS MAX):
-  * Every cut/fold MUST be cleanly achievable with household scissors using simple straight, curved, or U-shaped cuts (NO spiral vanes, NO unmentioned wire hooks, NO central rods, NO sudden geometry jumps at Step 5).
+- ENGINEERING MULTI-PART STEP SEQUENCE (5–8 STEPS — use 6–8 steps for multi-part interlocking builds!):
+  * Every cut/fold MUST be cleanly achievable with household scissors using simple straight, curved, or U-shaped cuts (NO spiral vanes, NO unmentioned wire hooks, NO central rods, NO misleading "X-shape" copy unless the design literally folds into an X-shape!).
+  * For multi-part interlocking builds (e.g., laptop riser, multi-tier rack, slotted organizer):
+    1) Inventory / Prep (text checklist, needsVisual: false)
+    2) Flat Pattern / Marking — Top-Down (uncut flat sheet with ALL distinct part outlines & slots drawn, needsVisual: true)
+    3) Cut & Separate Parts — Top-Down Exploded Flat-Lay (ALL cut pieces completely separated and laid flat side-by-side showing notches, needsVisual: true)
+    4) Base Frame Assembly (ONLY base supports & cross braces sliding together, needsVisual: true)
+    5) Attach Top Deck / Upper Tier / Dividers (locking the final major panel onto the base frame, needsVisual: true)
+    6) Final Completed Check (exact completed build matching targetFinalReference 1-to-1, needsVisual: true)
 - STEP IMAGE BUDGETING RULE ("needsVisual"):
   * Set "needsVisual": false on non-visual prep steps ("Gather materials", "Wash and dry", "Wipe clean", "Let sit 5 min", "Test fit"). Keep those as fast text checklists ONLY.
   * Set "needsVisual": true ONLY for steps with a real visual transformation: Mark & Measure, Cut / Notch / Punch Holes, Fold / Slot / Assemble, and Final Finished Build.
@@ -329,24 +336,36 @@ export function buildStepDeltaEditPrompt(params: {
       : "";
 
   let phaseDeltaRule = "";
+  let viewOverride = "isometric 3/4 view";
   if (stepNum === 1 || params.cardType === "inventory") {
     phaseDeltaRule =
       "STARTING SPEC: Intact, clean, uncut, unmarked raw material ONLY matching locked bottleSpec. Zero marker lines, zero cuts, zero extra blocks, zero compartments if not in bottleSpec.";
   } else if (isMarkStep) {
+    viewOverride = "clean top-down overhead flat-pattern view";
     phaseDeltaRule =
-      "MARKING STEP: Show ONLY the exact single uploaded object matching bottleSpec with thin dark-teal (#114B5F) guide lines drawn cleanly where cuts or holes go. STRICTLY NO scissors, NO cuts yet, NO stray colored blocks.";
+      "FLAT PATTERN / MARKING STEP (TOP-DOWN): Show the uncut flat sheet/object from a crisp top-down overhead view with ALL distinct individual part outlines and slot/cut lines cleanly drawn in thin dark-teal (#114B5F) ink. STRICTLY NO scissors, NO cuts yet, NO stray colored blocks, NO assembled 3D shape.";
   } else if (isCutOrPunchStep) {
-    phaseDeltaRule =
-      "CUTTING / HOLE PUNCH STEP: Show the exact object matching bottleSpec now visibly cut, notched, or pierced with clean openings (must differ clearly from the unmarked/marked state), with zero stray blocks.";
+    const isMultiPartCut =
+      /\b(separate|pieces|supports|braces|deck|panel|strips|exploded|flat-lay|flat lay)\b/i.test(
+        `${params.title || ""} ${params.instruction || ""} ${params.rawPrompt || ""}`
+      );
+    if (isMultiPartCut) {
+      viewOverride = "clean top-down exploded flat-lay view";
+      phaseDeltaRule =
+        "CUT & SEPARATE PARTS (TOP-DOWN EXPLODED FLAT-LAY): Show ALL distinct cut pieces COMPLETELY SEPARATED and laid flat side-by-side from a clean top-down overhead view (NOT fused inside the raw outer sheet!) so every piece and its exact interlocking notches/slots/vents are unmistakably clear.";
+    } else {
+      phaseDeltaRule =
+        "CUTTING / HOLE PUNCH STEP: Show the exact object matching bottleSpec now visibly cut, notched, or pierced with clean openings (must differ clearly from the unmarked/marked state), with zero stray blocks.";
+    }
   } else if (isAssemblyStep) {
     phaseDeltaRule =
-      "ASSEMBLY / FITTING STEP: Show ONLY the cut/prepped pieces from locked bottleSpec joining cleanly into place (dividers slotting, soil filling after holes, or parts interlocking) — zero unrelated stray parts.";
+      "ASSEMBLY / SUB-ASSEMBLY STEP: Show ONLY the specific cut/prepped pieces named in this step joining cleanly together (e.g., if assembling the base frame, show ONLY cross braces + side supports without the top deck yet; if attaching the top deck, show the vented top deck locking onto the base frame) — zero unrelated stray parts.";
   } else if (isGlueStep) {
     phaseDeltaRule =
       "GLUE STEP: Show ONLY a tiny thin adhesive line strictly at the contact seam matching locked bottleSpec (NO giant melted blobs, NO stray blocks).";
   } else if (isFinalStep) {
     phaseDeltaRule =
-      "FINAL STEP: Show the complete finished product matching the exact uploaded object silhouette and target concept sketch cleanly, grounded with natural everyday items inside.";
+      "FINAL COMPLETED CHECK (1-TO-1 PARITY): Show the EXACT completed assembled finished product matching targetFinalReference 1-to-1 with ALL parts attached (including vented top deck, cross braces, upper tiers, tabs, or trays — NEVER leave an incomplete frame missing its top panel!).";
   } else {
     phaseDeltaRule =
       "Apply ONLY this single step transformation clearly to the exact uploaded object while keeping parts grounded.";
@@ -365,16 +384,18 @@ export function buildStepDeltaEditPrompt(params: {
     ? " IN-PROGRESS STATE ONLY: SHOW IN-PROGRESS RAW PARTS ONLY — NOT THE ASSEMBLED FINAL BUILD. Never copy or reproduce the finished assembled product yet."
     : "";
 
-  const styleFooter = `Minimalist editorial catalog line-art illustration on a crisp #FAFDFC pure off-white background, uniform #114B5F dark-teal strokes, subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft), isometric 3/4 view. Preserve exact locked object geometry: ${params.bottleSpec}.${geomLock} ${phaseDeltaRule}${inProgressRule}${qaCorrection} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
+  const styleFooter = `Minimalist editorial catalog line-art illustration on a crisp #FAFDFC pure off-white background, uniform #114B5F dark-teal strokes, subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft), ${viewOverride}. Preserve exact locked object geometry: ${params.bottleSpec}.${geomLock} ${phaseDeltaRule}${inProgressRule}${qaCorrection} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
+
+  if (isFinalStep && params.hasTargetSketch) {
+    return `FINAL STEP 1-TO-1 PARITY: Reference Image 1 is the targetFinalReference (Catalog Sketch). Reproduce this exact completed build 1-to-1 in crisp editorial line-art with EVERY part fully attached and grounded (${cleanAction}.${activeParts}). ${styleFooter}`;
+  }
 
   if (params.hasPrevStepImage && stepNum >= 2) {
-    return `SEQUENTIAL INCREMENTAL STEP EDIT: Reference Image 1 is Step ${stepNum - 1}; keep Image 1's EXACT silhouette, part count, and isometric orientation, and apply ONLY this single incremental change for Step ${stepNum}: ${cleanAction}.${activeParts}${params.hasTargetSketch ? (isFinalStep ? " Reference Image 2 is the targetFinalReference — finish cleanly matching Image 2's assembled structure." : " Reference Image 2 is the targetFinalReference for future cut-angle alignment ONLY — DO NOT jump ahead or draw the finished assembled object shown in Image 2!") : ""} ${styleFooter}`;
+    return `SEQUENTIAL INCREMENTAL STEP EDIT: Reference Image 1 is Step ${stepNum - 1}; keep Image 1's exact part shapes, proportions, and material spec, and apply ONLY this single incremental change for Step ${stepNum}: ${cleanAction}.${activeParts}${params.hasTargetSketch ? " Reference Image 2 is the targetFinalReference for future cut-angle alignment ONLY — DO NOT jump ahead or draw the finished assembled object shown in Image 2!" : ""} ${styleFooter}`;
   }
 
   if (params.hasTargetSketch) {
-    return isFinalStep
-      ? `Match the targetFinalReference sketch structure cleanly and depict the completed Step ${stepNum} build (${cleanAction}.${activeParts}). ${styleFooter}`
-      : `CRITICAL — DO NOT COPY OR RE-DRAW THE ASSEMBLED FINAL BUILD in targetFinalReference! Use targetFinalReference strictly to understand the material style and future cut orientation, and draw ONLY Step ${stepNum}'s IN-PROGRESS RAW PARTS (${cleanAction}.${activeParts}) — e.g. intact raw sheet/box with dark-teal mark lines, separated cut strips lying flat, or half-assembled parts. ${styleFooter}`;
+    return `CRITICAL — DO NOT COPY OR RE-DRAW THE ASSEMBLED FINAL BUILD in targetFinalReference! Use targetFinalReference strictly to inspect the real part shapes (side supports, braces, vented deck, cutouts, notches), and draw ONLY Step ${stepNum}'s IN-PROGRESS state (${cleanAction}.${activeParts}) in ${viewOverride}. ${styleFooter}`;
   }
 
   return `Draw this single isolated step matching exact locked object (${params.bottleSpec}): ${cleanAction}.${activeParts} ${styleFooter}`;

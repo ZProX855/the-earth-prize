@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import {
@@ -12,6 +14,7 @@ import {
 import {
   getLocalRealisticUrl,
   getLocalSketchUrl,
+  resolveLocalAssetSlug,
 } from "@/lib/conceptAssetManifest";
 import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
 import {
@@ -89,6 +92,60 @@ async function fetchTopRatedFewShotContext(): Promise<string> {
     return `\nBenchmark builds:\n${lines.join("\n")}`;
   } catch {
     return "";
+  }
+}
+
+async function resolveTargetFinalReferencePart(
+  slugOrTitle: string,
+  sketchDataUrl?: string,
+  originUrl?: string
+): Promise<{ inlineData: { mimeType: string; data: string } } | null> {
+  if (sketchDataUrl && sketchDataUrl.startsWith("data:")) {
+    const match = sketchDataUrl.match(/^data:([^;]+);base64,(.+)$/i);
+    if (match?.[2]) {
+      return {
+        inlineData: {
+          mimeType: match[1] || "image/png",
+          data: match[2].trim(),
+        },
+      };
+    }
+  }
+  const matchedSlug = resolveLocalAssetSlug(slugOrTitle, "sketch");
+  if (!matchedSlug) return null;
+  const filename = `${matchedSlug}.webp`;
+  try {
+    const absPath = path.join(
+      /*turbopackIgnore: true*/ process.cwd(),
+      "public",
+      "images",
+      "concepts",
+      "sketch",
+      filename
+    );
+    const buf = await fs.readFile(absPath);
+    return {
+      inlineData: {
+        mimeType: "image/webp",
+        data: buf.toString("base64"),
+      },
+    };
+  } catch {
+    if (!originUrl) return null;
+    try {
+      const publicUrl = new URL(`/images/concepts/sketch/${filename}`, originUrl);
+      const res = await fetch(publicUrl.toString());
+      if (!res.ok) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      return {
+        inlineData: {
+          mimeType: "image/webp",
+          data: buf.toString("base64"),
+        },
+      };
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -180,26 +237,30 @@ NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design sp
 Create a KID-FRIENDLY, ULTRA-CLEAR STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
 Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}
 
-CONCISE STEP COUNT & IMAGE BUDGET RULE (STRICTLY 5 TO 6 STEPS MAX):
-Combine prep steps cleanly and set "needsVisual" honestly so AI image credits are spent ONLY on real physical transformations:
-- Step 1 ("inventory", needsVisual: false): Gather and rinse/dry intact starting material (text checklist only, NO AI image needed).
-- Step 2 ("measure_mark", needsVisual: true): Draw straight marker lines on the exact uploaded object with cm measurements.
-- Step 3 ("cut_prep" / "punch_hole", needsVisual: true): Cut slots/notches or poke drainage holes (include keep_cm, discard_cm, show_discard).
-- Step 4 ("assembly" / "fill_soil" / "glue_cure", needsVisual: true): Fit pieces/dividers or add soil/drain layer cleanly (or if glue-cure wait, set needsVisual: false).
-- Step 5–6 ("final", needsVisual: true): Completed working build with real items inside, checking smooth edges and stability.
+DYNAMIC ENGINEERING STEP COUNT & MULTI-PART BREAKDOWN (5 TO 8 STEPS):
+- For simple 1-part builds (e.g., rim notch tray, pen cup): 5–6 crisp steps.
+- For multi-part interlocking sheet/cardboard builds (e.g., laptop riser, multi-tier rack, slotted organizer): use 6–8 clear, logical engineering steps matching the ACTUAL targetFinalReference image!
+  1) "inventory" (needsVisual: false): Gather & check raw material + tools (text checklist only).
+  2) "measure_mark" (needsVisual: true): Flat Pattern / Marking (TOP-DOWN view) — draw ALL individual part outlines & slot lines on the uncut sheet (name real parts like "2× Side Supports, 2× Cross Braces, 1× Vented Top Deck" — NEVER write "fold into X-shape" unless the build literally folds into an X-shape!).
+  3) "cut_prep" (needsVisual: true): Cut & Separate Parts (TOP-DOWN EXPLODED FLAT-LAY view) — separate EVERY piece completely side-by-side showing exact interlocking notches/slots/vents (include keep_cm, discard_cm, show_discard).
+  4) "assembly" (needsVisual: true): Base Frame Assembly — join ONLY the base supports & cross braces together (do NOT attach top deck yet!).
+  5) "assembly" (needsVisual: true): Attach Top Deck / Upper Tier / Dividers — lock the top vented deck or secondary sub-assembly onto the base frame.
+  6) Optional "glue_cure" / reinforce (needsVisual: false if wait-to-dry only).
+  7) "final" (needsVisual: true): Final Completed Check — exact completed finished product matching targetFinalReference 1-to-1 (ALL parts attached!), checking rim safety & balance.
 
 CRITICAL VISUAL_PROMPT RULE (for every needsVisual: true step):
 Write a detailed, exact "visual_prompt" in English matching this exact editorial line-art catalog template:
-"Single isolated illustration of [exact step action matching locked bottleSpec — NEVER invent a 4-compartment grid on an open single tray or add stray green/beige blocks], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view. ${ZERO_TEXT_RULE} 4:3 composition."
+"Single isolated illustration of [exact step action matching locked bottleSpec AND the real parts visible in targetFinalReference — NEVER invent generic X-frames or unrelated 4-compartment grids], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, [top-down overhead view for mark/cut OR isometric 3/4 view for assembly/final]. ${ZERO_TEXT_RULE} 4:3 composition."
 - NEVER bake numbers, cm text, dashed measurement guides, arrows, or labels like 'TRAY 1' inside images!
 
 MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
-1) Total steps array length MUST be between 5 and 7 inclusive.
-2) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
-3) NEVER claim a plastic straw wicks water upward by capillary action.
-4) Final step explicitly checks rim finger-safety, balance stability, and material suitability.
-5) Zero snake_case strings in target_items or titles, NEVER use vague labels like "Top Detail" or "Base Unit".
-6) STRICT DOMAIN CONSISTENCY: NEVER output "wick", "soil", or "water reservoir" unless this project is a planter ("self_watering_planter" / "vertical_planter").
+1) Total steps array length MUST be between 5 and 8 inclusive (use 6–8 for multi-part interlocking builds).
+2) Every step title, instruction, and measurement chip MUST match the real visible parts in targetFinalReference (NO wrong "X-shape" / "2 notches" filler!).
+3) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
+4) NEVER claim a plastic straw wicks water upward by capillary action.
+5) Final step explicitly shows ALL parts attached matching targetFinalReference 1-to-1 and checks rim finger-safety, balance stability, and material suitability.
+6) Zero snake_case strings in target_items or titles, NEVER use vague labels like "Top Detail" or "Base Unit".
+7) STRICT DOMAIN CONSISTENCY: NEVER output "wick", "soil", or "water reservoir" unless this project is a planter ("self_watering_planter" / "vertical_planter").
 
 Return STRICT COMPACT JSON:
 {
@@ -250,7 +311,17 @@ Return STRICT COMPACT JSON:
   "best_finish_prompt": string
 }`;
 
-    const userPromptText = `Tools: ${tools.join(", ")}. Concept: ${body.selectedIdea?.title || "Auto"} (archetype: ${resolvedArchetype}). Language: ${language}. Generate complete atomic micro-steps JSON with exact cm values.`;
+    const targetRefPart = await resolveTargetFinalReferencePart(
+      body.selectedIdea?.slug || body.selectedIdea?.title || "",
+      body.selectedIdea?.sketchImage,
+      req.url
+    );
+
+    const userPromptText = `Tools: ${tools.join(", ")}. Concept: ${body.selectedIdea?.title || "Auto"} (archetype: ${resolvedArchetype}). Language: ${language}.${
+      targetRefPart
+        ? " IMPORTANT: The LAST attached image is the targetFinalReference (exact finished Catalog Sketch). Visually inspect EVERY distinct physical part in that sketch (side supports, cross braces, vented top deck, slots, tabs, trays) BEFORE writing step titles, instructions, and measurements so text matches the real design 1-to-1!"
+        : ""
+    } Generate complete engineering-grade micro-steps JSON (6–8 steps for multi-part interlocking builds) with exact cm values.`;
 
     const parts = [
       { text: userPromptText },
@@ -260,6 +331,7 @@ Return STRICT COMPACT JSON:
           data: cleanBase64(img.base64),
         },
       })),
+      ...(targetRefPart ? [targetRefPart] : []),
     ];
 
     const { text } = await generateStructuredJsonWithFailover({
@@ -443,6 +515,22 @@ Return STRICT COMPACT JSON:
           if (vaguePattern.test(clean) || /^[a-z]+_[a-z0-9_]+$/.test(clean)) {
             violations.push(
               `Concrete Labels violation in step ${i + 1}: vague or snake_case label "${clean}" must be replaced with an exact part name.`
+            );
+          }
+        }
+      }
+
+      // 4. Reject misleading generic "X-shape" / "X-frame" filler copy on multi-part flat-panel builds
+      if (
+        resolvedArchetype === "cardboard_phone_stand" &&
+        /\blaptop\s*riser\b/i.test(body.selectedIdea?.title || "")
+      ) {
+        for (let i = 0; i < steps.length; i++) {
+          const s = steps[i];
+          const blob = `${s.title || ""} ${s.instruction || ""}`;
+          if (/\bx[- ]?(?:shape|frame)\b/i.test(blob)) {
+            violations.push(
+              `Text-to-Image Accuracy violation in step ${i + 1}: do NOT call the multi-part laptop riser an "X-shape" / "X-frame". Describe the actual pieces visible in targetFinalReference (2 side supports, 2 cross braces, and 1 vented angled top deck).`
             );
           }
         }
