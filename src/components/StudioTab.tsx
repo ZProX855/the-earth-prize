@@ -24,6 +24,7 @@ import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
 import { CustomFocusPanel } from "@/components/CustomFocusPanel";
 import { EcoBotCompanion } from "@/components/EcoBotCompanion";
+import { InstallPwaButton } from "@/components/InstallPwaButton";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { SmartImage } from "@/components/SmartImage";
 import {
@@ -953,9 +954,12 @@ export function StudioTab({
         className="relative flex items-start justify-between"
       >
         <div>
-          <p className="text-[13px] font-medium text-[#4A6068]">
-            {t.studio.welcomeBack} {displayName}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[13px] font-medium text-[#4A6068]">
+              {t.studio.welcomeBack} {displayName}
+            </p>
+            <InstallPwaButton lang={lang} onShowToast={onShowToast} />
+          </div>
           <h1 className="mt-0.5 font-serif text-[26px] font-semibold leading-tight tracking-tight text-[#114B5F]">
             {t.studio.heroTitle}
           </h1>

@@ -9,6 +9,7 @@ import { MarketTab } from "@/components/MarketTab";
 import { OnboardingScreen } from "@/components/OnboardingScreen";
 import { PrizesTab } from "@/components/PrizesTab";
 import { ProfileTab } from "@/components/ProfileTab";
+import { ScrapieLaunchSplash } from "@/components/ScrapieLaunchSplash";
 import { ServiceWorkerUpdater } from "@/components/ServiceWorkerUpdater";
 import { StudioTab } from "@/components/StudioTab";
 import { Toast } from "@/components/Toast";
@@ -47,11 +48,22 @@ import type {
   TabKey,
 } from "@/types/studio";
 
+const HAS_ENTERED_KEY = "scrapie_has_entered_v1";
+
 export default function HomePage() {
   const [entryStep, setEntryStep] = useState<"welcome" | "auth" | "app">(
     "welcome"
   );
   const [activeTab, setActiveTab] = useState<TabKey>("studio");
+
+  const markUserEntered = useCallback(() => {
+    setEntryStep("app");
+    try {
+      window.localStorage.setItem(HAS_ENTERED_KEY, "1");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
   const [lang, setLang] = useState<AppLanguage>("en");
 
   // Auth & Profile state
@@ -95,7 +107,8 @@ export default function HomePage() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Hydrate full persistent `Saved` library & Rewards state from localStorage after mount
+  // Hydrate full persistent `Saved` library, Rewards state, AND auto-enter homepage
+  // underneath the Scrapie Launch Splash for installed PWAs or returning visitors.
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       const localSaved = loadSavedBlueprints();
@@ -106,6 +119,20 @@ export default function HomePage() {
         });
       }
       setRewards(loadRewardsState());
+
+      const isStandalone =
+        window.matchMedia?.("(display-mode: standalone)").matches ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+          true;
+      let hasEntered = false;
+      try {
+        hasEntered = window.localStorage.getItem(HAS_ENTERED_KEY) === "1";
+      } catch {
+        hasEntered = false;
+      }
+      if (isStandalone || hasEntered) {
+        setEntryStep("app");
+      }
     });
     return () => window.cancelAnimationFrame(id);
   }, []);
@@ -383,6 +410,7 @@ export default function HomePage() {
 
   return (
     <OverlayProvider>
+      <ScrapieLaunchSplash lang={lang} />
       <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-[100dvh] w-full">
       <div className="flex min-h-[100dvh] w-full items-center justify-center sm:px-4 sm:py-5">
         <Toast message={toastMessage} />
@@ -401,8 +429,8 @@ export default function HomePage() {
             ) : entryStep === "auth" ? (
               <AuthGateScreen
                 key="auth-gate"
-                onContinueGuest={() => setEntryStep("app")}
-                onAuthSuccess={() => setEntryStep("app")}
+                onContinueGuest={markUserEntered}
+                onAuthSuccess={markUserEntered}
                 lang={lang}
                 onChangeLang={handleChangeLang}
                 t={t}
