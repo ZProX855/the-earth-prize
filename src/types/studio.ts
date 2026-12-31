@@ -195,6 +195,7 @@ export interface BlueprintPlan {
   finishing_tips: string[];
   best_finish_prompt: string;
   materialVisualSpec?: string;
+  geometrySpec?: string;
   stepImagesEnabled?: boolean;
   // UI Metadata
   sourceMaterial: string;

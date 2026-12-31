@@ -25,7 +25,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Blood3DPreview } from "@/components/Blood3DPreview";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import { RatingModal } from "@/components/RatingModal";
 import {
@@ -42,12 +41,21 @@ import {
   getHighRatedAssets,
 } from "@/lib/savedLibrary";
 import { shouldStepGenerateVisual } from "@/lib/skills/circularEngineeringSkill";
+import {
+  clearCachedStepImage,
+  getCachedConceptVisual,
+  getCachedStepImage,
+  setCachedConceptVisual,
+  setCachedStepImage,
+} from "@/lib/studioSessionCache";
 import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
 
 interface BlueprintCarouselProps {
+  sessionId?: string;
   blueprint: BlueprintPlan;
   builtConfirmed: boolean;
   onBuiltThis: (enriched?: BlueprintPlan) => void;
+  onBlueprintUpdated?: (updated: BlueprintPlan) => void;
   onSubmitFeedback: (rating: number, note: string, tags?: string[]) => void;
   onReset: () => void;
   t: Translations;
@@ -62,9 +70,11 @@ interface StepImageState {
 }
 
 export function BlueprintCarousel({
+  sessionId = "",
   blueprint,
   builtConfirmed,
   onBuiltThis,
+  onBlueprintUpdated,
   onSubmitFeedback,
   onReset,
   t,
@@ -73,8 +83,15 @@ export function BlueprintCarousel({
 }: BlueprintCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [stepRenderMode, setStepRenderMode] = useState<"2d" | "3d">("2d");
   const pillRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const bpSlug = blueprint.slug?.trim().toLowerCase() || "";
 
@@ -102,6 +119,11 @@ export function BlueprintCarousel({
         );
         const storedUrl =
           s.step_image_url ||
+          getCachedStepImage(
+            sessionId,
+            blueprint.slug?.trim().toLowerCase() || blueprint.id,
+            s.step_number
+          ) ||
           highRated?.stepImages?.[cacheKey] ||
           highRated?.stepImages?.[String(s.step_number)];
         init[cacheKey] = {
@@ -131,9 +153,16 @@ export function BlueprintCarousel({
     realistic?: string;
   }>(() => {
     const highRated = getHighRatedAssets(blueprint.slug);
+    const cleanSlug = blueprint.slug?.trim().toLowerCase() || blueprint.id;
     return {
-      sketch: blueprint.sketchImage || highRated?.sketchImage,
-      realistic: blueprint.realisticImage || highRated?.realisticImage,
+      sketch:
+        blueprint.sketchImage ||
+        getCachedConceptVisual(sessionId, cleanSlug, "sketch") ||
+        highRated?.sketchImage,
+      realistic:
+        blueprint.realisticImage ||
+        getCachedConceptVisual(sessionId, cleanSlug, "realistic") ||
+        highRated?.realisticImage,
     };
   });
   const [isGeneratingPreview, setIsGeneratingPreview] = useState(false);
@@ -182,18 +211,23 @@ export function BlueprintCarousel({
     ): Promise<string | undefined> => {
       const num = step.step_number;
       const cacheKey = stepCacheKeyFor(step);
+      const storageSlug = bpSlug || blueprint.id;
       setStepImages((prev) => ({
         ...prev,
         [cacheKey]: { ...prev[cacheKey], status: "generating", error: undefined },
       }));
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 48000);
+      const timer = setTimeout(() => controller.abort(), 52000);
 
       try {
+        const sketchCandidate =
+          generatedPreviews.sketch ||
+          blueprint.sketchImage ||
+          getCachedConceptVisual(sessionId, storageSlug, "sketch");
         const targetSketch =
-          blueprint.sketchImage && blueprint.sketchImage.startsWith("data:")
-            ? blueprint.sketchImage
+          sketchCandidate && sketchCandidate.startsWith("data:")
+            ? sketchCandidate
             : undefined;
 
         const res = await fetch("/api/generate-step-image", {
@@ -211,6 +245,7 @@ export function BlueprintCarousel({
             keep_cm: step.keep_cm,
             discard_cm: step.discard_cm,
             materialVisualSpec: blueprint.materialVisualSpec,
+            geometrySpec: blueprint.geometrySpec,
             prompt: step.visual_prompt || step.instruction,
             previous_step_image:
               previousStepDataUrl && previousStepDataUrl.startsWith("data:")
@@ -228,12 +263,25 @@ export function BlueprintCarousel({
             data.error || "Could not generate step illustration right now."
           );
         }
-        setStepImages((prev) => ({
-          ...prev,
-          [cacheKey]: { url: data.imageUrl, status: "ready", error: undefined },
-        }));
-        return data.imageUrl;
+        const resolvedUrl = data.imageUrl;
+        setCachedStepImage(sessionId, storageSlug, num, resolvedUrl);
+        if (mountedRef.current) {
+          setStepImages((prev) => ({
+            ...prev,
+            [cacheKey]: { url: resolvedUrl, status: "ready", error: undefined },
+          }));
+        }
+        onBlueprintUpdated?.({
+          ...blueprint,
+          steps: blueprint.steps.map((s) =>
+            s.step_number === num
+              ? { ...s, step_image_url: resolvedUrl, step_image_status: "ready" }
+              : s
+          ),
+        });
+        return resolvedUrl;
       } catch (err) {
+        if (!mountedRef.current) return undefined;
         const isAbort = err instanceof DOMException && err.name === "AbortError";
         const rawMsg = err instanceof Error ? err.message : "";
         const hasSensitive =
@@ -257,7 +305,14 @@ export function BlueprintCarousel({
         clearTimeout(timer);
       }
     },
-    [bpSlug, blueprint.sketchImage, blueprint.materialVisualSpec, blueprint.steps.length, stepCacheKeyFor]
+    [
+      bpSlug,
+      sessionId,
+      blueprint,
+      generatedPreviews.sketch,
+      onBlueprintUpdated,
+      stepCacheKeyFor,
+    ]
   );
 
   // SEQUENTIAL REFERENCE CHAINING (skipping trivial non-visual checklist steps):
@@ -267,16 +322,19 @@ export function BlueprintCarousel({
     if (chainStartedRef.current.has(blueprint.id)) return;
     chainStartedRef.current.add(blueprint.id);
 
-    let cancelled = false;
     const runChain = async () => {
+      const storageSlug = bpSlug || blueprint.id;
       let prevImageUrl: string | undefined = undefined;
       for (const step of blueprint.steps) {
-        if (cancelled) break;
+        if (!mountedRef.current) break;
         if (!shouldStepGenerateVisual(step)) {
           continue;
         }
         const cacheKey = stepCacheKeyFor(step);
-        const existing = stepImagesRef.current[cacheKey]?.url || step.step_image_url;
+        const existing =
+          stepImagesRef.current[cacheKey]?.url ||
+          step.step_image_url ||
+          getCachedStepImage(sessionId, storageSlug, step.step_number);
         if (existing) {
           prevImageUrl = existing;
           continue;
@@ -289,29 +347,138 @@ export function BlueprintCarousel({
     };
 
     void runChain();
-    return () => {
-      cancelled = true;
-    };
-  }, [blueprint.id, blueprint.stepImagesEnabled, blueprint.steps, isSavedView, generateStepImageChained, stepCacheKeyFor]);
+  }, [
+    blueprint.id,
+    bpSlug,
+    sessionId,
+    blueprint.stepImagesEnabled,
+    blueprint.steps,
+    isSavedView,
+    generateStepImageChained,
+    stepCacheKeyFor,
+  ]);
 
-  // Automatically pre-warm missing Realistic Finish immediately on open at fast 1K tier
-  // (runs in parallel with visual steps with local/high-rated cache lookup first — zero extra wait)
+  // Fast single-shot Realistic Finish generator (never aborted by unrelated state updates)
   const localMatchedRealistic = getLocalRealisticUrl(
     bpSlug || blueprint.project_title
   );
   const shouldLoadRealistic = !isSavedView || finishView === "realistic";
 
+  const generateRealisticPreview = useCallback(async () => {
+    const storageSlug = bpSlug || blueprint.id;
+    const lookupKey = bpSlug || blueprint.project_title.trim().toLowerCase();
+    if (!lookupKey) return;
+
+    await Promise.resolve();
+    if (mountedRef.current) {
+      setIsGeneratingPreview(true);
+      setPreviewError(null);
+    }
+
+    const sketchCandidate =
+      generatedPreviews.sketch ||
+      blueprint.sketchImage ||
+      getCachedConceptVisual(sessionId, storageSlug, "sketch");
+    const sketchInput =
+      sketchCandidate && sketchCandidate.startsWith("data:")
+        ? [{ base64: sketchCandidate }]
+        : undefined;
+
+    const realisticController = new AbortController();
+    const realisticTimer = setTimeout(() => realisticController.abort(), 55000);
+
+    try {
+      const res = await fetch("/api/generate-visual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: realisticController.signal,
+        body: JSON.stringify({
+          slug: bpSlug,
+          mode: "realistic",
+          width: 896,
+          height: 672,
+          projectTitle: blueprint.project_title,
+          materialVisualSpec: blueprint.materialVisualSpec,
+          itemsDetected: blueprint.items_detected,
+          guidance: 5.0,
+          ...(sketchInput ? { inputImages: sketchInput } : {}),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        imageUrl?: string;
+        imageDataUrl?: string;
+        error?: string;
+      };
+      const url = data.imageDataUrl || data.imageUrl;
+      if (!res.ok || !url) {
+        throw new Error(
+          data.error || "Realistic preview unavailable — tap Retry"
+        );
+      }
+      setCachedConceptVisual(sessionId, storageSlug, "realistic", url);
+      if (mountedRef.current) {
+        setGeneratedPreviews((prev) => ({ ...prev, realistic: url }));
+      }
+      onBlueprintUpdated?.({
+        ...blueprint,
+        realisticImage: url,
+      });
+    } catch (err) {
+      if (!mountedRef.current) return;
+      const isAbort = err instanceof DOMException && err.name === "AbortError";
+      const rawMsg = err instanceof Error ? err.message : "";
+      const hasSensitive =
+        /gemini|nano|banana|billing|region|eligible|terms|policies|vertex|no image data/i.test(
+          rawMsg
+        );
+      setPreviewError(
+        isAbort
+          ? "Realistic preview unavailable — tap Retry"
+          : rawMsg && !hasSensitive
+            ? rawMsg
+            : "Realistic preview unavailable — tap Retry"
+      );
+    } finally {
+      clearTimeout(realisticTimer);
+      if (mountedRef.current) {
+        setIsGeneratingPreview(false);
+      }
+    }
+  }, [
+    bpSlug,
+    sessionId,
+    blueprint,
+    generatedPreviews.sketch,
+    onBlueprintUpdated,
+  ]);
+
   useEffect(() => {
     if (!shouldLoadRealistic) return;
+    const storageSlug = bpSlug || blueprint.id;
     const lookupKey = bpSlug || blueprint.project_title.trim().toLowerCase();
     if (!lookupKey) return;
     if (localMatchedRealistic || generatedPreviews.realistic) return;
+
+    const sessionRealistic = getCachedConceptVisual(
+      sessionId,
+      storageSlug,
+      "realistic"
+    );
+    if (sessionRealistic) {
+      requestedRealisticRef.current.add(lookupKey);
+      const rafId = window.requestAnimationFrame(() => {
+        setGeneratedPreviews((prev) => ({ ...prev, realistic: sessionRealistic }));
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
     if (requestedRealisticRef.current.has(lookupKey)) return;
 
     const cached = getHighRatedAssets(bpSlug);
     if (cached?.realisticImage) {
       requestedRealisticRef.current.add(lookupKey);
       const cachedUrl = cached.realisticImage;
+      setCachedConceptVisual(sessionId, storageSlug, "realistic", cachedUrl);
       const rafId = window.requestAnimationFrame(() => {
         setGeneratedPreviews((prev) => ({ ...prev, realistic: cachedUrl }));
       });
@@ -319,96 +486,19 @@ export function BlueprintCarousel({
     }
 
     requestedRealisticRef.current.add(lookupKey);
-    let cancelled = false;
-    const startRafId = window.requestAnimationFrame(() => {
-      if (!cancelled) {
-        setIsGeneratingPreview(true);
-        setPreviewError(null);
-      }
+    const rafId = window.requestAnimationFrame(() => {
+      void generateRealisticPreview();
     });
-
-    const sketchInput =
-      generatedPreviews.sketch && generatedPreviews.sketch.startsWith("data:")
-        ? [{ base64: generatedPreviews.sketch }]
-        : blueprint.sketchImage && blueprint.sketchImage.startsWith("data:")
-          ? [{ base64: blueprint.sketchImage }]
-          : undefined;
-
-    const realisticController = new AbortController();
-    const realisticTimer = setTimeout(() => realisticController.abort(), 42000);
-
-    fetch("/api/generate-visual", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: realisticController.signal,
-      body: JSON.stringify({
-        slug: bpSlug,
-        mode: "realistic",
-        width: 896,
-        height: 672,
-        projectTitle: blueprint.project_title,
-        materialVisualSpec: blueprint.materialVisualSpec,
-        itemsDetected: blueprint.items_detected,
-        guidance: 5.0,
-        ...(sketchInput ? { inputImages: sketchInput } : {}),
-      }),
-    })
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as {
-          imageUrl?: string;
-          imageDataUrl?: string;
-          error?: string;
-        };
-        const url = data.imageDataUrl || data.imageUrl;
-        if (!res.ok || !url) {
-          throw new Error(
-            data.error || "Visual generation could not complete right now."
-          );
-        }
-        if (!cancelled) {
-          setGeneratedPreviews((prev) => ({ ...prev, realistic: url }));
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          const isAbort = err instanceof DOMException && err.name === "AbortError";
-          const rawMsg = err instanceof Error ? err.message : "";
-          const hasSensitive =
-            /gemini|nano|banana|billing|region|eligible|terms|policies|vertex|no image data/i.test(
-              rawMsg
-            );
-          setPreviewError(
-            isAbort
-              ? "Preview took too long — tap Retry."
-              : rawMsg && !hasSensitive
-                ? rawMsg
-                : "Preview temporarily unavailable — tap Retry."
-          );
-        }
-      })
-      .finally(() => {
-        clearTimeout(realisticTimer);
-        if (!cancelled) {
-          setIsGeneratingPreview(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(startRafId);
-      realisticController.abort();
-      clearTimeout(realisticTimer);
-    };
+    return () => window.cancelAnimationFrame(rafId);
   }, [
     shouldLoadRealistic,
     bpSlug,
-    localMatchedRealistic,
+    sessionId,
+    blueprint.id,
     blueprint.project_title,
-    blueprint.materialVisualSpec,
-    blueprint.items_detected,
-    blueprint.sketchImage,
+    localMatchedRealistic,
     generatedPreviews.realistic,
-    generatedPreviews.sketch,
+    generateRealisticPreview,
   ]);
 
   const cardBadgeLabel = (cardType: BlueprintStepCard["card_type"]) => {
@@ -459,10 +549,18 @@ export function BlueprintCarousel({
   };
 
   const handleRegenerateCurrentStep = () => {
-    const prevStep = activeIndex > 0 ? blueprint.steps[activeIndex - 1] : undefined;
-    const prevUrl = prevStep
-      ? stepImages[stepCacheKeyFor(prevStep)]?.url
-      : undefined;
+    const storageSlug = bpSlug || blueprint.id;
+    clearCachedStepImage(sessionId, storageSlug, currentStep.step_number);
+    let prevUrl: string | undefined;
+    for (let i = activeIndex - 1; i >= 0; i--) {
+      const candidate =
+        stepImages[stepCacheKeyFor(blueprint.steps[i])]?.url ||
+        blueprint.steps[i]?.step_image_url;
+      if (candidate) {
+        prevUrl = candidate;
+        break;
+      }
+    }
     void generateStepImageChained(currentStep, prevUrl);
   };
 
@@ -676,7 +774,7 @@ export function BlueprintCarousel({
           </div>
         </div>
 
-        {/* Smooth Progress Bar + 2D Sketch | 3D (Blood) Mode Toggle */}
+        {/* Smooth Progress Bar */}
         <div className="mb-3 flex items-center gap-2.5">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F4F8F7]">
             <motion.div
@@ -687,32 +785,6 @@ export function BlueprintCarousel({
               className="h-full rounded-full bg-gradient-to-r from-[#119DA4] to-[#49974E]"
             />
           </div>
-          {currentStepNeedsVisual && (
-            <div className="inline-flex shrink-0 items-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5 text-[10px] font-bold">
-              <button
-                type="button"
-                onClick={() => setStepRenderMode("2d")}
-                className={`rounded-full px-2.5 py-0.5 transition-colors ${
-                  stepRenderMode === "2d"
-                    ? "bg-white text-[#114B5F] shadow-sm"
-                    : "text-[#4A6068]"
-                }`}
-              >
-                {lang === "ar" ? "رسم 2D" : "2D Sketch"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStepRenderMode("3d")}
-                className={`rounded-full px-2.5 py-0.5 transition-colors ${
-                  stepRenderMode === "3d"
-                    ? "bg-[#114B5F] text-[#C9FFE2] shadow-sm"
-                    : "text-[#4A6068]"
-                }`}
-              >
-                3D (Blood)
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Active Step Card */}
@@ -725,17 +797,13 @@ export function BlueprintCarousel({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: direction > 0 ? -22 : 22 }}
               transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-              drag={stepRenderMode === "3d" ? false : "x"}
+              drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.18}
               onDragEnd={handleDragEnd}
-              className={
-                stepRenderMode === "3d"
-                  ? "space-y-3.5"
-                  : "cursor-grab space-y-3.5 active:cursor-grabbing"
-              }
+              className="cursor-grab space-y-3.5 active:cursor-grabbing"
             >
-              {/* Checklist-only Step Banner OR 4:3 Illustration / Experimental Blood 3D */}
+              {/* Checklist-only Step Banner OR 4:3 Step Illustration */}
               {!currentStepNeedsVisual && !currentStepImage.url ? (
                 <div className="flex items-start gap-3 rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7] p-4">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C9FFE2] text-[#49974E]">
@@ -756,24 +824,7 @@ export function BlueprintCarousel({
                 </div>
               ) : (
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
-                  {stepRenderMode === "3d" ? (
-                    <Blood3DPreview
-                      title={blueprint.project_title}
-                      visualArchetype={blueprint.visual_archetype}
-                      usedMaterials={blueprint.items_detected.map((i) => i.label)}
-                      materialVisualSpec={blueprint.materialVisualSpec}
-                      geometryInstruction={currentStep.instruction}
-                      referenceSketchImage={
-                        generatedPreviews.sketch ||
-                        blueprint.sketchImage ||
-                        getLocalSketchUrl(bpSlug || blueprint.project_title) ||
-                        undefined
-                      }
-                      stepCardType={currentStep.card_type}
-                      targetItems={currentStep.target_items}
-                      keepCm={currentStep.keep_cm}
-                    />
-                  ) : currentStepImage.url ? (
+                  {currentStepImage.url ? (
                     <div className="relative h-full w-full">
                       {!loadedSrcs.has(currentStepImage.url) && (
                         <div className="absolute inset-0">
@@ -1175,10 +1226,18 @@ export function BlueprintCarousel({
                     data.error || "Visual edit could not complete."
                   );
                 }
+                const storageSlug = bpSlug || blueprint.id;
+                setCachedConceptVisual(sessionId, storageSlug, finishView, url);
                 setGeneratedPreviews((prev) => ({
                   ...prev,
                   [finishView]: url,
                 }));
+                onBlueprintUpdated?.({
+                  ...blueprint,
+                  ...(finishView === "realistic"
+                    ? { realisticImage: url }
+                    : { sketchImage: url }),
+                });
                 setEditPrompt("");
                 setEditFile(null);
                 setShowEditPanel(false);
@@ -1253,8 +1312,18 @@ export function BlueprintCarousel({
                       />
                     </div>
                   ) : isGeneratingPreview ? (
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
                       <GeminiGradientLoader />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE6E4] bg-white/95 px-3 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm">
+                          <Loader2 size={11} className="animate-spin text-[#119DA4]" />
+                          <span>
+                            {lang === "ar"
+                              ? "جاري إنشاء المعاينة الواقعية..."
+                              : "Generating realistic finish..."}
+                          </span>
+                        </span>
+                      </div>
                     </div>
                   ) : (
                     <div className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] px-5 text-center">
@@ -1262,15 +1331,20 @@ export function BlueprintCarousel({
                       <p className="font-serif text-sm font-semibold text-[#114B5F]">
                         {blueprint.project_title}
                       </p>
-                      {previewError && (
+                      <p className="mt-1 text-[11px] text-[#4A6068]">
+                        {previewError ||
+                          (finishView === "realistic"
+                            ? lang === "ar"
+                              ? "المعاينة الواقعية غير متاحة — اضغط إعادة المحاولة"
+                              : "Realistic preview unavailable — tap Retry"
+                            : lang === "ar"
+                              ? "اضغط إعادة المحاولة لتحميل الرسم"
+                              : "Sketch preview unavailable — tap Retry")}
+                      </p>
+                      {finishView === "realistic" && (
                         <button
                           type="button"
-                          onClick={() => {
-                            requestedRealisticRef.current.delete(bpSlug);
-                            setPreviewError(null);
-                            setFinishView("sketch");
-                            setTimeout(() => setFinishView("realistic"), 30);
-                          }}
+                          onClick={() => void generateRealisticPreview()}
                           className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
                         >
                           <RefreshCw size={12} />

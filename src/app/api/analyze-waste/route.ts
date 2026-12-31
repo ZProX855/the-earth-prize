@@ -438,7 +438,7 @@ Return STRICT COMPACT JSON ONLY:
         visual_prompt: lockedVisualSpec
           ? `Parts strictly used: ${lockedVisualSpec}. ${entry.sketchPrompt}`
           : entry.sketchPrompt,
-        fallback_image: entry.sketchImage,
+        fallback_image: entry.sketchImage || "",
         sketchImage: entry.sketchImage,
         realisticImage: entry.realisticImage,
         usedSummary: candidate.usedSummary,

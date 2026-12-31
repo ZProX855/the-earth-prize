@@ -37,6 +37,13 @@ import {
   staggerContainer,
   staggerItem,
 } from "@/lib/motion";
+import {
+  clearSessionAssets,
+  getCachedBlueprint,
+  getCachedConceptVisual,
+  setCachedBlueprint,
+  setCachedConceptVisual,
+} from "@/lib/studioSessionCache";
 import type {
   BlueprintPlan,
   ConceptIdea,
@@ -233,6 +240,9 @@ export function StudioTab({
   );
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [builtConfirmed, setBuiltConfirmed] = useState(false);
+  const [sessionId, setSessionId] = useState(
+    () => `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  );
 
   // Inspect saved blueprint from Activity
   const [viewingSaved, setViewingSaved] = useState<BlueprintPlan | null>(null);
@@ -250,12 +260,23 @@ export function StudioTab({
     .slice(0, 2)
     .toUpperCase() || "EY";
 
+  const invalidateCurrentBatchCache = useCallback(() => {
+    clearSessionAssets(sessionId);
+    setSessionId(
+      `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    );
+    setConceptIdeas([]);
+    setChosenIdea(null);
+    setAnalysisError(null);
+  }, [sessionId]);
+
   const handleFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
 
     try {
       const encoded = await Promise.all(files.map(readFileAsDataUrl));
+      invalidateCurrentBatchCache();
       setUploadedPhotos((prev) => {
         const next = [...prev, ...encoded].slice(0, 6);
         setActivePhotoIdx(Math.max(0, next.length - 1));
@@ -272,6 +293,7 @@ export function StudioTab({
   };
 
   const handleRemovePhoto = (id: string) => {
+    invalidateCurrentBatchCache();
     setUploadedPhotos((prev) => {
       const next = prev.filter((p) => p.id !== id);
       setActivePhotoIdx((idx) => Math.min(idx, Math.max(0, next.length - 1)));
@@ -392,12 +414,47 @@ export function StudioTab({
   }, [fetchIdeasBatch, shownIdeaTitles]);
 
   const handleShowDifferentIdeas = useCallback(() => {
+    clearSessionAssets(sessionId);
+    setSessionId(
+      `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    );
     void fetchIdeasBatch(shownIdeaTitles);
-  }, [fetchIdeasBatch, shownIdeaTitles]);
+  }, [fetchIdeasBatch, sessionId, shownIdeaTitles]);
 
   const handleGenerateBlueprintForIdea = useCallback(
     async (idea: ConceptIdea) => {
       setChosenIdea(idea);
+
+      // Zero re-generation: return cached blueprint & visuals immediately when revisiting a concept
+      const inMemoryMatch =
+        activeBlueprint.isLiveAi &&
+        activeBlueprint.slug &&
+        activeBlueprint.slug === idea.slug &&
+        activeBlueprint.toolLevel === toolLevel &&
+        activeBlueprint.goal === goal
+          ? activeBlueprint
+          : undefined;
+      const sessionCached =
+        inMemoryMatch ||
+        getCachedBlueprint(sessionId, idea.slug, toolLevel, goal);
+      if (sessionCached) {
+        const refreshedPlan: BlueprintPlan = {
+          ...sessionCached,
+          sketchImage:
+            idea.sketchImage ||
+            getCachedConceptVisual(sessionId, idea.slug, "sketch") ||
+            sessionCached.sketchImage,
+          realisticImage:
+            idea.realisticImage ||
+            getCachedConceptVisual(sessionId, idea.slug, "realistic") ||
+            sessionCached.realisticImage,
+        };
+        setActiveBlueprint(refreshedPlan);
+        setAnalysisError(null);
+        setStage(5);
+        return;
+      }
+
       setLoaderMode("blueprint");
       setStage(3);
       setAnalysisError(null);
@@ -449,8 +506,14 @@ export function StudioTab({
         const generatedPlan: BlueprintPlan = {
           id: `bp-ai-${Date.now()}`,
           slug: aiData.slug || idea.slug,
-          sketchImage: aiData.sketchImage || idea.sketchImage,
-          realisticImage: aiData.realisticImage || idea.realisticImage,
+          sketchImage:
+            aiData.sketchImage ||
+            idea.sketchImage ||
+            getCachedConceptVisual(sessionId, idea.slug, "sketch"),
+          realisticImage:
+            aiData.realisticImage ||
+            idea.realisticImage ||
+            getCachedConceptVisual(sessionId, idea.slug, "realistic"),
           project_title: aiData.project_title,
           purposeSummary: aiData.purposeSummary || idea.purposeSummary,
           visual_archetype: aiData.visual_archetype || idea.visual_archetype,
@@ -465,6 +528,7 @@ export function StudioTab({
           best_finish_prompt: aiData.best_finish_prompt,
           materialVisualSpec:
             aiData.materialVisualSpec || idea.materialVisualSpec,
+          geometrySpec: aiData.geometrySpec,
           stepImagesEnabled: Boolean(aiData.stepImagesEnabled ?? true),
           sourceMaterial:
             aiData.items_detected?.[0]?.material || selectedSample.material,
@@ -477,6 +541,7 @@ export function StudioTab({
           isLiveAi: true,
         };
 
+        setCachedBlueprint(sessionId, idea.slug, toolLevel, goal, generatedPlan);
         setActiveBlueprint(generatedPlan);
         setStage(5);
       } catch (err) {
@@ -498,6 +563,8 @@ export function StudioTab({
     },
     [
       getPayloadImages,
+      activeBlueprint,
+      sessionId,
       toolLevel,
       goal,
       lang,
@@ -510,6 +577,10 @@ export function StudioTab({
   );
 
   const handleResetWizard = () => {
+    clearSessionAssets(sessionId);
+    setSessionId(
+      `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    );
     setStage(1);
     setUploadedPhotos([]);
     setActivePhotoIdx(0);
@@ -733,6 +804,17 @@ export function StudioTab({
                 {[1, 2, 3, 4].map((num, index) => {
                   const isCompleted = progressStep > num;
                   const isCurrent = progressStep === num;
+                  const hasBlueprintsReady =
+                    Boolean(activeBlueprint.isLiveAi) || Boolean(chosenIdea);
+                  const canJump =
+                    (stage !== 3 || Boolean(analysisError)) &&
+                    (num === 1 ||
+                      (num === 2 &&
+                        (progressStep >= 2 ||
+                          conceptIdeas.length > 0 ||
+                          hasBlueprintsReady)) ||
+                      (num === 3 && conceptIdeas.length > 0) ||
+                      (num === 4 && hasBlueprintsReady));
                   return (
                     <div
                       key={num}
@@ -742,15 +824,15 @@ export function StudioTab({
                     >
                       <button
                         type="button"
-                        disabled={
-                          num > progressStep || (stage === 3 && !analysisError)
-                        }
+                        disabled={!canJump}
                         onClick={() => {
+                          setAnalysisError(null);
                           if (num === 1) setStage(1);
-                          if (num === 2 && progressStep > 2) setStage(2);
+                          if (num === 2) setStage(2);
                           if (num === 3 && conceptIdeas.length > 0) setStage(4);
+                          if (num === 4 && hasBlueprintsReady) setStage(5);
                         }}
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all disabled:opacity-45 ${
                           isCompleted
                             ? "bg-[#49974E] text-white"
                             : isCurrent
@@ -910,6 +992,7 @@ export function StudioTab({
                             type="button"
                             whileTap={{ scale: 0.96 }}
                             onClick={() => {
+                              invalidateCurrentBatchCache();
                               setSelectedSample(item);
                               setUploadedPhotos([]);
                               setActivePhotoIdx(0);
@@ -1143,12 +1226,14 @@ export function StudioTab({
             {/* STAGE 4: 3 Realistic Concept Cards */}
             {stage === 4 && (
               <ConceptCardsDeck
-                key={`concepts-batch-${conceptsBatchKey}`}
+                key={`concepts-batch-${sessionId}-${conceptsBatchKey}`}
+                sessionId={sessionId}
                 ideas={conceptIdeas}
                 itemsDetected={detectedItems}
                 safetyBadge={safetyBadge}
                 onSelectIdea={handleGenerateBlueprintForIdea}
                 onSketchGenerated={(slug, dataUrl) => {
+                  setCachedConceptVisual(sessionId, slug, "sketch", dataUrl);
                   setConceptIdeas((prev) =>
                     prev.map((item) =>
                       item.slug?.toLowerCase() === slug.toLowerCase()
@@ -1158,6 +1243,7 @@ export function StudioTab({
                   );
                 }}
                 onRealisticGenerated={(slug, dataUrl) => {
+                  setCachedConceptVisual(sessionId, slug, "realistic", dataUrl);
                   setConceptIdeas((prev) =>
                     prev.map((item) =>
                       item.slug?.toLowerCase() === slug.toLowerCase()
@@ -1177,11 +1263,29 @@ export function StudioTab({
             {stage === 5 && (
               <BlueprintCarousel
                 key={activeBlueprint.id}
+                sessionId={sessionId}
                 blueprint={activeBlueprint}
                 builtConfirmed={builtConfirmed}
+                onBlueprintUpdated={(updated) => {
+                  setActiveBlueprint(updated);
+                  setCachedBlueprint(
+                    sessionId,
+                    updated.slug,
+                    updated.toolLevel,
+                    updated.goal,
+                    updated
+                  );
+                }}
                 onBuiltThis={(enriched) => {
                   const planToSave = enriched || activeBlueprint;
                   setActiveBlueprint(planToSave);
+                  setCachedBlueprint(
+                    sessionId,
+                    planToSave.slug,
+                    planToSave.toolLevel,
+                    planToSave.goal,
+                    planToSave
+                  );
                   setBuiltConfirmed(true);
                   onSaveBlueprint(planToSave);
                   onShowToast(

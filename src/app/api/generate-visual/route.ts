@@ -308,8 +308,11 @@ export async function POST(req: Request) {
     let qaRetries = 0;
     let qaFailureNote = "";
     const deadlineMs = Date.now() + 54000;
+    // Realistic Finish already uses the QA-verified sketch as its geometry reference:
+    // keep it fast (1 shot, 0 slow double-QA blocking). Sketches run at most 1 fast QA check.
+    const maxAttempts = mode === "realistic" || isExplicitEdit ? 1 : 2;
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const remaining = deadlineMs - Date.now();
       if (remaining < 8000 && result) break;
 
@@ -321,7 +324,7 @@ export async function POST(req: Request) {
         result = await generateOrEditImageWithVertex({
           ...genInput,
           prompt: attemptPrompt,
-          timeoutMs: Math.min(28000, Math.max(12000, remaining)),
+          timeoutMs: Math.min(32000, Math.max(14000, remaining)),
         });
       } catch (retryErr) {
         if (result) {
@@ -334,7 +337,7 @@ export async function POST(req: Request) {
         throw retryErr;
       }
 
-      if (attempt < 3 && deadlineMs - Date.now() > 14000) {
+      if (attempt < maxAttempts && deadlineMs - Date.now() > 14000) {
         const critique = await critiqueGeneratedImage({
           imageDataUrl: result.imageDataUrl,
           expectedAction:

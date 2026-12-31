@@ -5,7 +5,7 @@ export const SKILL_ZERO_TEXT_RULE =
   "STRICTLY NO text, NO numbers, NO cm labels, NO dimension arrows, NO baked-in part labels like 'TRAY 1', 'BOTTLE 1', or 'STEP 1', NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image.";
 
 export const SKILL_STRICT_NEGATIVE_CONSTRAINTS =
-  "STRICTLY NO vertical fluted ridges or ribs along outer tray walls, NO thick brick-like walls, NO sharp 90-degree wooden or cardboard box corners, NO oversized planter boxes, NO absurdly shrunken miniature pots, NO floating leaves, NO random green or beige blocks, NO hallucinated 4-compartment grids on an open single-cavity tray, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the main object, NO baked-in text labels like 'TRAY 1', NO numbers, NO dimension arrows.";
+  "STRICTLY NO vertical fluted ridges or ribs along outer tray walls, NO thick brick-like walls, NO sharp 90-degree wooden or cardboard box corners, NO oversized planter boxes, NO absurdly shrunken miniature pots, NO floating leaves, NO random green or beige blocks, NO hallucinated 4-compartment grids on an open single-cavity tray, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO unmentioned wire hooks or central metal rods or axle pins, NO messy spiral ribbons, NO melted blobs of glue, NO shape/height drift of the main object, NO baked-in text labels like 'TRAY 1', NO numbers, NO dimension arrows.";
 
 /**
  * Lazy, obvious, or structurally trivial ideas that must NEVER pass the AI/catalog gate.
@@ -13,6 +13,11 @@ export const SKILL_STRICT_NEGATIVE_CONSTRAINTS =
 export const TRIVIAL_LAZY_IDEA_SLUGS = new Set<string>([
   "combo-twin-bottle-desk-station",
   "tray-entryway-key-valet",
+  "pet-garden-spinner",
+  "straw-cable-spiral-wrap",
+  "straw-geometric-star-decor",
+  "straw-kinetic-mobile",
+  "cloth-braided-hot-trivet",
 ]);
 
 export const CREATIVE_CATEGORY_ROTATION = [
@@ -38,9 +43,38 @@ export function isLazyOrTrivialIdea(params: {
   if (slug && TRIVIAL_LAZY_IDEA_SLUGS.has(slug)) return true;
 
   const text = `${params.title || ""} ${params.description || ""} ${params.purposeSummary || ""}`;
-  return /uncut\s+bottle[s]?\s+(?:in|inside)|closed\s+capped|capped\s+bottle[s]?\s+(?:sitting|placed|inside)|put\s+bottles?\s+in\s+(?:a\s+)?box|just\s+(?:wash|rinse)\s+(?:the\s+)?tray|put\s+keys?\s+in\s+(?:it|tray)|decorative\s+only|no\s+purpose/i.test(
+  return /uncut\s+bottle[s]?\s+(?:in|inside)|closed\s+capped|capped\s+bottle[s]?\s+(?:sitting|placed|inside)|put\s+bottles?\s+in\s+(?:a\s+)?box|just\s+(?:wash|rinse)\s+(?:the\s+)?tray|put\s+keys?\s+in\s+(?:it|tray)|decorative\s+only|no\s+purpose|\b(?:helical|spiral\s+vanes|spiral-slit|interwoven\s+ribbon|himmeli|octahedral|kinetic\s+mobile|central\s+axle)\b/i.test(
     text
   );
+}
+
+/**
+ * Builds ONE canonical locked geometry specification so Steps 1..N and the
+ * Concept Sketch share identical cut patterns, part counts, and orientation
+ * with zero unmentioned wire hooks, central rods, or sudden Step 5 morphs.
+ */
+export function buildGeometrySpec(params: {
+  title: string;
+  description?: string;
+  lockedPartSpec: string;
+  items?: DetectedWasteItem[];
+}): string {
+  const itemsSummary =
+    params.items && params.items.length > 0
+      ? params.items
+          .map(
+            (i) =>
+              `${i.quantity ?? 1}x ${i.label.trim()}${i.dimensions_cm ? ` (${i.dimensions_cm})` : ""}`
+          )
+          .join(", ")
+      : params.lockedPartSpec;
+
+  const cleanDesc = (params.description || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
+
+  return `LOCKED BUILD GEOMETRY for "${params.title}": Parts=[${itemsSummary}]. Cut & Fold Plan=[${cleanDesc || "Simple straight/U-shaped household scissor cuts and crisp folds only"}]. Orientation=[consistent upright isometric 3/4 view matching the concept sketch]. Forbidden=[NO unmentioned wire hooks, NO central rods/axles, NO spiral ribbons, NO extra unmentioned items].`;
 }
 
 /**
@@ -200,9 +234,9 @@ export function buildIdeaAnalysisSkillPrompt(options: {
    - First look for a reference coin (Egyptian 1 EGP coin = 25.0 mm = 2.5 cm diameter) or standard card (8.5 x 5.4 cm).
    - Compare the main object's bounding box against the coin's pixel diameter to compute true width_cm x length_cm x height_cm BEFORE picking any concept!
    - STRICT PHYSICAL FIT RULE: NEVER suggest holding items larger than the measured object (for example, NEVER suggest a Sunglasses Tray if the tray is shorter than 14.5 cm; standard sunglasses are ~13.5–14.5 cm).
-2) AESTHETIC & ANTI-TRIVIAL GATE:
-   - STRICTLY REJECT lazy ideas (e.g., "just wash the tray and put keys in it", uncut bottles inside a box, closed bottles sitting in boxes).
-   - Every selected concept MUST transform the object structurally (cutting notches, slotting dividers, folding tabs, punching drainage holes, scoring hinges) with real everyday utility.
+2) AESTHETIC, SCISSOR-BUILDABLE & ANTI-TRIVIAL GATE:
+   - STRICTLY REJECT lazy ideas (e.g., "just wash the tray and put keys in it", uncut bottles inside a box, closed bottles sitting in boxes) AND reject messy spiral, helical, interwoven ribbon, hanging wire-hook, or central-axle designs that cannot be cut cleanly with household scissors in 5 steps.
+   - Every selected concept MUST use simple, repeatable straight/U-shaped scissor cuts, clean punch holes, or straight folds where Step 1 -> Step 2 -> Step 3 -> Step 4 builds smoothly into the exact Final Result.
 3) PLAIN, HUMAN, GRADE 6–8 ENGLISH COPY:
    - Write crisp, everyday titles and descriptions (e.g. "Mini herb tray — poke small drain holes in the bottom so sprouts grow without rotting."). Avoid stiff academic jargon.
    - "purpose_summary" answers "Why build this?" in ONE fresh practical benefit sentence (NEVER repeat the description!).
@@ -218,10 +252,13 @@ export function buildBlueprintSkillPrompt(params: {
   title: string;
   archetype: VisualArchetype;
   bottleSpec: string;
+  geometrySpec?: string;
 }): string {
   return `CIRCULAR ENGINEERING & VISUAL CONSISTENCY SKILL (LOCKED):
 - Locked Part Geometry ("bottleSpec"): ${params.bottleSpec}.
-- Target Project: "${params.title}" (archetype: ${params.archetype}).
+${params.geometrySpec ? `- Locked Build Spec ("geometrySpec"): ${params.geometrySpec}\n` : ""}- Target Project: "${params.title}" (archetype: ${params.archetype}).
+- SCISSOR-BUILDABLE INCREMENTAL SEQUENCE (5–6 STEPS MAX):
+  * Every cut/fold MUST be cleanly achievable with household scissors using simple straight, curved, or U-shaped cuts (NO spiral vanes, NO unmentioned wire hooks, NO central rods, NO sudden geometry jumps at Step 5).
 - STEP IMAGE BUDGETING RULE ("needsVisual"):
   * Set "needsVisual": false on non-visual prep steps ("Gather materials", "Wash and dry", "Wipe clean", "Let sit 5 min", "Test fit"). Keep those as fast text checklists ONLY.
   * Set "needsVisual": true ONLY for steps with a real visual transformation: Mark & Measure, Cut / Notch / Punch Holes, Fold / Slot / Assemble, and Final Finished Build.
@@ -245,6 +282,7 @@ export function buildStepDeltaEditPrompt(params: {
   rawPrompt?: string;
   targetItems?: string[];
   bottleSpec: string;
+  geometrySpec?: string;
   hasPrevStepImage: boolean;
   hasTargetSketch: boolean;
   qaRetryFeedback?: string;
@@ -315,10 +353,18 @@ export function buildStepDeltaEditPrompt(params: {
     ? ` MANDATORY QA CORRECTION: ${params.qaRetryFeedback.trim()}.`
     : "";
 
-  const styleFooter = `Crisp uniform #114B5F dark-teal editorial line-art with subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft) on a clean solid #FAFDFC pure off-white background, isometric 3/4 view. Preserve exact locked object geometry: ${params.bottleSpec}. ${phaseDeltaRule}${qaCorrection} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
+  const geomLock = params.geometrySpec?.trim()
+    ? ` ${params.geometrySpec.trim()}`
+    : "";
+
+  const styleFooter = `Minimalist editorial catalog line-art illustration on a crisp #FAFDFC pure off-white background, uniform #114B5F dark-teal strokes, subtle flat fills (#119DA4 teal, #49974E botanical green, #E8D8C3 kraft), isometric 3/4 view. Preserve exact locked object geometry: ${params.bottleSpec}.${geomLock} ${phaseDeltaRule}${qaCorrection} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE} 4:3 composition.`;
 
   if (params.hasPrevStepImage && stepNum >= 2) {
-    return `EDIT the provided previous step illustration sequentially: start strictly from the previous step's exact object geometry and count, and add ONLY this single next physical change: ${cleanAction}.${activeParts}${isFinalStep && params.hasTargetSketch ? " Converge cleanly onto the second reference target sketch finish." : ""} ${styleFooter}`;
+    return `SEQUENTIAL INCREMENTAL STEP EDIT: Reference Image 1 is Step ${stepNum - 1}; keep Image 1's EXACT silhouette, part count, and isometric orientation, and apply ONLY this single incremental change for Step ${stepNum}: ${cleanAction}.${activeParts}${params.hasTargetSketch ? " Reference Image 2 is the locked final concept sketch target — keep cut positions/directions strictly aligned with Image 2 so cuts never morph or jump suddenly on the final step." : ""} ${styleFooter}`;
+  }
+
+  if (params.hasTargetSketch) {
+    return `Use the provided locked concept sketch as geometry/cut-pattern/orientation reference, and depict ONLY Step ${stepNum}'s exact current build state (${cleanAction}.${activeParts}) using ONLY the transformations completed so far (no unmentioned hooks, rods, or future cuts yet). ${styleFooter}`;
   }
 
   return `Draw this single isolated step matching exact locked object (${params.bottleSpec}): ${cleanAction}.${activeParts} ${styleFooter}`;

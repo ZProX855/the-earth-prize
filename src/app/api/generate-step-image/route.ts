@@ -21,6 +21,7 @@ interface GenerateStepImageBody {
   slug?: string;
   prompt?: string;
   materialVisualSpec?: string;
+  geometrySpec?: string;
   step_number?: number;
   total_steps?: number;
   title?: string;
@@ -111,19 +112,18 @@ export async function POST(req: Request) {
     const prevBlob = body.previous_step_image
       ? parseDataUrl(body.previous_step_image)
       : null;
-    const targetBlob = isFinalStep
-      ? await resolveSketchReference(
-          body.slug || "",
-          body.target_sketch_image,
-          req.url
-        )
-      : null;
+    // Always resolve the locked concept sketch for ALL steps 1..N so cuts align strictly toward the final concept
+    const targetBlob = await resolveSketchReference(
+      body.slug || "",
+      body.target_sketch_image,
+      req.url
+    );
 
     const inputImages: InputImageBlob[] = [];
     if (stepNum >= 2 && prevBlob) {
       inputImages.push(prevBlob);
     }
-    if (isFinalStep && targetBlob) {
+    if (targetBlob) {
       inputImages.push(targetBlob);
     }
 
@@ -132,7 +132,8 @@ export async function POST(req: Request) {
     let qaFailureNote = "";
     const deadlineMs = Date.now() + 54000;
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    // 1 initial generation + at most 1 QA-guided regeneration (never 3 slow loops)
+    for (let attempt = 1; attempt <= 2; attempt++) {
       const remaining = deadlineMs - Date.now();
       if (remaining < 8000 && result) break;
 
@@ -145,8 +146,9 @@ export async function POST(req: Request) {
         rawPrompt: body.prompt,
         targetItems: body.target_items,
         bottleSpec,
+        geometrySpec: body.geometrySpec,
         hasPrevStepImage: Boolean(stepNum >= 2 && prevBlob),
-        hasTargetSketch: Boolean(isFinalStep && targetBlob),
+        hasTargetSketch: Boolean(targetBlob),
         qaRetryFeedback: qaFailureNote || undefined,
       });
 
@@ -172,10 +174,12 @@ export async function POST(req: Request) {
         throw retryErr;
       }
 
-      if (attempt < 3 && deadlineMs - Date.now() > 14000) {
+      if (attempt < 2 && deadlineMs - Date.now() > 14000) {
         const critique = await critiqueGeneratedImage({
           imageDataUrl: result.imageDataUrl,
           previousStepDataUrl: stepNum >= 2 ? body.previous_step_image : undefined,
+          conceptSketchDataUrl: body.target_sketch_image,
+          geometrySpec: body.geometrySpec,
           expectedAction:
             body.instruction || body.title || `Step ${stepNum}`,
           expectedFeatures: body.instruction || body.prompt,

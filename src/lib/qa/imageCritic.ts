@@ -4,6 +4,8 @@ import { cleanBase64, parseModelJson } from "@/lib/gemini";
 export interface ImageCritiqueInput {
   imageDataUrl: string;
   previousStepDataUrl?: string;
+  conceptSketchDataUrl?: string;
+  geometrySpec?: string;
   expectedAction: string;
   expectedFeatures?: string;
   materialSpec?: string;
@@ -60,19 +62,31 @@ export async function critiqueGeneratedImage(
       ? splitDataUrl(input.previousStepDataUrl)
       : null;
 
+  const targetSketchImg =
+    input.conceptSketchDataUrl && input.conceptSketchDataUrl.startsWith("data:")
+      ? splitDataUrl(input.conceptSketchDataUrl)
+      : null;
+
   const hasComparison = Boolean(prevImg && (input.stepNumber ?? 1) >= 2);
+  const hasTargetSketch = Boolean(targetSketchImg);
+  const targetIdx = hasComparison ? 3 : 2;
 
   const systemInstruction = `Strict Visual QA & Structural Feature Inspector for Circular Blueprint Studio.
 Inspect IMAGE 1 (the newly generated ${input.mode === "realistic" ? "studio photograph" : input.mode === "step" ? `Step ${input.stepNumber ?? ""} illustration` : "editorial 2D sketch"}).
-${hasComparison ? "IMAGE 2 is the previous step (Step N-1) for duplicate/continuity comparison." : ""}
+${hasComparison ? "IMAGE 2 is the previous step (Step N-1) for step-to-step incremental continuity comparison." : ""}
+${hasTargetSketch ? `IMAGE ${targetIdx} is the locked final concept sketch target for cut-geometry alignment.` : ""}
+${input.geometrySpec ? `LOCKED BUILD GEOMETRY SPEC: ${input.geometrySpec}` : ""}
 Verify ALL gates strictly:
 1) MANDATORY STRUCTURAL FEATURE PRESENCE: Based on "${input.expectedAction}"${input.expectedFeatures ? ` ("${input.expectedFeatures}")` : ""}, IMAGE 1 MUST VISIBLY contain the exact engineered modification promised:
    - If notched divider strips / slotted dividers / pocket flaps are promised: interlocking divider strips OR folded divider tabs MUST visibly divide the tray interior — REJECT immediately if it only shows an empty undivided tray with loose coins or paper clips!
    - If U-shaped cable slots, rim notches, or corner slots are promised: U-shaped cutouts MUST visibly interrupt the tray rim!
    - If drainage holes or air vents are promised: perforations/slots MUST be visibly pierced!
    ${input.cardType === "measure_mark" || input.stepNumber === 2 ? "- Because this is the Marking step, IMAGE 1 MUST visibly show drawn guide/mark lines on the uncut material and NO scissors." : ""}
-   ${input.cardType === "cut_prep" ? "- Because this is the Cutting step, IMAGE 1 MUST visibly show separated/cut parts or slots/holes — NOT intact uncut sheets." : ""}
-   ${input.cardType === "assembly" ? "- Because this is the Assembly step, IMAGE 1 MUST visibly show parts joining/interlocking together." : ""}
+   ${input.cardType === "cut_prep" ? "- Because this is the Cutting step, IMAGE 1 MUST visibly show separated/cut parts or slots/holes matching the final concept cut pattern — NOT intact uncut sheets and NOT messy spirals." : ""}
+   ${input.cardType === "assembly" ? "- Because this is the Assembly step, IMAGE 1 MUST visibly show parts joining/interlocking cleanly together." : ""}
+2) STEP-TO-STEP CONTINUITY & NO HALLUCINATED HARDWARE:
+   ${hasComparison ? "- REJECT if IMAGE 1 morphs the cut geometry (e.g., straight vertical slits turning into diagonal spiral ribbons, closed containers turning into open baskets) compared to IMAGE 2 or the target concept sketch." : ""}
+   - REJECT immediately if IMAGE 1 introduces unmentioned wire hooks, central metal rods, axles, or extra unrequested parts.
 2) REFERENCE SILHOUETTE & SMOOTH-WALL FIDELITY: Match "${input.materialSpec || "the specified material"}". If a black thermoformed plastic food tray is used: it MUST have thin ~1–1.5 mm walls, SMOOTH flat sloped outer walls (REJECT if vertical ribs/fluting appear on outer sides!), rounded corners, outward flared top rim/lip, and embossed square waffle-grid interior floor. REJECT thick brick walls or sharp 90-degree wooden/cardboard crate corners.
 3) REAL-WORLD SCALE REALISM: Check proportions against physical dimensions in materialSpec (e.g. ~8.8 x 11.2 x 2.5 cm). Secondary props (coins ~2.5 cm, paper clips ~3 cm, SD cards ~2.4x3.2 cm, USB cables, microgreen sprouts) MUST look accurately sized relative to the tray — REJECT microscopic doll-house props or giant props.
 4) ZERO DEFECTS & ZERO TEXT: Reject immediately if IMAGE 1 contains baked-in text, numbers, "cm" labels, part callout tags like "TRAY 1" or "BOTTLE 1", dimension arrows, dashed measurement callout labels, floating leaves/scraps, stray random green/beige blocks, giant melted glue blobs, upside-down fused objects, or background clutter.
@@ -102,6 +116,15 @@ Return STRICT JSON ONLY:
       inlineData: {
         mimeType: prevImg.mimeType,
         data: prevImg.data,
+      },
+    });
+  }
+
+  if (targetSketchImg) {
+    parts.push({
+      inlineData: {
+        mimeType: targetSketchImg.mimeType,
+        data: targetSketchImg.data,
       },
     });
   }

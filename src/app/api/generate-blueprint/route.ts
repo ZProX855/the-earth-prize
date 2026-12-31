@@ -16,6 +16,7 @@ import {
 import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
 import {
   buildBlueprintSkillPrompt,
+  buildGeometrySpec,
   buildLockedPartSpec,
   buildStepDeltaEditPrompt,
   shouldStepGenerateVisual,
@@ -157,10 +158,17 @@ export async function POST(req: Request) {
       body.itemsDetected ?? [],
       body.selectedIdea?.materialVisualSpec
     );
+    const lockedGeometrySpec = buildGeometrySpec({
+      title: body.selectedIdea?.title || "Upcycling Build",
+      description: body.selectedIdea?.description || goal,
+      lockedPartSpec: lockedBottleSpec,
+      items: body.itemsDetected ?? [],
+    });
     const skillBlueprintBlock = buildBlueprintSkillPrompt({
       title: body.selectedIdea?.title || "Upcycling Build",
       archetype: resolvedArchetype,
       bottleSpec: lockedBottleSpec,
+      geometrySpec: lockedGeometrySpec,
     });
     const materialSpecLine = `\nLocked raw part spec ("bottleSpec" — preserve identical silhouette/ridges/base/cap across EVERY step): ${lockedBottleSpec}.`;
 
@@ -196,6 +204,7 @@ MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
 Return STRICT COMPACT JSON:
 {
   "project_title": string,
+  "geometry_spec": string,
   "visual_archetype": "${resolvedArchetype}",
   "difficulty": "Easy" | "Medium" | "Hard",
   "estimated_time_min": number,
@@ -265,6 +274,7 @@ Return STRICT COMPACT JSON:
 
     interface RawBlueprintResponse {
       project_title?: string;
+      geometry_spec?: string;
       visual_archetype?: string;
       difficulty?: "Easy" | "Medium" | "Hard";
       estimated_time_min?: number;
@@ -572,8 +582,10 @@ ${JSON.stringify(parsed)}`;
               rawPrompt: step.visual_prompt,
               targetItems: Array.isArray(step.target_items) ? step.target_items : [],
               bottleSpec: lockedBottleSpec,
+              geometrySpec:
+                parsed.geometry_spec?.trim() || lockedGeometrySpec,
               hasPrevStepImage: index > 0,
-              hasTargetSketch: index === (rawStepsLen || 6) - 1,
+              hasTargetSketch: true,
             })
           : undefined,
         cut_or_action_label:
@@ -609,6 +621,17 @@ ${JSON.stringify(parsed)}`;
       parsed.project_title ||
       body.selectedIdea?.title ||
       "Custom Upcycling Blueprint";
+    const finalGeometrySpec =
+      parsed.geometry_spec?.trim() ||
+      buildGeometrySpec({
+        title: projectTitle,
+        description: body.selectedIdea?.description || goal,
+        lockedPartSpec: lockedBottleSpec,
+        items:
+          itemsDetected.length > 0
+            ? itemsDetected
+            : (body.itemsDetected ?? []),
+      });
 
     const localSketchMatch =
       getLocalSketchUrl(body.selectedIdea?.slug || projectTitle) || undefined;
@@ -620,18 +643,11 @@ ${JSON.stringify(parsed)}`;
       blueprint: {
         slug: body.selectedIdea?.slug,
         materialVisualSpec: lockedBottleSpec,
+        geometrySpec: finalGeometrySpec,
         sketchImage:
-          localSketchMatch ||
-          body.selectedIdea?.sketchImage ||
-          (body.selectedIdea?.slug
-            ? `/images/concepts/sketch/${body.selectedIdea.slug}.webp`
-            : undefined),
+          localSketchMatch || body.selectedIdea?.sketchImage || undefined,
         realisticImage:
-          localRealisticMatch ||
-          body.selectedIdea?.realisticImage ||
-          (body.selectedIdea?.slug
-            ? `/images/concepts/realistic/${body.selectedIdea.slug}.webp`
-            : undefined),
+          localRealisticMatch || body.selectedIdea?.realisticImage || undefined,
         project_title: projectTitle,
         purposeSummary: body.selectedIdea?.purposeSummary,
         visual_archetype: projectArchetype,

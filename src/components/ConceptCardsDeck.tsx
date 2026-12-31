@@ -14,7 +14,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Blood3DPreview } from "@/components/Blood3DPreview";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
 import {
   getLocalRealisticUrl,
@@ -24,9 +23,14 @@ import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import { getHighRatedAssets } from "@/lib/savedLibrary";
+import {
+  getCachedConceptVisual,
+  setCachedConceptVisual,
+} from "@/lib/studioSessionCache";
 import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
 
 interface ConceptCardsDeckProps {
+  sessionId: string;
   ideas: ConceptIdea[];
   itemsDetected: DetectedWasteItem[];
   safetyBadge: string;
@@ -41,6 +45,7 @@ interface ConceptCardsDeckProps {
 }
 
 export function ConceptCardsDeck({
+  sessionId,
   ideas,
   itemsDetected,
   safetyBadge,
@@ -55,16 +60,39 @@ export function ConceptCardsDeck({
 }: ConceptCardsDeckProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [renderViewMode, setRenderViewMode] = useState<"2d" | "3d">("2d");
   const [failedSketchSlugs, setFailedSketchSlugs] = useState<Set<string>>(
     () => new Set()
   );
   const [generatedSketches, setGeneratedSketches] = useState<
     Record<string, string>
-  >({});
+  >(() => {
+    const init: Record<string, string> = {};
+    for (const idea of ideas) {
+      const slug = idea.slug?.trim().toLowerCase() || "";
+      if (!slug) continue;
+      const cached =
+        idea.sketchImage ||
+        getCachedConceptVisual(sessionId, slug, "sketch") ||
+        getHighRatedAssets(slug)?.sketchImage;
+      if (cached) init[slug] = cached;
+    }
+    return init;
+  });
   const [generatedRealistics, setGeneratedRealistics] = useState<
     Record<string, string>
-  >({});
+  >(() => {
+    const init: Record<string, string> = {};
+    for (const idea of ideas) {
+      const slug = idea.slug?.trim().toLowerCase() || "";
+      if (!slug) continue;
+      const cached =
+        idea.realisticImage ||
+        getCachedConceptVisual(sessionId, slug, "realistic") ||
+        getHighRatedAssets(slug)?.realisticImage;
+      if (cached) init[slug] = cached;
+    }
+    return init;
+  });
   const [pendingSlugs, setPendingSlugs] = useState<Set<string>>(
     () => new Set()
   );
@@ -72,9 +100,17 @@ export function ConceptCardsDeck({
   const [loadedSrcs, setLoadedSrcs] = useState<Set<string>>(() => new Set());
   const requestedSlugsRef = useRef<Set<string>>(new Set());
   const requestedRealisticSlugsRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(true);
   const onSketchGeneratedRef = useRef(onSketchGenerated);
   const onRealisticGeneratedRef = useRef(onRealisticGenerated);
   const itemsDetectedRef = useRef(itemsDetected);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     onSketchGeneratedRef.current = onSketchGenerated;
@@ -134,9 +170,13 @@ export function ConceptCardsDeck({
       if (!res.ok || !url) {
         throw new Error(data.error || "Preview temporarily unavailable — tap Retry.");
       }
-      setGeneratedSketches((prev) => ({ ...prev, [slug]: url }));
+      setCachedConceptVisual(sessionId, slug, "sketch", url);
+      if (mountedRef.current) {
+        setGeneratedSketches((prev) => ({ ...prev, [slug]: url }));
+      }
       onSketchGeneratedRef.current?.(slug, url);
     } catch (err) {
+      if (!mountedRef.current) return;
       const isAbort = err instanceof DOMException && err.name === "AbortError";
       const rawMsg = err instanceof Error ? err.message : "";
       const hasSensitive =
@@ -153,13 +193,64 @@ export function ConceptCardsDeck({
       }));
     } finally {
       clearTimeout(timer);
-      setPendingSlugs((prev) => {
-        const next = new Set(prev);
-        next.delete(slug);
-        return next;
-      });
+      if (mountedRef.current) {
+        setPendingSlugs((prev) => {
+          const next = new Set(prev);
+          next.delete(slug);
+          return next;
+        });
+      }
     }
-  }, []);
+  }, [sessionId]);
+
+  const generateRealisticForIdea = useCallback(
+    async (idea: ConceptIdea, activeSketchForSlug: string) => {
+      const slug = idea.slug?.trim().toLowerCase() || "";
+      if (!slug || !activeSketchForSlug) return;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 50000);
+      const sketchInput = activeSketchForSlug.startsWith("data:")
+        ? [{ base64: activeSketchForSlug }]
+        : undefined;
+
+      try {
+        const res = await fetch("/api/generate-visual", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            slug,
+            mode: "realistic",
+            width: 896,
+            height: 672,
+            projectTitle: idea.title,
+            materialVisualSpec: idea.materialVisualSpec,
+            itemsDetected: itemsDetectedRef.current,
+            guidance: 5.0,
+            ...(sketchInput ? { inputImages: sketchInput } : {}),
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          imageUrl?: string;
+          imageDataUrl?: string;
+        };
+        const url = data.imageDataUrl || data.imageUrl;
+        if (res.ok && url) {
+          setCachedConceptVisual(sessionId, slug, "realistic", url);
+          if (mountedRef.current) {
+            setGeneratedRealistics((prev) => ({ ...prev, [slug]: url }));
+          }
+          onRealisticGeneratedRef.current?.(slug, url);
+        }
+      } catch {
+        // BlueprintCarousel provides explicit Retry UI if pre-warm didn't complete in time
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    [sessionId]
+  );
 
   const batchSignature = ideas.map((i) => i.slug || i.id).join("|");
   const ideasSnapshotRef = useRef(ideas);
@@ -168,7 +259,7 @@ export function ConceptCardsDeck({
     ideasSnapshotRef.current = ideas;
   }, [ideas]);
 
-  // Preload local sketches AND fire capped parallel requests (concurrency=2) ONLY once per concept batch
+  // Preload local/session/cached sketches AND fire sequential requests ONLY for uncached concepts
   useEffect(() => {
     if (typeof window === "undefined") return;
     const batchIdeas = ideasSnapshotRef.current;
@@ -183,12 +274,19 @@ export function ConceptCardsDeck({
         continue;
       }
       if (!slug) continue;
-      // High-rated auto-cache check (4–5★): serve verified artwork instantaneously with ZERO API calls!
-      const cached = getHighRatedAssets(slug);
-      if (cached?.sketchImage) {
+
+      const existingCached =
+        idea.sketchImage ||
+        getCachedConceptVisual(sessionId, slug, "sketch") ||
+        getHighRatedAssets(slug)?.sketchImage;
+      if (existingCached) {
         requestedSlugsRef.current.add(slug);
-        setGeneratedSketches((prev) => ({ ...prev, [slug]: cached.sketchImage! }));
-        onSketchGeneratedRef.current?.(slug, cached.sketchImage);
+        setGeneratedSketches((prev) =>
+          prev[slug] === existingCached ? prev : { ...prev, [slug]: existingCached }
+        );
+        if (!idea.sketchImage) {
+          onSketchGeneratedRef.current?.(slug, existingCached);
+        }
         continue;
       }
       if (!requestedSlugsRef.current.has(slug)) {
@@ -199,35 +297,40 @@ export function ConceptCardsDeck({
 
     if (toGenerate.length === 0) return;
 
-    // Serialize Vertex concept sketch generation (1 at a time with 450ms stagger)
-    // to prevent simultaneous regional bursts from triggering 429s or dropped candidates.
     const runSequential = async () => {
       for (let idx = 0; idx < toGenerate.length; idx++) {
+        if (!mountedRef.current) break;
         const nextIdea = toGenerate[idx];
         if (!nextIdea) continue;
         if (idx > 0) {
-          await new Promise((resolve) => setTimeout(resolve, 450));
+          await new Promise((resolve) => setTimeout(resolve, 400));
         }
         await generateSketchForIdea(nextIdea);
       }
     };
 
     void runSequential();
-  }, [batchSignature, generateSketchForIdea]);
+  }, [batchSignature, sessionId, generateSketchForIdea]);
 
-  // Auto pre-warm Realistic Finish for the currently viewed concept ONLY after
-  // active concept sketches finish settling so requests never collide concurrently.
+  // Promptly pre-warm Realistic Finish for the active concept right after its 2D sketch resolves
+  // (never aborting in-flight realistic fetches on unrelated state updates).
   useEffect(() => {
     if (!currentIdea) return;
-    if (pendingSlugs.size > 0) return;
     const slug = currentIdea.slug?.trim().toLowerCase() || "";
     if (!slug) return;
     if (getLocalRealisticUrl(slug || currentIdea.title)) return;
-    if (currentIdea.realisticImage || generatedRealistics[slug]) return;
+    if (
+      currentIdea.realisticImage ||
+      generatedRealistics[slug] ||
+      getCachedConceptVisual(sessionId, slug, "realistic")
+    ) {
+      return;
+    }
 
     const cached = getHighRatedAssets(slug);
     if (cached?.realisticImage) {
       requestedRealisticSlugsRef.current.add(slug);
+      setCachedConceptVisual(sessionId, slug, "realistic", cached.realisticImage);
       const cachedUrl = cached.realisticImage;
       const rafId = window.requestAnimationFrame(() => {
         setGeneratedRealistics((prev) => ({ ...prev, [slug]: cachedUrl }));
@@ -239,59 +342,22 @@ export function ConceptCardsDeck({
     const activeSketchForSlug =
       getLocalSketchUrl(slug || currentIdea.title) ||
       generatedSketches[slug] ||
-      currentIdea.sketchImage;
+      currentIdea.sketchImage ||
+      getCachedConceptVisual(sessionId, slug, "sketch");
 
-    // Wait until sketch is ready if one is currently generating so image-to-image locks geometry cleanly
     if (!activeSketchForSlug || pendingSlugs.has(slug)) return;
     if (requestedRealisticSlugsRef.current.has(slug)) return;
     requestedRealisticSlugsRef.current.add(slug);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 38000);
-
-    const sketchInput = activeSketchForSlug.startsWith("data:")
-      ? [{ base64: activeSketchForSlug }]
-      : undefined;
-
-    fetch("/api/generate-visual", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        slug,
-        mode: "realistic",
-        width: 896,
-        height: 672,
-        projectTitle: currentIdea.title,
-        materialVisualSpec: currentIdea.materialVisualSpec,
-        itemsDetected: itemsDetectedRef.current,
-        guidance: 5.0,
-        ...(sketchInput ? { inputImages: sketchInput } : {}),
-      }),
-    })
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as {
-          imageUrl?: string;
-          imageDataUrl?: string;
-        };
-        const url = data.imageDataUrl || data.imageUrl;
-        if (res.ok && url) {
-          setGeneratedRealistics((prev) => ({ ...prev, [slug]: url }));
-          onRealisticGeneratedRef.current?.(slug, url);
-        }
-      })
-      .catch(() => {
-        // Silent pre-warm fallback — BlueprintCarousel can retry cleanly if needed
-      })
-      .finally(() => {
-        clearTimeout(timer);
-      });
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [currentIdea, generatedRealistics, generatedSketches, pendingSlugs]);
+    void generateRealisticForIdea(currentIdea, activeSketchForSlug);
+  }, [
+    currentIdea,
+    sessionId,
+    generatedRealistics,
+    generatedSketches,
+    pendingSlugs,
+    generateRealisticForIdea,
+  ]);
 
   if (!currentIdea) return null;
 
@@ -383,32 +449,6 @@ export function ConceptCardsDeck({
             </span>
           </span>
 
-          {/* Clean 2D Sketch | 3D (Blood) Toggle */}
-          <div className="inline-flex items-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5 text-[10px] font-bold">
-            <button
-              type="button"
-              onClick={() => setRenderViewMode("2d")}
-              className={`rounded-full px-2.5 py-1 transition-colors ${
-                renderViewMode === "2d"
-                  ? "bg-white text-[#114B5F] shadow-sm"
-                  : "text-[#4A6068]"
-              }`}
-            >
-              {lang === "ar" ? "رسم 2D" : "2D Sketch"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRenderViewMode("3d")}
-              className={`rounded-full px-2.5 py-1 transition-colors ${
-                renderViewMode === "3d"
-                  ? "bg-[#114B5F] text-[#C9FFE2] shadow-sm"
-                  : "text-[#4A6068]"
-              }`}
-            >
-              3D (Blood)
-            </button>
-          </div>
-
           <div className="flex items-center gap-1.5">
             <motion.button
               type="button"
@@ -442,35 +482,18 @@ export function ConceptCardsDeck({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: direction > 0 ? -24 : 24 }}
               transition={{ duration: 0.18, ease: EASE_EDITORIAL }}
-              drag={renderViewMode === "3d" ? false : "x"}
+              drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.18}
               onDragEnd={handleDragEnd}
-              className={
-                renderViewMode === "3d"
-                  ? "space-y-3.5"
-                  : "cursor-grab space-y-3.5 active:cursor-grabbing"
-              }
+              className="cursor-grab space-y-3.5 active:cursor-grabbing"
             >
-              {/* Dual-Visual Step 3: Local Catalog Sketch .webp, Vertex/CF, or Experimental Blood 3D */}
+              {/* Clean Editorial 2D Sketch Preview */}
               <div
                 data-concept-preview="true"
                 className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] shadow-[0_8px_24px_rgba(17,75,95,0.06)]"
               >
-                {renderViewMode === "3d" ? (
-                  <Blood3DPreview
-                    title={currentIdea.title}
-                    visualArchetype={currentIdea.visual_archetype}
-                    usedMaterials={
-                      currentIdea.usedSummary
-                        ? currentIdea.usedSummary.split(",").map((s) => s.trim())
-                        : currentIdea.materialTags
-                    }
-                    materialVisualSpec={currentIdea.materialVisualSpec}
-                    geometryInstruction={currentIdea.description}
-                    referenceSketchImage={activeSketchSrc || currentIdea.sketchImage}
-                  />
-                ) : canRenderSketch && activeSketchSrc ? (
+                {canRenderSketch && activeSketchSrc ? (
                   <div className="relative h-full w-full">
                     {!loadedSrcs.has(activeSketchSrc) && (
                       <div className="absolute inset-0">
