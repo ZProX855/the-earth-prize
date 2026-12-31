@@ -8,6 +8,7 @@ import {
   buildVisualIsolationSkillPrompt,
   isLazyOrTrivialIdea,
 } from "@/lib/skills/circularEngineeringSkill";
+import { isPhysicallyFeasibleForItems } from "@/lib/vision/calibration";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export type CatalogMaterialKey =
@@ -253,14 +254,14 @@ const HYBRID_SPECS: RawIdeaSpec[] = [
   ["combo-cardboard-cap-tic-tac-toe", "Portable Cap Tic-Tac-Toe Board", "Folded kraft game grid board storing contrasting blue and white cap tokens flat.", "Games", "cap_mosaic", { cardboard: 1, plastic_cap: 10 }, ["paper"], "easy", 18, 125, "a flat square corrugated kraft cardboard game board drawn with a clean 3x3 notched grid accompanied by EXACTLY 10 round alternating blue and white plastic bottle cap tokens placed neatly beside and inside the grid cells", "a minimalist flat kraft cardboard tic-tac-toe game board with sage linen edge trim paired with EXACTLY 10 round cobalt blue and matte white plastic bottle cap playing pieces"],
 ];
 
-// 6 Rigid Food Tray / Black Takeout Container ideas (zero PET bottle leaks!)
+// 6 Rigid Food Tray / Black Takeout Container ideas (plain Grade 6-8 English, real cuts, zero built-in grid hallucination!)
 const TRAY_SPECS: RawIdeaSpec[] = [
-  ["tray-seed-propagation-flat", "Drained Micro-Green Seed Tray", "Shallow perforated black takeout tray cradling moist soil cells and sprout drainage ridges.", "Gardening", "food_tray_organizer", { food_tray: 1 }, ["paper"], "easy", 12, 85, "a clean matte black rigid food-prep tray pierced with neat bottom drainage rows holding small green micro-sprouts", "a studio matte black rigid food-prep tray holding lush micro-green sprouts in neat dark soil on pale stone"],
-  ["tray-modular-desk-catchall", "Slotted Hardware & Stationery Valet", "Cut notched cardboard/tray divider ribs transforming a shallow tray into a compartment organizer.", "Home Office", "food_tray_organizer", { food_tray: 1 }, ["cardboard"], "easy", 15, 90, "a clean matte black rectangular food tray fitted with crisp folded kraft slotted grid dividers holding pens and clips", "a minimalist matte black rigid tray fitted with natural kraft interior dividers sorting brass clips, USBs, and pens"],
-  ["tray-paint-palette-station", "Studio Paint & Brush Mixing Dock", "Notched side lip holds paintbrushes horizontally above segmented mixing wells.", "Art Studio", "food_tray_organizer", { food_tray: 1 }, [], "easy", 10, 75, "a matte black multi-well rigid tray with notched side rim rests holding two wooden artist paintbrushes", "a clean studio matte black compartment tray mixing subtle sage and teal watercolor pigments with two wooden brushes"],
-  ["tray-entryway-key-valet", "Entryway Key & Sunglass Tray", "Beveled matte valet tray keeping daily keys, coins, and sunglasses organized by the door.", "Home Office", "food_tray_organizer", { food_tray: 1 }, ["cloth"], "easy", 10, 70, "a matte black minimalist beveled tray holding a slim brass key ring and folded sunglasses", "a matte black rigid entryway tray lined cleanly with neutral linen felt holding brass keys and sunglasses"],
-  ["tray-cable-dock-valet", "Notched Charging Hub Tray", "Side cord slots route two charging cables neatly while phones rest flat on top.", "Tech Desk", "food_tray_organizer", { food_tray: 1 }, [], "easy", 14, 80, "a sleek matte black tray with twin U-shaped side cord pass-through notches guiding two clean USB cables", "a clean matte black desk charging valet tray with side cord notches routing braided cables on an off-white desk"],
-  ["tray-drip-saucer-base", "Plant Pot Waterproof Drip Saucer", "Elevated pebble-grid tray base catching excess watering runoff to protect wooden shelves.", "Gardening", "food_tray_organizer", { food_tray: 1 }, [], "easy", 8, 65, "a clean matte black rectangular drip tray lined with smooth river pebbles under a small clay pot", "a minimalist matte black rigid drip tray holding pale river pebbles cleanly beneath a terracotta herb pot"],
+  ["tray-seed-propagation-flat", "Mini Window Herb Tray", "Mini herb tray — poke small drain holes in the bottom so sprouts grow without rotting.", "Gardening", "food_tray_organizer", { food_tray: 1 }, ["paper"], "easy", 12, 85, "EXACTLY 1 single open matte black rectangular rigid food tray with a flat textured bottom (NO built-in grid compartments, NO stray green or beige blocks), pierced neatly with small bottom drain holes and holding dark soil with green micro-sprouts", "one clean matte black single-cavity rigid food tray pierced at the base for drainage, filled neatly with dark soil and bright green fresh kitchen herb sprouts on a pale window ledge"],
+  ["tray-modular-desk-catchall", "Slotted Coin & Clip Tray", "Cut thin notched cardboard strips that lock inside the tray to sort coins, paper clips, and SD cards.", "Home Office", "food_tray_organizer", { food_tray: 1 }, ["cardboard"], "easy", 15, 90, "EXACTLY 1 single open matte black rectangular food tray fitted cleanly with two intersecting notched kraft cardboard divider strips that split the single open cavity into tidy pockets for clips and coins", "one matte black single-cavity tray fitted with clean cross-slotted natural kraft cardboard dividers holding brass paper clips, SD cards, and spare coins"],
+  ["tray-paint-palette-station", "Notched Brush & Paint Dock", "Cut two small U-shaped notches in the tray rim so wet paintbrushes rest flat while you mix colors inside.", "Art Studio", "food_tray_organizer", { food_tray: 1 }, [], "easy", 10, 75, "EXACTLY 1 single open matte black rectangular rigid tray (single open basin, NO molded 4-grid wells) with two clean U-shaped side rim notches cradling wooden paintbrushes horizontally across clean paint dabs", "one matte black single-cavity rigid tray with neat U-notches cut in its rim holding two wooden paintbrushes resting over sage and teal paint dabs"],
+  ["tray-cable-dock-valet", "Cord-Slot Charging Tray", "Cut two clean U-shaped side slots so your charger cables snap through neatly and stay off the floor.", "Tech Desk", "food_tray_organizer", { food_tray: 1 }, [], "easy", 14, 80, "EXACTLY 1 single open matte black rectangular rigid tray with two neat U-shaped side cord slots cut along the front rim guiding USB cables smoothly out of the open tray", "one matte black single-cavity desk tray with two clean U-shaped side rim slots holding neatly routed braided charging cables and a small earbud case"],
+  ["tray-hinged-flap-holder", "Clip-On Memo & Pin Dock", "Cut small corner tabs and fold a backrest card inside so notes stand upright behind small pins.", "Tech Desk", "food_tray_organizer", { food_tray: 1 }, ["paper"], "easy", 12, 70, "EXACTLY 1 single open matte black rectangular rigid tray with cleanly notched rim tabs holding a slanted kraft card backplate and neat small stationery pins inside", "one minimalist matte black single-cavity tray with clean rim notch tabs propping up a cream memo card behind tidy thumbtacks"],
+  ["tray-drip-saucer-base", "Vented Pot Drip Saucer", "Poke small corner air-slots and fill the base with clean pebbles so potted plants never sit in stagnant water.", "Gardening", "food_tray_organizer", { food_tray: 1 }, [], "easy", 10, 65, "EXACTLY 1 single open matte black rectangular rigid tray with tiny cut edge air vents holding a neat single layer of smooth river pebbles beneath one tiny terracotta pot", "one clean matte black single-cavity drip tray lined with smooth river pebbles under a small terracotta succulent pot on a light table"],
 ];
 
 // 5 Upcycled Cloth / Textile ideas (zero PET bottle leaks!)
@@ -400,7 +401,12 @@ function formatMaterialSummary(
 export function evaluateCatalogCompatibility(
   entry: CatalogIdeaEntry,
   detectedCounts: Partial<Record<CatalogMaterialKey, number>>,
-  options: { goal?: string; excludeSet?: Set<string>; relaxed?: boolean } = {}
+  options: {
+    goal?: string;
+    excludeSet?: Set<string>;
+    relaxed?: boolean;
+    detectedItems?: DetectedWasteItem[];
+  } = {}
 ): ScoredCatalogCandidate | null {
   const keysPresent = (Object.keys(detectedCounts) as CatalogMaterialKey[]).filter(
     (k) => (detectedCounts[k] ?? 0) > 0
@@ -424,6 +430,18 @@ export function evaluateCatalogCompatibility(
 
   // Hard Disqualifier 1: No water/soil/planter ideas when only cardboard/paper detected
   if (isDryPaperOnly && (!entry.forbidsLiquids || liquidPlanterRegex.test(`${entry.title} ${entry.shortDescription}`))) {
+    return null;
+  }
+
+  // Hard Disqualifier 1.5: Coin-calibrated Physical Size Gate (e.g. never fit >14.5cm sunglasses inside a compact tray!)
+  if (
+    options.detectedItems &&
+    options.detectedItems.length > 0 &&
+    !isPhysicallyFeasibleForItems(
+      `${entry.slug} ${entry.title} ${entry.shortDescription}`,
+      options.detectedItems
+    )
+  ) {
     return null;
   }
 
@@ -574,6 +592,7 @@ export function selectTopCatalogCandidates(
       goal: options.goal,
       excludeSet,
       relaxed: false,
+      detectedItems: items,
     })
   )
     .filter((c): c is ScoredCatalogCandidate => c !== null)
@@ -585,6 +604,7 @@ export function selectTopCatalogCandidates(
         goal: options.goal,
         excludeSet,
         relaxed: true,
+        detectedItems: items,
       })
     )
       .filter((c): c is ScoredCatalogCandidate => c !== null)
@@ -664,6 +684,29 @@ const CUSTOM_PURPOSE_SUMMARIES: Record<string, string> = {
     "Lifts over-ear headphones off your desk surface to prevent cable bends, cushion flattening, and clutter.",
   "cardboard-bookends":
     "Stops paperbacks and textbooks from tipping over on open shelves using sturdy angled cardboard braces.",
+  "tray-seed-propagation-flat":
+    "Grow fresh herbs or micro-greens on a sunny windowsill for free.",
+  "tray-modular-desk-catchall":
+    "Keeps loose coins, paper clips, and SD cards easy to find instead of rolling across your desk.",
+  "tray-paint-palette-station":
+    "Stops wet brushes from staining your table while giving you one washable mixing dish.",
+  "tray-cable-dock-valet":
+    "Stops your phone and earbud cords from falling behind the desk whenever you unplug.",
+  "tray-hinged-flap-holder":
+    "Holds daily reminders right in view next to small pins and clips.",
+  "tray-drip-saucer-base":
+    "Protects wooden furniture and windowsills from messy plant water rings.",
+};
+
+const CATEGORY_PURPOSE_BENEFITS: Record<string, string> = {
+  gardening: "Lets you grow fresh herbs or care for plants at home for zero cost.",
+  "home office": "Keeps small desk items neat so you find what you need in seconds.",
+  "tech desk": "Tames loose cords and everyday gadgets so your desk stays clear.",
+  "art studio": "Keeps craft supplies organized and protects your table from spills.",
+  kitchen: "Turns spare containers into clean, handy kitchen storage in minutes.",
+  "wall storage": "Frees up counter space by moving everyday essentials onto the wall.",
+  outdoor: "Puts clean backyard or balcony materials to smart use outdoors.",
+  decor: "Adds useful, clean storage while keeping plastic and cardboard out of landfills.",
 };
 
 export function getPurposeSummaryForEntry(
@@ -671,15 +714,23 @@ export function getPurposeSummaryForEntry(
   aiPurpose?: string
 ): string {
   const cleanedAi = aiPurpose?.trim();
+  const normalizedDesc = entry.shortDescription.trim().toLowerCase();
   if (
     cleanedAi &&
     cleanedAi.length >= 24 &&
-    !/closed\s+capped|decorative\s+only|sit(?:ting)?\s+inside\s+box/i.test(cleanedAi)
+    cleanedAi.toLowerCase() !== normalizedDesc &&
+    !cleanedAi.toLowerCase().includes(normalizedDesc.slice(0, 28)) &&
+    !/closed\s+capped|decorative\s+only|sit(?:ting)?\s+inside\s+box|just\s+(?:wash|rinse)\s+tray/i.test(
+      cleanedAi
+    )
   ) {
     return cleanedAi;
   }
   if (CUSTOM_PURPOSE_SUMMARIES[entry.slug]) {
     return CUSTOM_PURPOSE_SUMMARIES[entry.slug];
   }
-  return `Solves everyday ${entry.category.toLowerCase()} clutter: ${entry.shortDescription}`;
+  return (
+    CATEGORY_PURPOSE_BENEFITS[entry.category.toLowerCase()] ||
+    "Gives spare household items a practical second life in just a few minutes."
+  );
 }

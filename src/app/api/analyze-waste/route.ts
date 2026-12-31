@@ -21,6 +21,11 @@ import {
   buildLockedPartSpec,
   isLazyOrTrivialIdea,
 } from "@/lib/skills/circularEngineeringSkill";
+import {
+  calibrateDetectedItemsFromCoin,
+  isPhysicallyFeasibleForItems,
+  type RawCalibrationPayload,
+} from "@/lib/vision/calibration";
 import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
 
 export const maxDuration = 60;
@@ -116,16 +121,27 @@ export async function POST(req: Request) {
     });
 
     const systemInstruction = `Lead Circular Design Engineer. ${langRule}
-Inspect ALL provided photos carefully. Detect EVERY physical item type separately with EXACT quantity, physical profile, colors, and coin/card-calibrated cm dimensions (Egyptian Pound coin ≈ 2.5 cm diameter, standard card ≈ 8.5×5.4 cm).
-NEVER merge distinct item types together (e.g., separate bottles, bent straws, loose bottle caps, open cardboard box).
+Inspect ALL provided photos carefully:
+1) Detect the reference coin or card FIRST: Egyptian 1 EGP coin = 25.0 mm (2.5 cm diameter), standard card = 8.5 x 5.4 cm.
+2) Measure the coin diameter in pixels vs. the main object's pixel bounding box (w, h) to compute TRUE width_cm x height_cm (length) x depth_cm BEFORE suggesting any concept!
+3) Describe the exact physical shape in "geometry_features" (e.g. "1 single open matte black rectangular food tray with rounded corners, flat waffle-textured bottom, NO built-in 4-grid compartments"). NEVER merge distinct item types.
 ${skillBlock}
-Every idea MUST include "purpose_summary": 1–2 short, practical sentences answering "Why build this?" (e.g., "Holds pens, markers, and scissors upright on your desk without tipping over.").
+Every idea MUST use Grade 6-8 everyday English and include "purpose_summary": 1 short, fresh practical benefit sentence answering "Why build this?" (NEVER repeat the description!).
 
 Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
 ${catalogSlugIndex}
 
 Return STRICT COMPACT JSON ONLY:
 {
+  "calibration": {
+    "reference_type": "egp_1_coin" | "card" | "estimated",
+    "coin_diameter_px": number,
+    "card_width_px": number,
+    "object_bbox_px": { "w": number, "h": number },
+    "width_cm": number,
+    "length_cm": number,
+    "height_cm": number
+  },
   "material_visual_spec": string,
   "items_detected": [
     {
@@ -134,9 +150,11 @@ Return STRICT COMPACT JSON ONLY:
       "quantity": number,
       "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
       "material": string,
+      "geometry_features": string,
       "dimensions_cm": string,
       "width_cm": number,
       "height_cm": number,
+      "depth_cm": number,
       "cap_color": string,
       "accent_color": string,
       "estimated_weight_g": number
@@ -177,6 +195,7 @@ Return STRICT COMPACT JSON ONLY:
     });
 
     interface RawIdeasResponse {
+      calibration?: RawCalibrationPayload;
       material_visual_spec?: string;
       items_detected?: Array<{
         id?: string;
@@ -184,9 +203,11 @@ Return STRICT COMPACT JSON ONLY:
         quantity?: number;
         visual_profile?: string;
         material?: string;
+        geometry_features?: string;
         dimensions_cm?: string;
         width_cm?: number;
         height_cm?: number;
+        depth_cm?: number;
         cap_color?: string;
         accent_color?: string;
         estimated_weight_g?: number;
@@ -211,6 +232,7 @@ Return STRICT COMPACT JSON ONLY:
         const material = item.material || "Recycled Material";
         const w = Number(item.width_cm);
         const h = Number(item.height_cm);
+        const d = Number(item.depth_cm);
         const qty = Number(item.quantity);
         return {
           id: item.id || `item-${idx + 1}`,
@@ -222,13 +244,17 @@ Return STRICT COMPACT JSON ONLY:
             material
           ),
           material,
+          geometry_features: item.geometry_features?.trim() || undefined,
           dimensions_cm:
             item.dimensions_cm ||
             (Number.isFinite(w) && Number.isFinite(h)
-              ? `${w}×${h} cm`
+              ? Number.isFinite(d) && d > 0
+                ? `${w} × ${h} × ${d} cm`
+                : `${w} × ${h} cm`
               : "Standard size"),
           width_cm: Number.isFinite(w) && w > 0 ? w : undefined,
           height_cm: Number.isFinite(h) && h > 0 ? h : undefined,
+          depth_cm: Number.isFinite(d) && d > 0 ? d : undefined,
           cap_color: item.cap_color || undefined,
           accent_color: item.accent_color || undefined,
           estimated_weight_g: item.estimated_weight_g ?? 220,
@@ -243,16 +269,20 @@ Return STRICT COMPACT JSON ONLY:
           `${i.label} ${i.material} ${i.dimensions_cm}`
         )
     );
-    const itemsDetected =
+    const uncalibratedItems =
       filteredWasteItems.length > 0 ? filteredWasteItems : rawDetectedItems;
+    const { items: itemsDetected, calibrated } = calibrateDetectedItemsFromCoin(
+      uncalibratedItems,
+      parsed.calibration
+    );
 
     const synthesizedSpec = buildLockedPartSpec(
       itemsDetected,
       parsed.material_visual_spec
     );
     const materialVisualSpec =
-      parsed.material_visual_spec?.trim() ||
       synthesizedSpec ||
+      parsed.material_visual_spec?.trim() ||
       "standard 600ml clear PET bottle with horizontal ribs and screw cap";
 
     // Score & verify ALL catalog ideas against real detected materials & quantities
@@ -289,14 +319,18 @@ Return STRICT COMPACT JSON ONLY:
       if (!hasPetBottle && /\b(pet\s*bottle|bottle)\b/i.test(`${rawIdea.title || ""} ${rawIdea.description || ""} ${slug}`)) {
         continue;
       }
-      // Reject lazy/trivial or nonsense descriptions
+      // Reject lazy/trivial, nonsense, or physically oversized concepts
       if (
         isLazyOrTrivialIdea({
           slug,
           title: rawIdea.title,
           description: rawIdea.description,
           purposeSummary: rawIdea.purpose_summary,
-        })
+        }) ||
+        !isPhysicallyFeasibleForItems(
+          `${slug} ${rawIdea.title || ""} ${rawIdea.description || ""}`,
+          itemsDetected
+        )
       ) {
         continue;
       }
@@ -363,10 +397,16 @@ Return STRICT COMPACT JSON ONLY:
             ? "Medium"
             : "Easy";
 
-      // STRICTLY USED-ONLY spec — NEVER pass leftoverMaterials or full photo inventory into image prompts!
+      // STRICTLY USED-ONLY spec — preserve real geometry + calibrated cm dimensions, zero leftover waste!
       const usedOnlySpec =
         buildUsedOnlyMaterialSpec(candidate.usedMaterials, itemsDetected) ||
         buildLockedPartSpec(itemsDetected, materialVisualSpec);
+      const sizeClause = calibrated?.summaryText
+        ? ` (measured size ${calibrated.summaryText})`
+        : "";
+      const lockedVisualSpec = usedOnlySpec
+        ? `${usedOnlySpec}${usedOnlySpec.includes("cm") ? "" : sizeClause}`
+        : buildLockedPartSpec(itemsDetected, materialVisualSpec);
 
       return {
         id: `idea-${entry.slug}-${idx + 1}`,
@@ -381,8 +421,8 @@ Return STRICT COMPACT JSON ONLY:
         estimated_time_min: entry.estimatedMinutes,
         waste_diverted_g: entry.wasteDivertedG,
         co2_prevented_g: entry.co2PreventedG,
-        visual_prompt: usedOnlySpec
-          ? `Parts strictly used: ${usedOnlySpec}. ${entry.sketchPrompt}`
+        visual_prompt: lockedVisualSpec
+          ? `Parts strictly used: ${lockedVisualSpec}. ${entry.sketchPrompt}`
           : entry.sketchPrompt,
         fallback_image: entry.sketchImage,
         sketchImage: entry.sketchImage,
@@ -390,7 +430,7 @@ Return STRICT COMPACT JSON ONLY:
         usedSummary: candidate.usedSummary,
         leftoverSummary: candidate.leftoverSummary,
         materialTags: Object.keys(entry.minMaterials),
-        materialVisualSpec: usedOnlySpec || undefined,
+        materialVisualSpec: lockedVisualSpec || undefined,
         scene_objects: normalizeSceneObjects(undefined, itemsDetected),
       };
     });

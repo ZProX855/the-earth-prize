@@ -16,7 +16,10 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Blood3DPreview } from "@/components/Blood3DPreview";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
-import { getLocalSketchUrl } from "@/lib/conceptAssetManifest";
+import {
+  getLocalRealisticUrl,
+  getLocalSketchUrl,
+} from "@/lib/conceptAssetManifest";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
@@ -29,6 +32,7 @@ interface ConceptCardsDeckProps {
   safetyBadge: string;
   onSelectIdea: (idea: ConceptIdea) => void;
   onSketchGenerated?: (slug: string, dataUrl: string) => void;
+  onRealisticGenerated?: (slug: string, dataUrl: string) => void;
   onRefreshIdeas: () => void;
   isRefreshing?: boolean;
   onBack: () => void;
@@ -42,6 +46,7 @@ export function ConceptCardsDeck({
   safetyBadge,
   onSelectIdea,
   onSketchGenerated,
+  onRealisticGenerated,
   onRefreshIdeas,
   isRefreshing = false,
   onBack,
@@ -57,18 +62,27 @@ export function ConceptCardsDeck({
   const [generatedSketches, setGeneratedSketches] = useState<
     Record<string, string>
   >({});
+  const [generatedRealistics, setGeneratedRealistics] = useState<
+    Record<string, string>
+  >({});
   const [pendingSlugs, setPendingSlugs] = useState<Set<string>>(
     () => new Set()
   );
   const [genErrors, setGenErrors] = useState<Record<string, string>>({});
   const [loadedSrcs, setLoadedSrcs] = useState<Set<string>>(() => new Set());
   const requestedSlugsRef = useRef<Set<string>>(new Set());
+  const requestedRealisticSlugsRef = useRef<Set<string>>(new Set());
   const onSketchGeneratedRef = useRef(onSketchGenerated);
+  const onRealisticGeneratedRef = useRef(onRealisticGenerated);
   const itemsDetectedRef = useRef(itemsDetected);
 
   useEffect(() => {
     onSketchGeneratedRef.current = onSketchGenerated;
   }, [onSketchGenerated]);
+
+  useEffect(() => {
+    onRealisticGeneratedRef.current = onRealisticGenerated;
+  }, [onRealisticGenerated]);
 
   useEffect(() => {
     itemsDetectedRef.current = itemsDetected;
@@ -195,6 +209,80 @@ export function ConceptCardsDeck({
       )
     );
   }, [batchSignature, generateSketchForIdea]);
+
+  // Auto pre-warm Realistic Finish for the currently viewed concept in parallel
+  // using Nano Banana 3 (with local/high-rated cache lookup first) so Blueprint opens instantaneously.
+  useEffect(() => {
+    if (!currentIdea) return;
+    const slug = currentIdea.slug?.trim().toLowerCase() || "";
+    if (!slug) return;
+    if (getLocalRealisticUrl(slug || currentIdea.title)) return;
+    if (currentIdea.realisticImage || generatedRealistics[slug]) return;
+
+    const cached = getHighRatedAssets(slug);
+    if (cached?.realisticImage) {
+      requestedRealisticSlugsRef.current.add(slug);
+      setGeneratedRealistics((prev) => ({ ...prev, [slug]: cached.realisticImage! }));
+      onRealisticGeneratedRef.current?.(slug, cached.realisticImage);
+      return;
+    }
+
+    const activeSketchForSlug =
+      getLocalSketchUrl(slug || currentIdea.title) ||
+      generatedSketches[slug] ||
+      currentIdea.sketchImage;
+
+    // Wait until sketch is ready if one is currently generating so image-to-image locks geometry cleanly
+    if (!activeSketchForSlug || pendingSlugs.has(slug)) return;
+    if (requestedRealisticSlugsRef.current.has(slug)) return;
+    requestedRealisticSlugsRef.current.add(slug);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+
+    const sketchInput = activeSketchForSlug.startsWith("data:")
+      ? [{ base64: activeSketchForSlug }]
+      : undefined;
+
+    fetch("/api/generate-visual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        slug,
+        mode: "realistic",
+        width: 896,
+        height: 672,
+        projectTitle: currentIdea.title,
+        materialVisualSpec: currentIdea.materialVisualSpec,
+        itemsDetected: itemsDetectedRef.current,
+        guidance: 5.0,
+        ...(sketchInput ? { inputImages: sketchInput } : {}),
+      }),
+    })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => ({}))) as {
+          imageUrl?: string;
+          imageDataUrl?: string;
+        };
+        const url = data.imageDataUrl || data.imageUrl;
+        if (res.ok && url) {
+          setGeneratedRealistics((prev) => ({ ...prev, [slug]: url }));
+          onRealisticGeneratedRef.current?.(slug, url);
+        }
+      })
+      .catch(() => {
+        // Silent pre-warm fallback — BlueprintCarousel can retry cleanly if needed
+      })
+      .finally(() => {
+        clearTimeout(timer);
+      });
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [currentIdea, generatedRealistics, generatedSketches, pendingSlugs]);
 
   if (!currentIdea) return null;
 
@@ -447,13 +535,18 @@ export function ConceptCardsDeck({
                 ) : (
                   <GeminiGradientLoader />
                 )}
+              </div>
 
-                <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm border border-[#DCE6E4]">
+              {/* Clean non-overlapping Difficulty & Build-Time Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
                   {currentIdea.difficulty}
                 </span>
-                <span className="pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm border border-[#DCE6E4]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
                   <Clock size={11} className="text-[#119DA4]" />
-                  {currentIdea.estimated_time_min} min
+                  {lang === "ar"
+                    ? `وقت البناء: ~${currentIdea.estimated_time_min} د`
+                    : `Build: ~${currentIdea.estimated_time_min} min`}
                 </span>
               </div>
 

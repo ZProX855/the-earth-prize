@@ -111,8 +111,10 @@ export interface DetectedWasteItem {
   dimensions_cm: string;
   width_cm?: number;
   height_cm?: number;
-  accent_color?: string;
+  depth_cm?: number;
+  geometry_features?: string;
   cap_color?: string;
+  accent_color?: string;
   estimated_weight_g: number;
 }
 
@@ -155,6 +157,7 @@ export interface BlueprintStepCard {
   pebbles_cm?: number;
   soil_cm?: number;
   show_discard?: boolean;
+  needsVisual?: boolean;
   visual_prompt?: string;
   step_image_url?: string;
   step_image_status?: "idle" | "generating" | "ready" | "error";

@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import {
+  checkBloodWorkerHealth,
   renderWithBloodWorker,
   type CompileBloodSceneInput,
 } from "@/lib/renderers/blood3D";
 
 export const maxDuration = 35;
+
+export async function GET() {
+  const health = await checkBloodWorkerHealth();
+  return NextResponse.json(health);
+}
 
 export async function POST(req: Request) {
   try {

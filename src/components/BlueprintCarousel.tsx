@@ -41,6 +41,7 @@ import {
   cacheHighRatedProjectAssets,
   getHighRatedAssets,
 } from "@/lib/savedLibrary";
+import { shouldStepGenerateVisual } from "@/lib/skills/circularEngineeringSkill";
 import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
 
 interface BlueprintCarouselProps {
@@ -254,8 +255,8 @@ export function BlueprintCarousel({
     [bpSlug, blueprint.sketchImage, blueprint.materialVisualSpec, blueprint.steps.length, stepCacheKeyFor]
   );
 
-  // SEQUENTIAL REFERENCE CHAINING:
-  // Step 1 intact material -> Step N passes Step N-1's URL as delta base (never inheriting its URL as Step N's output!)
+  // SEQUENTIAL REFERENCE CHAINING (skipping trivial non-visual checklist steps):
+  // Only steps with shouldStepGenerateVisual(step) === true trigger AI image generation.
   useEffect(() => {
     if (isSavedView || blueprint.stepImagesEnabled === false) return;
     if (chainStartedRef.current.has(blueprint.id)) return;
@@ -266,6 +267,9 @@ export function BlueprintCarousel({
       let prevImageUrl: string | undefined = undefined;
       for (const step of blueprint.steps) {
         if (cancelled) break;
+        if (!shouldStepGenerateVisual(step)) {
+          continue;
+        }
         const cacheKey = stepCacheKeyFor(step);
         const existing = stepImagesRef.current[cacheKey]?.url || step.step_image_url;
         if (existing) {
@@ -285,15 +289,12 @@ export function BlueprintCarousel({
     };
   }, [blueprint.id, blueprint.stepImagesEnabled, blueprint.steps, isSavedView, generateStepImageChained, stepCacheKeyFor]);
 
-  // Automatically pre-warm or fetch missing Realistic Finish at fast 1K tier
-  // (triggers when user enters Final Step OR taps Realistic Finish — zero duplicate requests)
+  // Automatically pre-warm missing Realistic Finish immediately on open at fast 1K tier
+  // (runs in parallel with visual steps with local/high-rated cache lookup first — zero extra wait)
   const localMatchedRealistic = getLocalRealisticUrl(
     bpSlug || blueprint.project_title
   );
-  const shouldLoadRealistic =
-    finishView === "realistic" ||
-    activeIndex === totalSteps - 1 ||
-    currentStep.card_type === "final";
+  const shouldLoadRealistic = !isSavedView || finishView === "realistic";
 
   useEffect(() => {
     if (!shouldLoadRealistic) return;
@@ -545,9 +546,12 @@ export function BlueprintCarousel({
   };
 
   const co2Kg = (blueprint.impact_metrics.co2_prevented_g / 1000).toFixed(2);
-  const readyCount = blueprint.steps.filter(
+  const visualSteps = blueprint.steps.filter((s) => shouldStepGenerateVisual(s));
+  const visualTotalCount = visualSteps.length;
+  const readyCount = visualSteps.filter(
     (s) => stepImages[stepCacheKeyFor(s)]?.status === "ready"
   ).length;
+  const currentStepNeedsVisual = shouldStepGenerateVisual(currentStep);
 
   return (
     <motion.div
@@ -580,7 +584,9 @@ export function BlueprintCarousel({
             </span>
             <span className="inline-flex items-center gap-1">
               <Clock size={13} className="text-[#119DA4]" />
-              {blueprint.estimated_time_min} min
+              {lang === "ar"
+                ? `وقت البناء: ~${blueprint.estimated_time_min} د`
+                : `Build: ~${blueprint.estimated_time_min} min`}
             </span>
           </div>
         </div>
@@ -611,7 +617,7 @@ export function BlueprintCarousel({
             ~{blueprint.impact_metrics.estimated_value_saved_egp} EGP
           </span>
           <span className="rounded-full border border-[#DCE6E4] bg-white px-3 py-1.5 text-[11px] font-bold text-[#114B5F]">
-            {readyCount}/{totalSteps}{" "}
+            {readyCount}/{visualTotalCount}{" "}
             {lang === "ar" ? "صور جاهزة" : "illustrations"}
           </span>
         </div>
@@ -663,30 +669,32 @@ export function BlueprintCarousel({
               className="h-full rounded-full bg-gradient-to-r from-[#119DA4] to-[#49974E]"
             />
           </div>
-          <div className="inline-flex shrink-0 items-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5 text-[10px] font-bold">
-            <button
-              type="button"
-              onClick={() => setStepRenderMode("2d")}
-              className={`rounded-full px-2.5 py-0.5 transition-colors ${
-                stepRenderMode === "2d"
-                  ? "bg-white text-[#114B5F] shadow-sm"
-                  : "text-[#4A6068]"
-              }`}
-            >
-              {lang === "ar" ? "رسم 2D" : "2D Sketch"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setStepRenderMode("3d")}
-              className={`rounded-full px-2.5 py-0.5 transition-colors ${
-                stepRenderMode === "3d"
-                  ? "bg-[#114B5F] text-[#C9FFE2] shadow-sm"
-                  : "text-[#4A6068]"
-              }`}
-            >
-              3D (Blood)
-            </button>
-          </div>
+          {currentStepNeedsVisual && (
+            <div className="inline-flex shrink-0 items-center rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5 text-[10px] font-bold">
+              <button
+                type="button"
+                onClick={() => setStepRenderMode("2d")}
+                className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                  stepRenderMode === "2d"
+                    ? "bg-white text-[#114B5F] shadow-sm"
+                    : "text-[#4A6068]"
+                }`}
+              >
+                {lang === "ar" ? "رسم 2D" : "2D Sketch"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setStepRenderMode("3d")}
+                className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                  stepRenderMode === "3d"
+                    ? "bg-[#114B5F] text-[#C9FFE2] shadow-sm"
+                    : "text-[#4A6068]"
+                }`}
+              >
+                3D (Blood)
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Active Step Card */}
@@ -709,74 +717,94 @@ export function BlueprintCarousel({
                   : "cursor-grab space-y-3.5 active:cursor-grabbing"
               }
             >
-              {/* Real Generated 4:3 Editorial Line-Art Illustration OR Experimental Blood 3D */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
-                {stepRenderMode === "3d" ? (
-                  <Blood3DPreview
-                    title={blueprint.project_title}
-                    visualArchetype={blueprint.visual_archetype}
-                    usedMaterials={blueprint.items_detected.map((i) => i.label)}
-                    materialVisualSpec={blueprint.materialVisualSpec}
-                    geometryInstruction={currentStep.instruction}
-                    referenceSketchImage={
-                      generatedPreviews.sketch ||
-                      blueprint.sketchImage ||
-                      getLocalSketchUrl(bpSlug || blueprint.project_title) ||
-                      undefined
-                    }
-                    stepCardType={currentStep.card_type}
-                    targetItems={currentStep.target_items}
-                    keepCm={currentStep.keep_cm}
-                  />
-                ) : currentStepImage.url ? (
-                  <div className="relative h-full w-full">
-                    {!loadedSrcs.has(currentStepImage.url) && (
-                      <div className="absolute inset-0">
-                        <GeminiGradientLoader />
-                      </div>
-                    )}
-                    <img
-                      src={currentStepImage.url}
-                      alt={`Step ${currentStep.step_number}: ${currentStep.title}`}
-                      onLoad={() => {
-                        const url = currentStepImage.url;
-                        if (!url) return;
-                        setLoadedSrcs((prev) => {
-                          if (prev.has(url)) return prev;
-                          const next = new Set(prev);
-                          next.add(url);
-                          return next;
-                        });
-                      }}
-                      className={`relative h-full w-full object-cover transition-opacity duration-500 ${
-                        loadedSrcs.has(currentStepImage.url) ? "opacity-100" : "opacity-0"
-                      }`}
+              {/* Checklist-only Step Banner OR 4:3 Illustration / Experimental Blood 3D */}
+              {!currentStepNeedsVisual && !currentStepImage.url ? (
+                <div className="flex items-start gap-3 rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7] p-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C9FFE2] text-[#49974E]">
+                    <CheckCircle2 size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-[#114B5F]">
+                      {lang === "ar"
+                        ? "خطوة تجهيز سريعة (قائمة تحقق)"
+                        : "Quick Prep Checklist"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#4A6068]">
+                      {lang === "ar"
+                        ? "لا تحتاج هذه الخطوة إلى رسم توضيحي — راجع المواد والأدوات بالأسفل ثم انتقل للخطوة التالية."
+                        : "No diagram needed for gathering or drying. Check your items below and swipe to start making."}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
+                  {stepRenderMode === "3d" ? (
+                    <Blood3DPreview
+                      title={blueprint.project_title}
+                      visualArchetype={blueprint.visual_archetype}
+                      usedMaterials={blueprint.items_detected.map((i) => i.label)}
+                      materialVisualSpec={blueprint.materialVisualSpec}
+                      geometryInstruction={currentStep.instruction}
+                      referenceSketchImage={
+                        generatedPreviews.sketch ||
+                        blueprint.sketchImage ||
+                        getLocalSketchUrl(bpSlug || blueprint.project_title) ||
+                        undefined
+                      }
+                      stepCardType={currentStep.card_type}
+                      targetItems={currentStep.target_items}
+                      keepCm={currentStep.keep_cm}
                     />
-                    <a
-                      href={currentStepImage.url}
-                      download={`${bpSlug || "blueprint"}-step-${currentStep.step_number}.png`}
-                      aria-label="Download step illustration"
-                      className="absolute bottom-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE6E4] bg-white/95 text-[#114B5F] shadow-sm hover:scale-105"
-                    >
-                      <Download size={14} />
-                    </a>
-                  </div>
-                ) : currentStepImage.status === "error" ? (
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-[#FAFDFC] px-5 text-center">
-                    <AlertTriangle size={22} className="mb-2 text-amber-600" />
-                    <button
-                      type="button"
-                      onClick={handleRegenerateCurrentStep}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
-                    >
-                      <RefreshCw size={12} />
-                      <span>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <GeminiGradientLoader />
-                )}
-              </div>
+                  ) : currentStepImage.url ? (
+                    <div className="relative h-full w-full">
+                      {!loadedSrcs.has(currentStepImage.url) && (
+                        <div className="absolute inset-0">
+                          <GeminiGradientLoader />
+                        </div>
+                      )}
+                      <img
+                        src={currentStepImage.url}
+                        alt={`Step ${currentStep.step_number}: ${currentStep.title}`}
+                        onLoad={() => {
+                          const url = currentStepImage.url;
+                          if (!url) return;
+                          setLoadedSrcs((prev) => {
+                            if (prev.has(url)) return prev;
+                            const next = new Set(prev);
+                            next.add(url);
+                            return next;
+                          });
+                        }}
+                        className={`relative h-full w-full object-cover transition-opacity duration-500 ${
+                          loadedSrcs.has(currentStepImage.url) ? "opacity-100" : "opacity-0"
+                        }`}
+                      />
+                      <a
+                        href={currentStepImage.url}
+                        download={`${bpSlug || "blueprint"}-step-${currentStep.step_number}.png`}
+                        aria-label="Download step illustration"
+                        className="absolute bottom-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE6E4] bg-white/95 text-[#114B5F] shadow-sm hover:scale-105"
+                      >
+                        <Download size={14} />
+                      </a>
+                    </div>
+                  ) : currentStepImage.status === "error" ? (
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-[#FAFDFC] px-5 text-center">
+                      <AlertTriangle size={22} className="mb-2 text-amber-600" />
+                      <button
+                        type="button"
+                        onClick={handleRegenerateCurrentStep}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#114B5F] px-3.5 py-1.5 text-[11px] font-bold text-[#C9FFE2]"
+                      >
+                        <RefreshCw size={12} />
+                        <span>{lang === "ar" ? "إعادة المحاولة" : "Retry"}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <GeminiGradientLoader />
+                  )}
+                </div>
+              )}
 
               {/* Title + Materials */}
               <div>
@@ -877,26 +905,32 @@ export function BlueprintCarousel({
 
               {/* Regenerate Active Step + Next/Prev Hint */}
               <div className="flex items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  disabled={currentStepImage.status === "generating"}
-                  onClick={handleRegenerateCurrentStep}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-1.5 text-[11px] font-bold text-[#114B5F] transition-colors hover:border-[#119DA4] hover:bg-[#C9FFE2]/40 disabled:opacity-55"
-                >
-                  <RefreshCw
-                    size={12}
-                    className={`text-[#119DA4] ${currentStepImage.status === "generating" ? "animate-spin" : ""}`}
-                  />
-                  <span>
-                    {currentStepImage.status === "generating"
-                      ? lang === "ar"
-                        ? "جاري…"
-                        : "Drawing…"
-                      : lang === "ar"
-                        ? "إعادة رسم الخطوة"
-                        : "Regenerate Step"}
+                {currentStepNeedsVisual ? (
+                  <button
+                    type="button"
+                    disabled={currentStepImage.status === "generating"}
+                    onClick={handleRegenerateCurrentStep}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-1.5 text-[11px] font-bold text-[#114B5F] transition-colors hover:border-[#119DA4] hover:bg-[#C9FFE2]/40 disabled:opacity-55"
+                  >
+                    <RefreshCw
+                      size={12}
+                      className={`text-[#119DA4] ${currentStepImage.status === "generating" ? "animate-spin" : ""}`}
+                    />
+                    <span>
+                      {currentStepImage.status === "generating"
+                        ? lang === "ar"
+                          ? "جاري…"
+                          : "Drawing…"
+                        : lang === "ar"
+                          ? "إعادة رسم الخطوة"
+                          : "Regenerate Step"}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-semibold text-[#4A6068]">
+                    {lang === "ar" ? "خطوة تحضيرية" : "Prep step"}
                   </span>
-                </button>
+                )}
 
                 {activeIndex < totalSteps - 1 && (
                   <button

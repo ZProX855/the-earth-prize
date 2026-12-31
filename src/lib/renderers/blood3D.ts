@@ -1059,6 +1059,69 @@ export function compileBloodSceneSpec(
   };
 }
 
+export interface BloodHealthResult {
+  ok: boolean;
+  workerConnected: boolean;
+  mode:
+    | "blood-http-worker"
+    | "blood-worker-unreachable"
+    | "blood-worker-unconfigured";
+  error?: string;
+}
+
+/**
+ * Fast 5-second health check against `${BLOOD_API_URL}/health`
+ * so sleeping Back4app free-tier containers fail fast cleanly before showing a heavy loader.
+ */
+export async function checkBloodWorkerHealth(): Promise<BloodHealthResult> {
+  const bloodUrl = process.env.BLOOD_API_URL?.trim().replace(/\/+$/, "");
+  if (!bloodUrl) {
+    return {
+      ok: false,
+      workerConnected: false,
+      mode: "blood-worker-unconfigured",
+    };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const apiKey = process.env.BLOOD_API_KEY?.trim();
+    const res = await fetch(`${bloodUrl}/health`, {
+      method: "GET",
+      headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : undefined,
+      signal: controller.signal,
+    });
+    if (res.ok) {
+      return {
+        ok: true,
+        workerConnected: true,
+        mode: "blood-http-worker",
+      };
+    }
+    return {
+      ok: false,
+      workerConnected: false,
+      mode: "blood-worker-unreachable",
+      error: `Worker health returned HTTP ${res.status}.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      workerConnected: false,
+      mode: "blood-worker-unreachable",
+      error:
+        err instanceof Error && err.name === "AbortError"
+          ? "Worker health check timed out after 5s (container sleeping)."
+          : err instanceof Error
+            ? err.message
+            : "Blood 3D worker unreachable.",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface BloodRenderResult {
   ok: boolean;
   provider: "anomalyco/blood";

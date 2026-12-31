@@ -18,6 +18,7 @@ import {
   buildBlueprintSkillPrompt,
   buildLockedPartSpec,
   buildStepDeltaEditPrompt,
+  shouldStepGenerateVisual,
 } from "@/lib/skills/circularEngineeringSkill";
 import { ZERO_TEXT_RULE } from "@/lib/styleReferences";
 import type {
@@ -172,20 +173,18 @@ NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design sp
 Create a KID-FRIENDLY, ULTRA-CLEAR STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
 Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}
 
-CONCISE STEP COUNT RULE (STRICTLY 5 TO 7 STEPS MAX — NEVER bloat into 8+ steps):
-Combine small prep motions into clean logical milestones so there are strictly 5, 6, or 7 cards total, EACH with a visibly distinct physical state:
-- Step 1 ("inventory"): Gather intact, uncut, unmarked starting material ONLY (e.g., 1x flat corrugated cardboard sheet or intact uncut bottles — zero marker lines, zero cuts).
-- Step 2 ("measure_mark"): Draw clear straight #114B5F marker cut/fold lines directly on the intact sheet/part with exact cm measurements (NO scissors, ZERO text/numbers).
-- Step 3 ("cut_prep"): Separate cut strips, halved pieces, or punched holes/slots laid neatly side-by-side (include keep_cm, discard_cm, show_discard: true — visibly cut apart!).
-- Step 4 ("assembly" / "punch_hole"): Show 2–3 cut pieces mid-assembly sliding together perpendicularly at 90 degrees through their half-slots (or joining into the base frame).
-- Step 5–6 ("glue_cure" / "final"): Complete cross-slotted / finished build matching the exact target design; check finger safety and stability.
+CONCISE STEP COUNT & IMAGE BUDGET RULE (STRICTLY 5 TO 6 STEPS MAX):
+Combine prep steps cleanly and set "needsVisual" honestly so AI image credits are spent ONLY on real physical transformations:
+- Step 1 ("inventory", needsVisual: false): Gather and rinse/dry intact starting material (text checklist only, NO AI image needed).
+- Step 2 ("measure_mark", needsVisual: true): Draw straight marker lines on the exact uploaded object with cm measurements.
+- Step 3 ("cut_prep" / "punch_hole", needsVisual: true): Cut slots/notches or poke drainage holes (include keep_cm, discard_cm, show_discard).
+- Step 4 ("assembly" / "fill_soil" / "glue_cure", needsVisual: true): Fit pieces/dividers or add soil/drain layer cleanly (or if glue-cure wait, set needsVisual: false).
+- Step 5–6 ("final", needsVisual: true): Completed working build with real items inside, checking smooth edges and stability.
 
-CRITICAL VISUAL_PROMPT RULE (required on EVERY step):
+CRITICAL VISUAL_PROMPT RULE (for every needsVisual: true step):
 Write a detailed, exact "visual_prompt" in English matching this exact editorial line-art catalog template:
-"Single isolated illustration of [exact step action matching locked bottleSpec], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view. ${ZERO_TEXT_RULE} 4:3 composition."
-- Step 1 MUST show intact, uncut, un-holed parts ONLY.
-- Step 2 & Step 3 MUST depict ONLY ONE single clean isolated part being marked or cut — NEVER show the finished multi-part wall organizer or premature seeds/plants.
-- NEVER ask the image to draw dashed measurement guides, arrows, numbers, or cm labels — ALL measurements are rendered strictly as UI pills below the image!
+"Single isolated illustration of [exact step action matching locked bottleSpec — NEVER invent a 4-compartment grid on an open single tray or add stray green/beige blocks], clean uniform #114B5F dark-teal strokes, subtle #119DA4 teal, #49974E botanical green, and #E8D8C3 kraft flat accents on a crisp #FAFDFC warm-white background, isometric 3/4 view. ${ZERO_TEXT_RULE} 4:3 composition."
+- NEVER bake numbers, cm text, dashed measurement guides, arrows, or labels like 'TRAY 1' inside images!
 
 MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
 1) Total steps array length MUST be between 5 and 7 inclusive.
@@ -226,6 +225,7 @@ Return STRICT COMPACT JSON:
       "title": string,
       "target_items": string[],
       "instruction": string,
+      "needsVisual": boolean,
       "visual_prompt": string,
       "cut_or_action_label": string,
       "total_cm": number,
@@ -300,6 +300,7 @@ Return STRICT COMPACT JSON:
         title?: string;
         target_items?: string[];
         instruction?: string;
+        needsVisual?: boolean;
         visual_prompt?: string;
         cut_or_action_label?: string;
         total_cm?: number;
@@ -549,6 +550,13 @@ ${JSON.stringify(parsed)}`;
       const soilCm = Number(step.soil_cm);
 
       const rawStepsLen = (parsed.steps ?? []).length;
+      const needsVisual = shouldStepGenerateVisual({
+        card_type: cardType,
+        title: step.title,
+        instruction: step.instruction,
+        needsVisual:
+          typeof step.needsVisual === "boolean" ? step.needsVisual : undefined,
+      });
 
       return {
         step_number: step.step_number ?? index + 1,
@@ -556,18 +564,21 @@ ${JSON.stringify(parsed)}`;
         title: step.title || `Step ${index + 1}`,
         target_items: Array.isArray(step.target_items) ? step.target_items : [],
         instruction: step.instruction || "",
-        visual_prompt: buildStepDeltaEditPrompt({
-          stepNum: step.step_number ?? index + 1,
-          totalSteps: rawStepsLen || 6,
-          cardType,
-          title: step.title,
-          instruction: step.instruction,
-          rawPrompt: step.visual_prompt,
-          targetItems: Array.isArray(step.target_items) ? step.target_items : [],
-          bottleSpec: lockedBottleSpec,
-          hasPrevStepImage: index > 0,
-          hasTargetSketch: index === (rawStepsLen || 6) - 1,
-        }),
+        needsVisual,
+        visual_prompt: needsVisual
+          ? buildStepDeltaEditPrompt({
+              stepNum: step.step_number ?? index + 1,
+              totalSteps: rawStepsLen || 6,
+              cardType,
+              title: step.title,
+              instruction: step.instruction,
+              rawPrompt: step.visual_prompt,
+              targetItems: Array.isArray(step.target_items) ? step.target_items : [],
+              bottleSpec: lockedBottleSpec,
+              hasPrevStepImage: index > 0,
+              hasTargetSketch: index === (rawStepsLen || 6) - 1,
+            })
+          : undefined,
         cut_or_action_label:
           step.cut_or_action_label || step.title || `Step ${index + 1}`,
         total_cm: Number.isFinite(totalCm) && totalCm > 0 ? totalCm : undefined,
