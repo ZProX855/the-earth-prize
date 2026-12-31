@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import type { AppLanguage } from "@/lib/i18n";
 import { SPRING_SHEET } from "@/lib/motion";
@@ -204,7 +205,7 @@ export function BuildProofModal({
   );
   const remainingPts = Math.max(0, PRIZE_UNLOCK_POINTS - totalAfterAward);
 
-  return (
+  const modalBody = (
     <>
       <AnimatePresence>
         {open && (
@@ -212,7 +213,7 @@ export function BuildProofModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] flex items-end justify-center bg-[#114B5F]/50 backdrop-blur-md sm:items-center sm:p-4"
+            className="fixed inset-0 z-[110] flex items-end justify-center bg-[#114B5F]/55 backdrop-blur-md sm:items-center sm:p-4"
             onClick={handleClose}
           >
             <motion.div
@@ -496,4 +497,7 @@ export function BuildProofModal({
       />
     </>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(modalBody, document.body);
 }

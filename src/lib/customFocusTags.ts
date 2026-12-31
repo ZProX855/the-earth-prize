@@ -245,27 +245,27 @@ const SEMANTIC_EXPANSION_GROUPS: Array<{
   },
   {
     triggers: ["phone stand", "phone holder", "mobile stand", "حامل هاتف", "حامل موبايل"],
-    keywords: ["phone", "smartphone", "dock", "charging", "amplifier", "acoustic", "easel", "rubber band", "wall pocket"],
+    keywords: ["phone", "smartphone", "mobile", "acoustic amplifier", "charging tray", "phone dock"],
   },
   {
     triggers: ["laptop stand", "laptop riser", "حامل لابتوب"],
-    keywords: ["laptop", "riser", "monitor", "shelf", "bridge", "ventilated", "tablet easel", "desk"],
+    keywords: ["laptop", "notebook riser", "laptop riser"],
   },
   {
     triggers: ["tablet stand", "ipad stand", "tablet holder", "حامل تابلت"],
-    keywords: ["tablet", "easel", "stand", "laptop", "phone", "dock"],
+    keywords: ["tablet", "ipad", "tablet easel"],
   },
   {
     triggers: ["headphone stand", "headset holder", "حامل سماعات"],
-    keywords: ["headphone", "cantilever", "saddle", "pedestal", "audio", "watch"],
+    keywords: ["headphone", "headset", "earphone stand"],
   },
   {
-    triggers: ["monitor shelf", "screen shelf", "رف شاشة"],
-    keywords: ["monitor", "shelf", "riser", "bridge", "laptop", "desk"],
+    triggers: ["monitor shelf", "screen shelf", "monitor riser", "رف شاشة"],
+    keywords: ["monitor", "monitor shelf", "screen riser"],
   },
   {
-    triggers: ["watch stand", "jewelry holder", "watch holder", "حامل ساعة"],
-    keywords: ["watch", "wristwatch", "jewelry", "valet", "bracelet", "ring", "earring", "bar"],
+    triggers: ["watch stand", "watch holder", "حامل ساعة"],
+    keywords: ["watch", "wristwatch", "bracelet stand"],
   },
   {
     triggers: ["cable organizer", "cord organizer", "wire organizer", "cable holder", "منظم أسلاك", "منظم اسلاك"],
@@ -343,9 +343,34 @@ export function expandSemanticKeywords(tags: string[]): string[] {
   return Array.from(expanded);
 }
 
+const GENERIC_TAG_STOPWORDS = new Set([
+  "stand",
+  "holder",
+  "organizer",
+  "storage",
+  "box",
+  "tray",
+  "rack",
+  "shelf",
+  "case",
+  "kit",
+  "set",
+  "utility",
+  "mini",
+  "desk",
+  "wall",
+  "home",
+  "item",
+  "pod",
+  "cup",
+  "dock",
+]);
+
 /**
- * Scores a catalog idea entry against active user focus tags using both
- * exact/token matching AND semantic intent expansion.
+ * Scores a catalog idea entry against active user focus tags using STRICT
+ * intent matching for specific tags (e.g. "Laptop Stand" never hits Tablet Easel,
+ * Monitor Shelf, or Wall Shelf) while keeping broad umbrella tags (e.g. "Device Holder")
+ * semantically expansive.
  */
 export function scoreIdeaAgainstFocusTags(
   candidateText: {
@@ -360,58 +385,80 @@ export function scoreIdeaAgainstFocusTags(
   const cleanTags = normalizeFocusTags(tags);
   if (cleanTags.length === 0) return 0;
 
-  const haystack = [
-    candidateText.slug.replace(/[-_]+/g, " "),
-    candidateText.title,
-    candidateText.description,
-    candidateText.category,
-    candidateText.archetype.replace(/[-_]+/g, " "),
-  ]
-    .join(" ")
-    .toLowerCase();
+  const titleLower = candidateText.title.toLowerCase();
+  const slugWords = candidateText.slug.replace(/[-_]+/g, " ").toLowerCase();
+  const primaryHaystack = `${slugWords} ${titleLower}`;
+  const fullHaystack = [
+    slugWords,
+    titleLower,
+    candidateText.description.toLowerCase(),
+    candidateText.category.toLowerCase(),
+    candidateText.archetype.replace(/[-_]+/g, " ").toLowerCase(),
+  ].join(" ");
 
   let score = 0;
 
   for (const tag of cleanTags) {
     const lower = tag.toLowerCase();
-    // Direct phrase hit gets highest boost
-    if (candidateText.title.toLowerCase().includes(lower)) {
-      score += 120;
-    } else if (haystack.includes(lower)) {
-      score += 85;
-    } else {
-      const tokens = lower.split(/[\s/&+]+/).filter((t) => t.length >= 3);
-      let tokenHits = 0;
-      for (const tok of tokens) {
-        if (haystack.includes(tok)) tokenHits += 1;
+    const matchedGroup = SEMANTIC_EXPANSION_GROUPS.find((group) =>
+      group.triggers.some((tr) => lower === tr || lower.includes(tr))
+    );
+
+    if (matchedGroup) {
+      // Exact phrase in title/slug gets top score
+      if (titleLower.includes(lower) || slugWords.includes(lower)) {
+        score += 140;
       }
-      if (tokenHits > 0) {
-        score += tokenHits * 38;
-        if (tokenHits === tokens.length && tokens.length >= 2) {
-          score += 30;
+      // Require semantic keyword match in TITLE/SLUG (never weak description-only hits)
+      let primaryHits = 0;
+      for (const kw of matchedGroup.keywords) {
+        if (primaryHaystack.includes(kw)) {
+          primaryHits += 1;
         }
       }
+      if (primaryHits > 0) {
+        score += 90 + primaryHits * 25;
+      }
+      continue;
     }
 
-    // Semantic group expansion hits
-    for (const group of SEMANTIC_EXPANSION_GROUPS) {
-      const triggered = group.triggers.some(
-        (tr) => lower.includes(tr) || tr.includes(lower)
-      );
-      if (!triggered) continue;
-      let groupHits = 0;
-      for (const kw of group.keywords) {
-        if (haystack.includes(kw)) {
-          groupHits += 1;
-        }
-      }
-      if (groupHits > 0) {
-        score += Math.min(90, 45 + groupHits * 15);
+    // Free-text custom tag: require exact phrase OR all meaningful non-stopword tokens!
+    if (titleLower.includes(lower) || slugWords.includes(lower)) {
+      score += 130;
+      continue;
+    }
+    if (fullHaystack.includes(lower)) {
+      score += 95;
+      continue;
+    }
+
+    const meaningfulTokens = lower
+      .split(/[\s/&+]+/)
+      .filter((t) => t.length >= 3 && !GENERIC_TAG_STOPWORDS.has(t));
+    if (meaningfulTokens.length > 0) {
+      const titleHits = meaningfulTokens.filter((tok) =>
+        primaryHaystack.includes(tok)
+      ).length;
+      if (titleHits === meaningfulTokens.length) {
+        score += 80 + titleHits * 20;
       }
     }
   }
 
   return score;
+}
+
+export function isStrictTagMatch(
+  candidateText: {
+    slug: string;
+    title: string;
+    description: string;
+    category: string;
+    archetype: string;
+  },
+  tags: string[]
+): boolean {
+  return scoreIdeaAgainstFocusTags(candidateText, tags) > 0;
 }
 
 /**

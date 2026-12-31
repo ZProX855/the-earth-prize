@@ -151,10 +151,13 @@ export async function POST(req: Request) {
 
     const selectionRuleBlock =
       customTags.length > 0
-        ? `User Custom Focus Tags: ${customTags.map((t) => `"${t}"`).join(", ")} (related semantic concepts: ${expandedKeywords.slice(0, 14).join(", ")}).
-Suggest 3 UNIQUE, genuinely useful, physically feasible ideas matching this user intent using the detected waste material(s):
-- Prefer matching slugs from our verified catalog whenever they genuinely fit the tag and material: ${catalogSlugIndex}.
-- If fewer than 3 catalog slugs match the requested tag, invent fresh custom ideas with clean slug names prefixed by "custom-" (e.g. "custom-compact-phone-cradle"), setting "extra_needed" if extra cardboard/rubber bands/clips are required for structural strength or size.`
+        ? `STRICT USER FOCUS TAG(S): ${customTags.map((t) => `"${t}"`).join(", ")} (related terms: ${expandedKeywords.slice(0, 12).join(", ")}).
+CRITICAL STRICT INTENT RULE:
+- ALL 3 ideas MUST genuinely be ${customTags.join(" / ")} builds!
+- NEVER substitute unrelated items (for example, if the user asked for "Laptop Stand", DO NOT return a Tablet Easel, Monitor Shelf, or Wall Shelf!).
+- Reuse a catalog slug ONLY if that slug strictly IS a ${customTags[0]} (${catalogSlugIndex}).
+- For every remaining slot (up to 3 total), INVENT fresh, distinct, structurally clever ${customTags[0]} designs prefixed with "custom-" (e.g., for Laptop Stand: 1) Slotted A-Frame Riser, 2) Twin-Box Elevated Wedge Stand, 3) Interlocking Cross-Brace Cooling Stand).
+- If the scanned item is smaller than needed for a real ${customTags[0]}, set "extra_needed" clearly (e.g. "extra cardboard sheet").`
         : `Suggest 3 UNIQUE, physically feasible concept slugs from our verified catalog ONLY:
 ${catalogSlugIndex}`;
 
@@ -640,8 +643,10 @@ Return STRICT COMPACT JSON ONLY:
       };
     });
 
-    // Hybrid merge: fill remaining slots under Custom Focus with live Vertex AI custom ideas first,
-    // then remaining general catalog ideas only if still under 3.
+    // Hybrid merge:
+    // - Under Custom Focus: STRICTLY keep matching catalog entries + live Vertex AI custom ideas for that exact tag.
+    //   NEVER pad with unrelated pre-made catalog images (like Tablet Easel / Wall Shelf for Laptop Stand)!
+    // - Under Auto mode: fill from remaining topCompatible catalog entries.
     const ideas: ConceptIdea[] = [...catalogIdeas];
     if (customTags.length > 0 && ideas.length < 3) {
       for (const customIdea of customAiIdeas) {
@@ -649,9 +654,7 @@ Return STRICT COMPACT JSON ONLY:
         if (ideas.some((i) => i.slug === customIdea.slug)) continue;
         ideas.push(customIdea);
       }
-    }
-
-    if (ideas.length < 3) {
+    } else if (customTags.length === 0 && ideas.length < 3) {
       const remainingPool = topCompatible.filter(
         (c) => !ideas.some((i) => i.slug === c.entry.slug)
       );

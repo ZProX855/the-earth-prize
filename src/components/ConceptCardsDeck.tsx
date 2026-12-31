@@ -341,6 +341,7 @@ export function ConceptCardsDeck({
             sizeSanityNote={sizeSanityNote}
             isLoading={isRefreshing}
             showApplyButton
+            defaultExpanded={false}
             layoutIdPrefix="deck-focus"
             t={t}
             lang={lang}

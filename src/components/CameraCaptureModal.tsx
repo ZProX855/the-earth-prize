@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { AppLanguage } from "@/lib/i18n";
 import { SPRING_SHEET } from "@/lib/motion";
 
@@ -42,6 +43,7 @@ export function CameraCaptureModal({
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
+  const isClient = typeof document !== "undefined";
 
   const stopTracks = useCallback(() => {
     const stream = streamRef.current;
@@ -211,23 +213,23 @@ export function CameraCaptureModal({
     setFacingMode((prev) => (prev === "environment" ? "user" : "environment"));
   };
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {open && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0B2A36]/80 backdrop-blur-md sm:items-center sm:p-4"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0B2A36]/85 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-md sm:p-4"
           onClick={handleClose}
         >
           <motion.div
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
+            initial={{ y: 32, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0, scale: 0.98 }}
+            exit={{ y: 32, opacity: 0, scale: 0.98 }}
             transition={SPRING_SHEET}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[430px] overflow-hidden rounded-t-[32px] bg-[#0F2C38] text-white shadow-2xl sm:rounded-[32px]"
+            className="no-scrollbar max-h-[94dvh] w-full max-w-[430px] overflow-y-auto rounded-[28px] bg-[#0F2C38] text-white shadow-2xl sm:rounded-[32px]"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 pb-3 pt-4">
@@ -402,4 +404,7 @@ export function CameraCaptureModal({
       )}
     </AnimatePresence>
   );
+
+  if (!isClient) return null;
+  return createPortal(modalContent, document.body);
 }

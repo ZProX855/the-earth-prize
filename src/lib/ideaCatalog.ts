@@ -780,10 +780,14 @@ export function selectTopCatalogCandidates(
   const creativeExtraPredicate = (c: ScoredCatalogCandidate) => c.requiresExtra;
 
   if (customTags.length > 0) {
-    // When Custom Focus tags are active, prioritize strong semantic matches first!
+    // STRICT INTENT GATE: When Custom Focus tags are active, return ONLY strictly matching
+    // catalog entries — NEVER pad with unrelated pre-made images (e.g. Wall Shelf for Laptop Stand)!
     tryPick((c) => c.tagMatchScore > 0, true, false);
     if (picked.length < limit) tryPick((c) => c.tagMatchScore > 0, false, false);
-  } else if (limit === 3) {
+    return picked;
+  }
+
+  if (limit === 3) {
     // Balanced 3-concept mix for Auto mode:
     // 1) Top solo-item build (✓ Uses only your item)
     // 2) Up to 2 creative multi-unit / extra-material builds

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   Compass,
+  Pencil,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -26,6 +27,7 @@ interface CustomFocusPanelProps {
   sizeSanityNote?: string | null;
   isLoading?: boolean;
   showApplyButton?: boolean;
+  defaultExpanded?: boolean;
   layoutIdPrefix?: string;
   t: Translations;
   lang: AppLanguage;
@@ -39,11 +41,14 @@ export function CustomFocusPanel({
   sizeSanityNote,
   isLoading = false,
   showApplyButton = false,
+  defaultExpanded = false,
   layoutIdPrefix = "focus-mode",
   t,
   lang,
 }: CustomFocusPanelProps) {
-  const [isCustomOpen, setIsCustomOpen] = useState(activeTags.length > 0);
+  const [isCustomOpen, setIsCustomOpen] = useState(
+    defaultExpanded && activeTags.length > 0
+  );
   const [inputText, setInputText] = useState("");
   const [showAllPresets, setShowAllPresets] = useState(false);
 
@@ -111,58 +116,110 @@ export function CustomFocusPanel({
   };
 
   const modeIsCustom = isCustomOpen || normalizedActive.length > 0;
+  const showCollapsedTagBar = !isCustomOpen && normalizedActive.length > 0;
 
   return (
     <div className="space-y-2.5">
-      {/* Auto Ideas vs Choose What to Build Toggle */}
-      <div className="grid grid-cols-2 gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-1">
-        <button
-          type="button"
-          onClick={handleSwitchToAuto}
-          className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-bold transition-colors ${
-            !modeIsCustom ? "text-[#114B5F]" : "text-[#4A6068]"
-          }`}
-        >
-          {!modeIsCustom && (
-            <motion.span
-              layoutId={`${layoutIdPrefix}-toggle-pill`}
-              transition={SPRING_UI}
-              className="absolute inset-0 rounded-full bg-white shadow-[0_3px_10px_rgba(17,75,95,0.08)]"
-            />
-          )}
-          <Compass size={13} className="relative z-10 shrink-0 text-[#49974E]" />
-          <span className="relative z-10 whitespace-nowrap">
-            {t.studio.focus.autoIdeas}
-          </span>
-        </button>
+      {/* Compact single-row bar when tags are applied and drawer is collapsed */}
+      {showCollapsedTagBar ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC] px-3 py-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            {normalizedActive.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-1 rounded-full border border-[#119DA4]/40 bg-[#C9FFE2] px-2.5 py-1 text-[11px] font-bold text-[#114B5F]"
+              >
+                <span className="truncate">{tag}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveTag(tag)}
+                  aria-label={`Remove ${tag}`}
+                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#114B5F]/15 text-[#114B5F] transition-colors hover:bg-[#114B5F] hover:text-white"
+                >
+                  <X size={10} />
+                </button>
+              </span>
+            ))}
+          </div>
 
-        <button
-          type="button"
-          onClick={handleSwitchToCustom}
-          className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-bold transition-colors ${
-            modeIsCustom ? "text-[#114B5F]" : "text-[#4A6068]"
-          }`}
-        >
-          {modeIsCustom && (
-            <motion.span
-              layoutId={`${layoutIdPrefix}-toggle-pill`}
-              transition={SPRING_UI}
-              className="absolute inset-0 rounded-full bg-[#C9FFE2] shadow-[0_3px_10px_rgba(17,75,95,0.08)]"
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsCustomOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-white px-2.5 py-1 text-[11px] font-bold text-[#114B5F] transition-colors hover:border-[#119DA4]/50"
+            >
+              <Pencil size={11} className="text-[#119DA4]" />
+              <span>{lang === "ar" ? "تعديل" : "Edit"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSwitchToAuto}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold text-[#4A6068] hover:text-[#114B5F]"
+            >
+              <RotateCcw size={11} />
+              <span>{lang === "ar" ? "مسح" : "Clear"}</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* Auto vs Customize Toggle */
+        <div className="grid grid-cols-2 gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-1">
+          <button
+            type="button"
+            onClick={handleSwitchToAuto}
+            className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+              !modeIsCustom ? "text-[#114B5F]" : "text-[#4A6068]"
+            }`}
+          >
+            {!modeIsCustom && (
+              <motion.span
+                layoutId={`${layoutIdPrefix}-toggle-pill`}
+                transition={SPRING_UI}
+                className="absolute inset-0 rounded-full bg-white shadow-[0_3px_10px_rgba(17,75,95,0.08)]"
+              />
+            )}
+            <Compass size={13} className="relative z-10 shrink-0 text-[#49974E]" />
+            <span className="relative z-10 whitespace-nowrap">
+              {t.studio.focus.autoIdeas}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSwitchToCustom}
+            className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+              modeIsCustom ? "text-[#114B5F]" : "text-[#4A6068]"
+            }`}
+          >
+            {modeIsCustom && (
+              <motion.span
+                layoutId={`${layoutIdPrefix}-toggle-pill`}
+                transition={SPRING_UI}
+                className="absolute inset-0 rounded-full bg-[#C9FFE2] shadow-[0_3px_10px_rgba(17,75,95,0.08)]"
+              />
+            )}
+            <SlidersHorizontal
+              size={13}
+              className="relative z-10 shrink-0 text-[#119DA4]"
             />
-          )}
-          <SlidersHorizontal
-            size={13}
-            className="relative z-10 shrink-0 text-[#119DA4]"
-          />
-          <span className="relative z-10 whitespace-nowrap">
-            {t.studio.focus.customFocus}
-          </span>
-        </button>
-      </div>
+            <span className="relative z-10 whitespace-nowrap">
+              {t.studio.focus.customFocus}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Compact size sanity note even when collapsed */}
+      {showCollapsedTagBar && sizeSanityNote && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-snug text-amber-900">
+          <AlertCircle size={13} className="mt-0.5 shrink-0 text-amber-700" />
+          <span>{sizeSanityNote}</span>
+        </div>
+      )}
 
       {/* Inline Custom Tag Steering Drawer */}
       <AnimatePresence initial={false}>
-        {modeIsCustom && (
+        {isCustomOpen && (
           <motion.div
             key="custom-focus-drawer"
             initial={{ opacity: 0, height: 0 }}
@@ -292,7 +349,11 @@ export function CustomFocusPanel({
                     type="button"
                     whileTap={{ scale: 0.97 }}
                     disabled={isLoading || normalizedActive.length === 0}
-                    onClick={() => onApplyTags(normalizedActive)}
+                    onClick={() => {
+                      setIsCustomOpen(false);
+                      setInputText("");
+                      onApplyTags(normalizedActive);
+                    }}
                     className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#49974E] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_20px_rgba(73,151,78,0.22)] disabled:opacity-45"
                   >
                     <span className="truncate whitespace-nowrap">
