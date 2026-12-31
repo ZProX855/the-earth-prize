@@ -61,16 +61,18 @@ export async function critiqueGeneratedImage(
 
   const hasComparison = Boolean(prevImg && (input.stepNumber ?? 1) >= 2);
 
-  const systemInstruction = `Strict Visual QA Inspector for Circular Blueprint Studio.
+  const systemInstruction = `Strict Visual QA & Physical Scale Inspector for Circular Blueprint Studio.
 Inspect IMAGE 1 (the newly generated ${input.mode === "realistic" ? "studio photograph" : input.mode === "step" ? `Step ${input.stepNumber ?? ""} illustration` : "editorial 2D sketch"}).
 ${hasComparison ? "IMAGE 2 is the previous step (Step N-1) for duplicate/continuity comparison." : ""}
-Verify ALL 3 gates strictly:
+Verify ALL 4 gates strictly:
 1) ACTION FIDELITY: Does IMAGE 1 clearly depict "${input.expectedAction}" using ONLY "${input.materialSpec || "the specified material"}"?
    ${input.cardType === "measure_mark" || input.stepNumber === 2 ? "- Because this is the Marking step, IMAGE 1 MUST visibly show drawn guide/mark lines on the uncut material and NO scissors." : ""}
    ${input.cardType === "cut_prep" ? "- Because this is the Cutting step, IMAGE 1 MUST visibly show separated/cut parts or slots/holes — NOT intact uncut sheets." : ""}
    ${input.cardType === "assembly" ? "- Because this is the Assembly step, IMAGE 1 MUST visibly show parts joining/interlocking together." : ""}
-2) ZERO DEFECTS & ZERO TEXT: Reject immediately if IMAGE 1 contains baked-in text, numbers, "cm" labels, part callout tags like "TRAY 1" or "BOTTLE 1", dimension arrows, dashed measurement callout labels, floating leaves/scraps, stray random green/beige blocks, hallucinated 4-compartment grids when materialSpec states NO compartments, giant melted glue blobs, upside-down fused objects, or background clutter.
-3) NO STEP DUPLICATION: ${hasComparison ? "Reject if IMAGE 1 looks nearly identical / unchanged compared to IMAGE 2 (Step N-1)." : "Check that all parts look structurally coherent and grounded."}
+2) SILHOUETTE & THIN-WALL FIDELITY: If materialSpec describes a thin-walled thermoformed black plastic tray (rounded corners, flared outward top rim/lip, waffle/grid-embossed floor), REJECT if IMAGE 1 draws thick brick-like walls, sharp 90-degree wooden/cardboard crate corners, or unauthorized 4-compartment grid walls.
+3) REAL-WORLD SCALE REALISM: Check proportions against the physical dimensions in materialSpec (e.g. ~8.8 x 11.2 x 2.5 cm). REJECT if real-world items are shrunk to absurd doll-house miniature scale (e.g., a tiny miniature terracotta pot surrounded by 40–50 tiny pebbles inside a small 11 cm tray!). Contents MUST match true human/object scale.
+4) ZERO DEFECTS & ZERO TEXT: Reject immediately if IMAGE 1 contains baked-in text, numbers, "cm" labels, part callout tags like "TRAY 1" or "BOTTLE 1", dimension arrows, dashed measurement callout labels, floating leaves/scraps, stray random green/beige blocks, giant melted glue blobs, upside-down fused objects, or background clutter.
+5) NO STEP DUPLICATION: ${hasComparison ? "Reject if IMAGE 1 looks nearly identical / unchanged compared to IMAGE 2 (Step N-1)." : "Check that all parts look structurally coherent and grounded."}
 
 Return STRICT JSON ONLY:
 {
@@ -102,7 +104,7 @@ Return STRICT JSON ONLY:
 
   const ai = new GoogleGenAI({
     apiKey: geminiKey,
-    httpOptions: { timeout: 8000 },
+    httpOptions: { timeout: 12000 },
   });
 
   const models = ["gemini-3.8-flash", "gemini-3.1-flash-lite"];

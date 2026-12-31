@@ -16,6 +16,7 @@ import {
 import {
   generateOrEditImageWithVertex,
   isVertexConfigured,
+  sanitizeClientImageError,
 } from "@/lib/imageProviders/vertexNanoBanana";
 import { critiqueGeneratedImage } from "@/lib/qa/imageCritic";
 import {
@@ -267,7 +268,12 @@ export async function POST(req: Request) {
         }
       }
       if (finalInputImages.length > 0) {
-        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's exact structure, part count, orientation, open/cut openings, and placement. ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
+        const calSpec =
+          materialVisualSpec ||
+          (catalogEntry
+            ? buildUsedOnlyMaterialSpec(catalogEntry.minMaterials, itemsDetected)
+            : buildLockedPartSpec(itemsDetected));
+        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's exact structure, part count, orientation, open/cut openings, and placement.${calSpec ? ` Subject geometry & calibrated scale: ${calSpec}.` : ""} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
       }
     }
 
@@ -286,10 +292,10 @@ export async function POST(req: Request) {
       inputImages: finalInputImages,
     };
 
-    // 4. Primary & Sole Active 2D Engine: Nano Banana 3 (Vertex AI) + Automatic Vision Self-Critique Retry QA (up to 2 retries)
+    // 4. Primary & Sole Active 2D Engine: Nano Banana on Vertex AI + Automatic Vision Self-Critique Retry QA (up to 2 retries)
     if (!isVertexConfigured()) {
       throw new ImageProviderError(
-        "Nano Banana 3 requires Vertex AI credentials (GCP_PROJECT_ID, GCP_SERVICE_ACCOUNT_JSON).",
+        "Preview temporarily unavailable — tap Retry.",
         "MISSING_CREDENTIALS",
         503
       );
@@ -298,11 +304,11 @@ export async function POST(req: Request) {
     let result: ImageResult | null = null;
     let qaRetries = 0;
     let qaFailureNote = "";
-    const deadlineMs = Date.now() + 48000;
+    const deadlineMs = Date.now() + 54000;
 
     for (let attempt = 1; attempt <= 3; attempt++) {
       const remaining = deadlineMs - Date.now();
-      if (remaining < 7000 && result) break;
+      if (remaining < 8000 && result) break;
 
       const attemptPrompt = qaFailureNote
         ? `${finalPrompt}\nMANDATORY QA CORRECTION: ${qaFailureNote}`
@@ -311,7 +317,7 @@ export async function POST(req: Request) {
       result = await generateOrEditImageWithVertex({
         ...genInput,
         prompt: attemptPrompt,
-        timeoutMs: Math.min(20000, Math.max(8000, remaining)),
+        timeoutMs: Math.min(28000, Math.max(12000, remaining)),
       });
 
       if (attempt < 3 && deadlineMs - Date.now() > 14000) {
@@ -319,7 +325,7 @@ export async function POST(req: Request) {
           imageDataUrl: result.imageDataUrl,
           expectedAction:
             customPrompt || projectTitle || `${mode} preview for ${slug || "concept"}`,
-          materialSpec: materialVisualSpec,
+          materialSpec: materialVisualSpec || catalogEntry?.sketchPrompt,
           mode,
         });
         if (!critique.pass) {
@@ -339,7 +345,7 @@ export async function POST(req: Request) {
 
     if (!result) {
       throw new ImageProviderError(
-        "Nano Banana 3 visual generation could not complete.",
+        "Preview temporarily unavailable — tap Retry.",
         "UPSTREAM_ERROR",
         502
       );
@@ -361,12 +367,16 @@ export async function POST(req: Request) {
       qaRetries,
     });
   } catch (err) {
+    console.error(
+      "[generate-visual] error:",
+      err instanceof Error ? err.message : String(err)
+    );
     if (err instanceof ImageProviderError) {
       return NextResponse.json(
         {
           fallback: true,
           code: err.code,
-          error: err.message,
+          error: sanitizeClientImageError(err.message),
         },
         { status: err.statusCode }
       );
@@ -375,7 +385,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         fallback: true,
-        error: "Could not render visual preview right now. Please try again.",
+        error: "Preview temporarily unavailable — tap Retry.",
       },
       { status: 502 }
     );

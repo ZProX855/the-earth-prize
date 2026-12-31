@@ -10,6 +10,7 @@ import {
 import {
   generateOrEditImageWithVertex,
   isVertexConfigured,
+  sanitizeClientImageError,
 } from "@/lib/imageProviders/vertexNanoBanana";
 import { critiqueGeneratedImage } from "@/lib/qa/imageCritic";
 import { buildStepDeltaEditPrompt } from "@/lib/skills/circularEngineeringSkill";
@@ -92,7 +93,7 @@ export async function POST(req: Request) {
   try {
     if (!isVertexConfigured()) {
       throw new ImageProviderError(
-        "Nano Banana 3 requires Vertex AI credentials (GCP_PROJECT_ID, GCP_SERVICE_ACCOUNT_JSON).",
+        "Preview temporarily unavailable — tap Retry.",
         "MISSING_CREDENTIALS",
         503
       );
@@ -129,11 +130,11 @@ export async function POST(req: Request) {
     let result: ImageResult | null = null;
     let qaRetries = 0;
     let qaFailureNote = "";
-    const deadlineMs = Date.now() + 50000;
+    const deadlineMs = Date.now() + 54000;
 
     for (let attempt = 1; attempt <= 3; attempt++) {
       const remaining = deadlineMs - Date.now();
-      if (remaining < 7000 && result) break;
+      if (remaining < 8000 && result) break;
 
       const finalPrompt = buildStepDeltaEditPrompt({
         stepNum,
@@ -157,7 +158,7 @@ export async function POST(req: Request) {
         imageSize: "1K",
         guidance: 5.0,
         inputImages,
-        timeoutMs: Math.min(20000, Math.max(8000, remaining)),
+        timeoutMs: Math.min(28000, Math.max(12000, remaining)),
       });
 
       if (attempt < 3 && deadlineMs - Date.now() > 14000) {
@@ -189,7 +190,7 @@ export async function POST(req: Request) {
 
     if (!result) {
       throw new ImageProviderError(
-        "Nano Banana 3 step generation could not complete.",
+        "Preview temporarily unavailable — tap Retry.",
         "UPSTREAM_ERROR",
         502
       );
@@ -206,12 +207,16 @@ export async function POST(req: Request) {
       qaRetries,
     });
   } catch (err) {
+    console.error(
+      "[generate-step-image] error:",
+      err instanceof Error ? err.message : String(err)
+    );
     if (err instanceof ImageProviderError) {
       return NextResponse.json(
         {
           success: false,
           code: err.code,
-          error: err.message,
+          error: sanitizeClientImageError(err.message),
         },
         { status: err.statusCode }
       );
@@ -220,7 +225,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         success: false,
-        error: "Could not generate this step illustration right now. Please tap Regenerate Step.",
+        error: "Preview temporarily unavailable — tap Retry.",
       },
       { status: 502 }
     );

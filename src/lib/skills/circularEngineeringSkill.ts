@@ -5,7 +5,7 @@ export const SKILL_ZERO_TEXT_RULE =
   "STRICTLY NO text, NO numbers, NO cm labels, NO dimension arrows, NO baked-in part labels like 'TRAY 1', 'BOTTLE 1', or 'STEP 1', NO dimension lines, NO dashed measurement guides, NO callout bubbles, NO annotations anywhere inside the image.";
 
 export const SKILL_STRICT_NEGATIVE_CONSTRAINTS =
-  "STRICTLY NO floating leaves, NO random green or beige blocks, NO hallucinated 4-compartment grids on an open single-cavity tray, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the main object, NO baked-in text labels like 'TRAY 1', NO numbers, NO dimension arrows.";
+  "STRICTLY NO thick brick-like walls, NO sharp 90-degree wooden or cardboard box corners, NO oversized planter boxes, NO absurdly shrunken miniature pots, NO floating leaves, NO random green or beige blocks, NO hallucinated 4-compartment grids on an open single-cavity tray, NO random cardboard flaps or paper scraps, NO extra straws sticking out of caps, NO extra holes not described in this step, NO melted blobs of glue, NO shape/height drift of the main object, NO baked-in text labels like 'TRAY 1', NO numbers, NO dimension arrows.";
 
 /**
  * Lazy, obvious, or structurally trivial ideas that must NEVER pass the AI/catalog gate.
@@ -119,7 +119,7 @@ export function buildLockedPartSpec(
 
     if (profile === "food_tray") {
       buildParts.push(
-        `${geom || `${accentColor ? `${accentColor} ` : "matte black "}single open rectangular rigid food tray with flat textured bottom, NO built-in 4-grid compartments`}${dimTag}`
+        `${geom || `thin-walled (~1–1.5 mm) ${accentColor ? `${accentColor} ` : "matte/satin black "}thermoformed plastic takeout tray with smoothly rounded corners, flared outward top rim/lip, and shallow waffle/grid-embossed flat bottom (NOT a thick brick box, NO built-in 4-grid compartments)`}${dimTag}`
       );
     } else if (profile === "cloth") {
       buildParts.push(

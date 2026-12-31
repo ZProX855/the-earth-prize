@@ -108,7 +108,7 @@ export function ConceptCardsDeck({
     });
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), 42000);
 
     try {
       const res = await fetch("/api/generate-visual", {
@@ -131,19 +131,24 @@ export function ConceptCardsDeck({
       };
       const url = data.imageDataUrl || data.imageUrl;
       if (!res.ok || !url) {
-        throw new Error(data.error || "Could not generate sketch.");
+        throw new Error(data.error || "Preview temporarily unavailable — tap Retry.");
       }
       setGeneratedSketches((prev) => ({ ...prev, [slug]: url }));
       onSketchGeneratedRef.current?.(slug, url);
     } catch (err) {
       const isAbort = err instanceof DOMException && err.name === "AbortError";
+      const rawMsg = err instanceof Error ? err.message : "";
+      const hasSensitive =
+        /gemini|nano|banana|billing|region|eligible|terms|policies|vertex|no image data/i.test(
+          rawMsg
+        );
       setGenErrors((prev) => ({
         ...prev,
         [slug]: isAbort
-          ? "Preview timed out (25s)."
-          : err instanceof Error
-            ? err.message
-            : "Could not generate sketch right now.",
+          ? "Preview took too long — tap Retry."
+          : rawMsg && !hasSensitive
+            ? rawMsg
+            : "Preview temporarily unavailable — tap Retry.",
       }));
     } finally {
       clearTimeout(timer);
@@ -222,9 +227,12 @@ export function ConceptCardsDeck({
     const cached = getHighRatedAssets(slug);
     if (cached?.realisticImage) {
       requestedRealisticSlugsRef.current.add(slug);
-      setGeneratedRealistics((prev) => ({ ...prev, [slug]: cached.realisticImage! }));
-      onRealisticGeneratedRef.current?.(slug, cached.realisticImage);
-      return;
+      const cachedUrl = cached.realisticImage;
+      const rafId = window.requestAnimationFrame(() => {
+        setGeneratedRealistics((prev) => ({ ...prev, [slug]: cachedUrl }));
+        onRealisticGeneratedRef.current?.(slug, cachedUrl);
+      });
+      return () => window.cancelAnimationFrame(rafId);
     }
 
     const activeSketchForSlug =
@@ -238,7 +246,7 @@ export function ConceptCardsDeck({
     requestedRealisticSlugsRef.current.add(slug);
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), 38000);
 
     const sketchInput = activeSketchForSlug.startsWith("data:")
       ? [{ base64: activeSketchForSlug }]

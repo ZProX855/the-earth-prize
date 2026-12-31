@@ -235,16 +235,21 @@ export function BlueprintCarousel({
         return data.imageUrl;
       } catch (err) {
         const isAbort = err instanceof DOMException && err.name === "AbortError";
+        const rawMsg = err instanceof Error ? err.message : "";
+        const hasSensitive =
+          /gemini|nano|banana|billing|region|eligible|terms|policies|vertex|no image data/i.test(
+            rawMsg
+          );
         setStepImages((prev) => ({
           ...prev,
           [cacheKey]: {
             ...prev[cacheKey],
             status: "error",
             error: isAbort
-              ? "Step illustration timed out. Tap Regenerate Step."
-              : err instanceof Error
-                ? err.message
-                : "Could not generate step illustration.",
+              ? "Step illustration timed out — tap Regenerate Step."
+              : rawMsg && !hasSensitive
+                ? rawMsg
+                : "Preview temporarily unavailable — tap Regenerate Step.",
           },
         }));
         return undefined;
@@ -306,14 +311,21 @@ export function BlueprintCarousel({
     const cached = getHighRatedAssets(bpSlug);
     if (cached?.realisticImage) {
       requestedRealisticRef.current.add(lookupKey);
-      setGeneratedPreviews((prev) => ({ ...prev, realistic: cached.realisticImage }));
-      return;
+      const cachedUrl = cached.realisticImage;
+      const rafId = window.requestAnimationFrame(() => {
+        setGeneratedPreviews((prev) => ({ ...prev, realistic: cachedUrl }));
+      });
+      return () => window.cancelAnimationFrame(rafId);
     }
 
     requestedRealisticRef.current.add(lookupKey);
     let cancelled = false;
-    setIsGeneratingPreview(true);
-    setPreviewError(null);
+    const startRafId = window.requestAnimationFrame(() => {
+      if (!cancelled) {
+        setIsGeneratingPreview(true);
+        setPreviewError(null);
+      }
+    });
 
     const sketchInput =
       generatedPreviews.sketch && generatedPreviews.sketch.startsWith("data:")
@@ -323,7 +335,7 @@ export function BlueprintCarousel({
           : undefined;
 
     const realisticController = new AbortController();
-    const realisticTimer = setTimeout(() => realisticController.abort(), 25000);
+    const realisticTimer = setTimeout(() => realisticController.abort(), 42000);
 
     fetch("/api/generate-visual", {
       method: "POST",
@@ -360,12 +372,17 @@ export function BlueprintCarousel({
       .catch((err) => {
         if (!cancelled) {
           const isAbort = err instanceof DOMException && err.name === "AbortError";
+          const rawMsg = err instanceof Error ? err.message : "";
+          const hasSensitive =
+            /gemini|nano|banana|billing|region|eligible|terms|policies|vertex|no image data/i.test(
+              rawMsg
+            );
           setPreviewError(
             isAbort
-              ? "Realistic preview timed out (25s)."
-              : err instanceof Error
-                ? err.message
-                : "Visual generation could not complete right now."
+              ? "Preview took too long — tap Retry."
+              : rawMsg && !hasSensitive
+                ? rawMsg
+                : "Preview temporarily unavailable — tap Retry."
           );
         }
       })
@@ -378,6 +395,7 @@ export function BlueprintCarousel({
 
     return () => {
       cancelled = true;
+      window.cancelAnimationFrame(startRafId);
       realisticController.abort();
       clearTimeout(realisticTimer);
     };
