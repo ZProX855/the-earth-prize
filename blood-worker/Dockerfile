@@ -23,10 +23,13 @@ WORKDIR /app
 
 COPY package.blood server.blood ./
 
-# Pre-warm / verify Blood package dependencies during image build if available
-RUN blood pkg lock || true
+# Lock & fetch Blood packages, typecheck, and build native binary (fail fast on compiler/package errors)
+RUN blood pkg lock \
+    && blood pkg fetch \
+    && blood check \
+    && blood build blood_worker.main -o /app/blood-worker
 
 EXPOSE 7860 8080
 
-# server.blood reads PORT from environment variables (7860 in HF Spaces/Docker, 8080 locally or $PORT on Render)
-CMD ["sh", "-c", "PORT=${PORT:-7860} blood run server.blood"]
+# Compiled worker reads PORT from environment variables (7860 in HF Spaces/Docker, 8080 locally or $PORT on Render)
+CMD ["sh", "-c", "PORT=${PORT:-7860} /app/blood-worker"]

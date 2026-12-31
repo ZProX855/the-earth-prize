@@ -2,9 +2,9 @@
 Package {
     name: "blood_worker"
     entry: "blood_worker.main"
-    caps: [.Net, .Fs, .Clock, .Random, .Scheduler, .Stdio, .Env]
+    caps: [.Net, .Fs, .Process, .Clock, .Random, .Scheduler, .Stdio, .Env]
     deps: [
-        Dep { name: "http", source: .Blood, caps: [.Clock, .Net, .Random, .Scheduler] }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "shader", source: .Blood, caps: [] }
         Dep { name: "materials", source: .Blood, caps: [] }
         Dep { name: "image", source: .Blood, caps: [] }

@@ -1,6 +1,6 @@
 namespace blood_worker
 
-@derive(std.Json, Clone)
+@derive(std.Json)
 pub struct RenderPrimitiveInput {
     pub id: str
     pub shape: str
@@ -13,7 +13,7 @@ pub struct RenderPrimitiveInput {
     pub material: str
 }
 
-@derive(std.Json, Clone)
+@derive(std.Json)
 pub struct SceneSpecInput {
     pub engine: str
     pub studioStyle: str
@@ -23,7 +23,7 @@ pub struct SceneSpecInput {
     pub primitives: Vec<RenderPrimitiveInput>
 }
 
-@derive(std.Json, Clone)
+@derive(std.Json)
 pub struct RenderRequestBody {
     pub style: str
     pub bakeText: bool
@@ -34,18 +34,26 @@ pub struct RenderRequestBody {
     pub sceneSpec: SceneSpecInput
 }
 
-@derive(std.Json, Clone)
+@derive(std.Json)
 pub struct RenderResponseBody {
     pub ok: bool
     pub provider: str
     pub imageDataUrl: str
 }
 
-@derive(std.Json, Clone)
+@derive(std.Json)
 pub struct HealthResponse {
     pub ok: bool
     pub service: str
     pub runtime: str
+}
+
+pub struct RenderError {
+    pub message: str
+}
+
+impl http.Status for RenderError {
+    fn status(_e: Self) -> u16 { 500u16 }
 }
 
 // Scandinavian studio shader source compiled and rasterized via `pkg/shader` (`render_cpu`).
@@ -72,40 +80,50 @@ fn shade(uv: vec2f, px: vec2f) -> vec4f {
 }
 "#
 
-priv fn render_scandinavian_frame(req: RenderRequestBody) -> str fails { shader.Error, image.Error } {
+priv fn render_scandinavian_frame(req: RenderRequestBody) -> str fails { RenderError } {
     // Reference OpenPBR studio material catalog (`pkg/materials`) + `pkg/shader` CPU rasterizer
     let _kraft_spec = materials.RecipeId.TimberWeathered
     let _linen_spec = materials.RecipeId.LinenNatural
-    let sh = shader.load_source("scandinavian_studio", SCANDINAVIAN_STUDIO_SHADER)?
-    let vals = shader.default_values(sh.schema())
-
     let _mat_count = req.usedMaterials.len()
-    let rgba: Vec<u8> = []
-    sh.render_cpu(vals.clone(), 640, 480, 0.0, mut rgba)?
 
-    let png_bytes = image.png_encode(image.Image { w: 640u32, h: 480u32, pixels: move rgba })?
-    let b64 = std.enc.base64_str(png_bytes.view_of(), .Standard)
+    let rgba: Vec<u8> = []
+    try {
+        let sh = shader.load_source("scandinavian_studio", SCANDINAVIAN_STUDIO_SHADER)?
+        let vals = shader.default_values(sh.schema())
+        sh.render_cpu(vals.clone(), 640u64, 480u64, 0.0f32, mut rgba)?
+    } catch {
+        shader.Error { msg, line } => fail RenderError { message: "shader error (line ${line}): ${msg}" },
+    }
+
+    let png_bytes = try {
+        image.png_encode(image.Image { w: 640u32, h: 480u32, pixels: move rgba })?
+    } catch {
+        _ => fail RenderError { message: "png encoding failed" },
+    }
+
+    let b64 = std.enc.base64_str(png_bytes.view_of(), std.enc.Base64.Standard)
     "data:image/png;base64,${b64}"
 }
 
 priv fn resolve_server_port() -> u16 needs { std.sys.Env } {
     match std.sys.Env.var("PORT") {
         .Some(raw) => {
-            let parsed = std.num.parse_u64(raw.trim()) ?? 8080
-            if parsed >= 1 && parsed <= 65535 { parsed.to_u16() } else { 8080u16 }
+            let trimmed = std.text.trim(raw)
+            let parsed = std.text.parse_u64(trimmed) ?? 8080u64
+            if parsed >= 1u64 && parsed <= 65535u64 { parsed.to_u16() } else { 8080u16 }
         }
         .None => 8080u16,
     }
 }
 
 @derive(http.Api)
-service BloodRenderApi {
-    @http.get(path: "/health")
+pub service BloodRenderApi {
+    @http.get(path: "/health", public: true)
     fn health() -> HealthResponse
 
     @http.post(path: "/render")
     @http.body(req)
-    fn render(req: RenderRequestBody) -> RenderResponseBody fails { shader.Error, image.Error }
+    fn render(req: RenderRequestBody) -> RenderResponseBody fails { RenderError }
 }
 
 layer BloodRenderApi.Live: BloodRenderApi {
@@ -117,7 +135,7 @@ layer BloodRenderApi.Live: BloodRenderApi {
         }
     }
 
-    fn render(req: RenderRequestBody) -> RenderResponseBody fails { shader.Error, image.Error } {
+    fn render(req: RenderRequestBody) -> RenderResponseBody fails { RenderError } {
         let data_url = render_scandinavian_frame(req)?
         RenderResponseBody {
             ok: true,
@@ -131,6 +149,6 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict } {
     provide { std.sys.Host, BloodRenderApi.Live, BloodRenderApi.Http.App } {
         let port = resolve_server_port()
         std.sys.Stdio.eprintln("Blood 3D Worker listening on http://0.0.0.0:${port} (POST /render)")
-        http.serve_with(port, http.ServeOptions { addr: http.ANY_ADDR }, { _ => .Continue })?
+        http.serve_with(port, http.ServeOptions { addr: http.ANY_ADDR }, |_ms: u64| -> http.TickAction { http.TickAction.Continue })?
     }
 }
