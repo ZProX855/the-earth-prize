@@ -34,6 +34,7 @@ export interface Translations {
     heroTitle: string;
     tabs: {
       create: string;
+      gallery: string;
       activity: string;
       statistics: string;
     };
@@ -252,6 +253,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       heroTitle: "Help us save the earth",
       tabs: {
         create: "Create",
+        gallery: "Gallery",
         activity: "Saved",
         statistics: "Statistics",
       },
@@ -478,6 +480,7 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       heroTitle: "ساعدنا في حماية الأرض",
       tabs: {
         create: "إنشاء",
+        gallery: "المعرض",
         activity: "المحفوظات",
         statistics: "الإحصائيات",
       },

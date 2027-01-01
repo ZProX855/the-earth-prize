@@ -24,6 +24,7 @@ import { CameraCaptureModal } from "@/components/CameraCaptureModal";
 import { ConceptCardsDeck } from "@/components/ConceptCardsDeck";
 import { CustomFocusPanel } from "@/components/CustomFocusPanel";
 import { EcoBotCompanion } from "@/components/EcoBotCompanion";
+import { GalleryTab } from "@/components/GalleryTab";
 import { InstallPwaButton } from "@/components/InstallPwaButton";
 import { MascotAvatar } from "@/components/MascotAvatar";
 import { SmartImage } from "@/components/SmartImage";
@@ -1127,7 +1128,7 @@ export function StudioTab({
         {(
           [
             { key: "create", label: t.studio.tabs.create },
-            { key: "activity", label: t.studio.tabs.activity },
+            { key: "gallery", label: t.studio.tabs.gallery },
             { key: "statistics", label: t.studio.tabs.statistics },
           ] as { key: StudioSubTab; label: string }[]
         ).map((tab) => {
@@ -1733,7 +1734,25 @@ export function StudioTab({
           </motion.div>
         )}
 
-        {/* ACTIVITY VIEW */}
+        {/* GALLERY VIEW (Pinterest-style Masonry Community Feed) */}
+        {subTab === "gallery" && (
+          <motion.div
+            key="studio-gallery"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+            className="mt-5"
+          >
+            <GalleryTab
+              displayName={displayName}
+              onShowToast={onShowToast}
+              lang={lang}
+            />
+          </motion.div>
+        )}
+
+        {/* ACTIVITY VIEW (Saved Library — opened strictly via top-right Bookmark icon) */}
         {subTab === "activity" && (
           <motion.div
             key="studio-activity"

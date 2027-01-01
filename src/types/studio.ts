@@ -1,6 +1,6 @@
 export type TabKey = "studio" | "market" | "prizes" | "brands" | "profile";
 
-export type StudioSubTab = "create" | "activity" | "statistics";
+export type StudioSubTab = "create" | "gallery" | "activity" | "statistics";
 
 export type ToolOption = "Scissors Only" | "Scissors + Glue" | "Advanced Tools";
 
