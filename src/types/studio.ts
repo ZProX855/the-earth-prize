@@ -159,6 +159,7 @@ export interface ConceptIdea {
   difficulty: "Easy" | "Medium" | "Hard";
   estimated_time_min: number;
   waste_diverted_g: number;
+  estimatedWasteGrams?: number;
   co2_prevented_g: number;
   visual_prompt: string;
   fallback_image: string;

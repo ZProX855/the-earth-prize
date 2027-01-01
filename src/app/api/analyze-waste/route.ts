@@ -595,6 +595,10 @@ Return STRICT COMPACT JSON ONLY:
               Number.isFinite(wasteG) && wasteG >= 20 && wasteG <= 2000
                 ? Math.round(wasteG)
                 : 140,
+            estimatedWasteGrams:
+              Number.isFinite(wasteG) && wasteG >= 20 && wasteG <= 2000
+                ? Math.round(wasteG)
+                : 140,
             co2_prevented_g: Math.round(
               (Number.isFinite(wasteG) && wasteG >= 20 ? wasteG : 140) * 2.4
             ),
@@ -724,6 +728,7 @@ Return STRICT COMPACT JSON ONLY:
         difficulty,
         estimated_time_min: entry.estimatedMinutes,
         waste_diverted_g: entry.wasteDivertedG,
+        estimatedWasteGrams: entry.wasteDivertedG,
         co2_prevented_g: entry.co2PreventedG,
         visual_prompt: aiCopy?.detailedVisualSpec
           ? `${aiCopy.detailedVisualSpec} Parts strictly used: ${lockedVisualSpec}.`
@@ -800,6 +805,7 @@ Return STRICT COMPACT JSON ONLY:
           difficulty,
           estimated_time_min: entry.estimatedMinutes,
           waste_diverted_g: entry.wasteDivertedG,
+          estimatedWasteGrams: entry.wasteDivertedG,
           co2_prevented_g: entry.co2PreventedG,
           visual_prompt: lockedVisualSpec
             ? `Parts strictly used: ${lockedVisualSpec}. ${entry.sketchPrompt}`

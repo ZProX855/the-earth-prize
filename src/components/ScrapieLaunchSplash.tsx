@@ -57,7 +57,7 @@ export function ScrapieLaunchSplash({
                   transition: { duration: 0.6, ease: WIPE_EASE },
                 }
           }
-          className="fixed inset-0 z-[200] flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#0E4658] via-[#116472] to-[#1A8A88] px-6 text-white"
+          className="fixed inset-0 z-[200] flex flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#0E4658] via-[#116472] to-[#1A8A88] px-6 text-white dark:from-[#081318] dark:via-[#0E3442] dark:to-[#116472]"
         >
           {/* Ambient soft mint halo */}
           <motion.div

@@ -49,6 +49,10 @@ interface GenerateBlueprintBody {
     materialVisualSpec?: string;
     detailedVisualSpec?: string;
     purposeSummary?: string;
+    extraMaterialBadge?: string;
+    waste_diverted_g?: number;
+    estimatedWasteGrams?: number;
+    co2_prevented_g?: number;
     title: string;
     description: string;
     visual_archetype?: VisualArchetype;
@@ -240,13 +244,31 @@ export async function POST(req: Request) {
     });
     const materialSpecLine = `\nLocked raw part spec ("bottleSpec" — preserve identical silhouette/ridges/base/cap across EVERY step): ${lockedBottleSpec}.`;
 
+    const lockedWasteG =
+      typeof body.selectedIdea?.estimatedWasteGrams === "number" &&
+      body.selectedIdea.estimatedWasteGrams > 0
+        ? Math.round(body.selectedIdea.estimatedWasteGrams)
+        : typeof body.selectedIdea?.waste_diverted_g === "number" &&
+            body.selectedIdea.waste_diverted_g > 0
+          ? Math.round(body.selectedIdea.waste_diverted_g)
+          : undefined;
+    const lockedCo2G =
+      typeof body.selectedIdea?.co2_prevented_g === "number" &&
+      body.selectedIdea.co2_prevented_g > 0
+        ? Math.round(body.selectedIdea.co2_prevented_g)
+        : lockedWasteG
+          ? Math.round(lockedWasteG * 2.4)
+          : undefined;
+    const extraPartsHint = body.selectedIdea?.extraMaterialBadge?.trim()
+      ? `\nExtra Finishing Accessories Needed (${body.selectedIdea.extraMaterialBadge.trim()}): You MUST include an explicit step before the Final Check instructing how to attach/tie this accessory (for example, "Tie the jute twine in a neat bow around the closed box").`
+      : "";
     const systemInstruction = `Lead Circular Fabrication Engineer. ${langRule}
 ${skillBlueprintBlock}
 MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo (strictly IGNORE any calibration coin or card as a build material — it is strictly for cm scale). Never instruct the user to put water, soil, or liquids inside paper/cardboard. Never hallucinate cylinders, bottles, caps, or straws not in detected items.
 REAL-WORLD FUNCTION RULE: Plastic straws CANNOT wick water upward by capillary action—for planters, use a folded cotton cloth strip, cotton string, or paper towel as a wick through the cap, OR use a plastic straw strictly as a top-down gravity watering/aeration tube.
-NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design specifically uses a flat cardboard joint or bottle cap screw.
+NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design specifically mentions a ribbon/twine/cord bow or flat cardboard joint.
 Create a KID-FRIENDLY, ULTRA-CLEAR STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
-Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}${learningBlock}
+Tools allowed: ${tools.join(", ")}.${extraPartsHint}${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}${learningBlock}
 
 DYNAMIC ENGINEERING STEP COUNT & MULTI-PART BREAKDOWN (5 TO 8 STEPS):
 - For simple 1-part builds (e.g., rim notch tray, pen cup): 5–6 crisp steps.
@@ -569,6 +591,22 @@ Return STRICT COMPACT JSON:
         }
       }
 
+      // 6. Ribbon / Jute Twine parity check: if concept mentions ribbon/twine/bow, require an explicit tying step before Final Check
+      const conceptBlob = `${body.selectedIdea?.title || ""} ${body.selectedIdea?.description || ""} ${body.selectedIdea?.extraMaterialBadge || ""}`.toLowerCase();
+      if (/\b(ribbon|twine|jute|bow)\b/.test(conceptBlob)) {
+        const hasTieStep = steps.some((s, idx) => {
+          if (idx === steps.length - 1 && s.card_type === "final") return false;
+          return /\b(tie|bow|ribbon|twine|jute|wrap\s+the\s+cord|ربط|خيط|شريط|فيونكة)\b/i.test(
+            `${s.title || ""} ${s.instruction || ""}`
+          );
+        });
+        if (!hasTieStep) {
+          violations.push(
+            `Finishing Accessory violation: This concept features ribbon/jute twine in the final result, so include an explicit instruction before the Final Check telling the user to tie the jute twine in a neat bow around the closed box.`
+          );
+        }
+      }
+
       return violations;
     };
 
@@ -793,8 +831,10 @@ ${JSON.stringify(parsed)}`;
             ? itemsDetected
             : body.itemsDetected ?? [],
         impact_metrics: {
-          waste_diverted_g: parsed.impact_metrics?.waste_diverted_g ?? 380,
-          co2_prevented_g: parsed.impact_metrics?.co2_prevented_g ?? 980,
+          waste_diverted_g:
+            lockedWasteG ?? parsed.impact_metrics?.waste_diverted_g ?? 380,
+          co2_prevented_g:
+            lockedCo2G ?? parsed.impact_metrics?.co2_prevented_g ?? 980,
           estimated_value_saved_egp:
             parsed.impact_metrics?.estimated_value_saved_egp ?? 180,
         },

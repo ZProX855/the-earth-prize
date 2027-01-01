@@ -23,10 +23,8 @@ import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import { getLearnedRulesForMaterial } from "@/lib/qa/learningLoop";
 import { getHighRatedAssets } from "@/lib/savedLibrary";
-import {
-  getCachedConceptVisual,
-  setCachedConceptVisual,
-} from "@/lib/studioSessionCache";
+import { getCachedConceptVisual, setCachedConceptVisual } from "@/lib/studioSessionCache";
+import { useAutoTranslateList } from "@/lib/translateClient";
 import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
 
 interface ConceptCardsDeckProps {
@@ -115,6 +113,19 @@ export function ConceptCardsDeck({
 
   const currentIdea = ideas[activeIndex] ?? ideas[0];
   const ArrowIcon = lang === "ar" ? ArrowLeft : ArrowRight;
+
+  const { tr } = useAutoTranslateList(
+    ideas.flatMap((idea) => [
+      idea.title,
+      idea.description,
+      idea.purposeSummary,
+      idea.extraMaterialBadge,
+      idea.usedSummary,
+      idea.leftoverSummary,
+      idea.difficulty,
+    ]).concat([safetyBadge]),
+    lang
+  );
 
   const generateSketchForIdea = useCallback(async (idea: ConceptIdea) => {
     const slug = idea.slug?.trim().toLowerCase() || "";
@@ -317,7 +328,7 @@ export function ConceptCardsDeck({
             </p>
           </div>
           <span className="shrink-0 rounded-full bg-[#C9FFE2] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
-            {safetyBadge}
+            {tr(safetyBadge)}
           </span>
         </div>
 
@@ -488,12 +499,12 @@ export function ConceptCardsDeck({
               <div className="flex flex-wrap items-center gap-1.5">
                 {currentIdea.usedSummary && (
                   <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
-                    {lang === "ar" ? "المستخدم:" : "Used:"} {currentIdea.usedSummary}
+                    {lang === "ar" ? "المستخدم:" : "Used:"} {tr(currentIdea.usedSummary)}
                   </span>
                 )}
                 {currentIdea.extraMaterialBadge ? (
                   <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-900">
-                    {currentIdea.extraMaterialBadge}
+                    {tr(currentIdea.extraMaterialBadge)}
                   </span>
                 ) : (
                   <span className="rounded-full bg-[#C9FFE2]/80 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
@@ -505,7 +516,7 @@ export function ConceptCardsDeck({
               {/* Clean non-overlapping Difficulty & Build-Time Strip */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
-                  {currentIdea.difficulty}
+                  {tr(currentIdea.difficulty)}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
                   <Clock size={11} className="text-[#119DA4]" />
@@ -523,11 +534,11 @@ export function ConceptCardsDeck({
 
               <div>
                 <h3 className="font-serif text-xl font-semibold leading-snug text-[#114B5F]">
-                  {currentIdea.title}
+                  {tr(currentIdea.title)}
                 </h3>
                 {/* Clean unwrapped description — never truncated mid-word */}
                 <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
-                  {currentIdea.description}
+                  {tr(currentIdea.description)}
                 </p>
                 {currentIdea.purposeSummary && (
                   <div className="mt-2.5 rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7] px-3 py-2">
@@ -535,7 +546,7 @@ export function ConceptCardsDeck({
                       {lang === "ar" ? "لماذا تصنع هذا؟" : "Why build this?"}
                     </p>
                     <p className="mt-0.5 text-[11px] leading-snug text-[#114B5F]">
-                      {currentIdea.purposeSummary}
+                      {tr(currentIdea.purposeSummary)}
                     </p>
                   </div>
                 )}
@@ -545,14 +556,17 @@ export function ConceptCardsDeck({
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C9FFE2]/65 px-3 py-1 text-xs font-bold text-[#49974E]">
                   <Leaf size={13} />
                   <span className="text-[#114B5F]">
-                    {currentIdea.waste_diverted_g}g {t.studio.concepts.wasteSaved}
+                    <bdi dir="ltr">
+                      {currentIdea.estimatedWasteGrams ?? currentIdea.waste_diverted_g}g
+                    </bdi>{" "}
+                    {t.studio.concepts.wasteSaved}
                   </span>
                 </div>
                 {currentIdea.leftoverSummary &&
                   currentIdea.leftoverSummary !== "None" && (
                     <span className="rounded-full border border-dashed border-[#119DA4]/40 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#4A6068]">
                       {lang === "ar" ? "المتبقي:" : "Left over:"}{" "}
-                      {currentIdea.leftoverSummary}
+                      {tr(currentIdea.leftoverSummary)}
                     </span>
                   )}
               </div>

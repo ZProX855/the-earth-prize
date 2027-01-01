@@ -66,9 +66,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${fraunces.variable} ${plusJakarta.variable} ${ibmPlexArabic.variable} h-full antialiased`}
     >
-      <body className="min-h-full font-sans text-[#114B5F] selection:bg-[#C9FFE2] selection:text-[#114B5F]">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('scrapie_theme_v1');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="min-h-full font-sans text-[#114B5F] transition-colors duration-200 selection:bg-[#C9FFE2] selection:text-[#114B5F]">
         {children}
       </body>
     </html>

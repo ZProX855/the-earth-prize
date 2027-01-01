@@ -203,6 +203,9 @@ export interface Translations {
     displayNameLabel: string;
     saveName: string;
     languageTitle: string;
+    appearanceTitle: string;
+    lightMode: string;
+    darkMode: string;
     replayWelcome: string;
     localModeNote: string;
     guestSubtitle: string;
@@ -428,6 +431,9 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       displayNameLabel: "Display Name",
       saveName: "Save",
       languageTitle: "Language / اللغة",
+      appearanceTitle: "Appearance",
+      lightMode: "Light",
+      darkMode: "Dark",
       replayWelcome: "Replay Welcome Screen",
       localModeNote: "Local workspace mode • Connect cloud keys for sync",
       guestSubtitle: "Guest Mode • Circular Maker",
@@ -651,6 +657,9 @@ export const DICTIONARY: Record<AppLanguage, Translations> = {
       displayNameLabel: "الاسم المعروض",
       saveName: "حفظ",
       languageTitle: "اللغة / Language",
+      appearanceTitle: "المظهر",
+      lightMode: "فاتح",
+      darkMode: "داكن",
       replayWelcome: "إعادة عرض شاشة الترحيب",
       localModeNote: "وضع العمل المحلي • اربط الحساب للمزامنة السحابية",
       guestSubtitle: "وضع الضيف • صانع دائري",

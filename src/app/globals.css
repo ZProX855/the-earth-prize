@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --bg-canvas: #F4F8F7;
@@ -9,6 +10,18 @@
   --jungle-medium: #49974E;
   --text-secondary: #4A6068;
   --border-subtle: #DCE6E4;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #0B161B;
+  --bg-surface: #162C36;
+  --teal-dark: #F0F7F5;
+  --cyan-dark: #119DA4;
+  --mint-frosted: #C9FFE2;
+  --jungle-medium: #49974E;
+  --text-secondary: #9BB4B8;
+  --border-subtle: rgba(201, 255, 226, 0.12);
 }
 
 @theme inline {
@@ -86,4 +99,184 @@ body {
 
 .animate-dot-drift {
   animation: dotMatrixDrift 9s linear infinite;
+}
+
+/* =====================================================================
+ * SCRAPIE STUDIO-GRADE DARK MODE PALETTE
+ * Deep slate-teal surfaces (#0B161B / #11222A / #162C36) + warm white
+ * text (#F0F7F5) + muted teal-gray (#9BB4B8) + signature accents.
+ * Preserves crisp light framing behind 2D ink line-art illustrations.
+ * ===================================================================== */
+html.dark,
+html.dark body {
+  background-color: #0B161B;
+  color: #F0F7F5;
+}
+
+@media (max-width: 639px) {
+  html.dark,
+  html.dark body {
+    background-color: #0B161B;
+  }
+}
+
+/* Shell & canvas surfaces */
+html.dark .bg-\[\#F4F8F7\],
+html.dark .bg-\[\#F4F8F7\]\/60,
+html.dark .bg-\[\#F4F8F7\]\/80 {
+  background-color: #11222A !important;
+}
+
+/* Elevated cards, modals, sheets, bottom nav, inputs */
+html.dark .bg-white,
+html.dark .bg-\[\#FFFFFF\],
+html.dark .bg-white\/95,
+html.dark .bg-\[\#FFFFFF\]\/95,
+html.dark .bg-white\/90 {
+  background-color: #162C36 !important;
+}
+
+html.dark .bg-white\/80 {
+  background-color: rgba(22, 44, 54, 0.85) !important;
+}
+
+/* Subtle mint-tinted borders */
+html.dark .border-\[\#DCE6E4\],
+html.dark .border-\[\#E2ECE9\],
+html.dark .divide-\[\#DCE6E4\] > :not(:first-child) {
+  border-color: rgba(201, 255, 226, 0.12) !important;
+}
+
+/* High-contrast warm white primary text (except on solid bright mint/white badges!) */
+html.dark .text-\[\#114B5F\] {
+  color: #F0F7F5 !important;
+}
+
+/* Keep crisp dark ink text on solid Frosted Mint pills/buttons */
+html.dark .bg-\[\#C9FFE2\].text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\] .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/95.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/95 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/80.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/80 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/65.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/65 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/60.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/60 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/55.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/55 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/45.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/45 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/40.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/40 .text-\[\#114B5F\] {
+  color: #0B1F24 !important;
+}
+
+/* Soften translucent mint containers so dark text stays effortless to read */
+html.dark .bg-\[\#C9FFE2\]\/45,
+html.dark .bg-\[\#C9FFE2\]\/40,
+html.dark .bg-\[\#C9FFE2\]\/55,
+html.dark .bg-\[\#C9FFE2\]\/60,
+html.dark .bg-\[\#C9FFE2\]\/65,
+html.dark .bg-\[\#C9FFE2\]\/80 {
+  background-color: rgba(201, 255, 226, 0.16) !important;
+}
+html.dark .bg-\[\#C9FFE2\]\/45.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/45 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/40.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/40 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/55.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/55 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/60.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/60 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/65.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/65 .text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/80.text-\[\#114B5F\],
+html.dark .bg-\[\#C9FFE2\]\/80 .text-\[\#114B5F\] {
+  color: #C9FFE2 !important;
+}
+
+/* Muted teal-gray secondary copy */
+html.dark .text-\[\#4A6068\],
+html.dark .placeholder\:text-\[\#4A6068\]\/70::placeholder,
+html.dark .placeholder\:text-\[\#4A6068\]\/65::placeholder {
+  color: #9BB4B8 !important;
+}
+
+/* Keep solid #114B5F hero cards/buttons deep luxury teal with crisp border */
+html.dark .bg-\[\#114B5F\] {
+  background-color: #1A4E60 !important;
+  border-color: rgba(201, 255, 226, 0.16);
+}
+
+/* Preserve dark teal borders on Scrapie speech bubble */
+html.dark .border-\[\#114B5F\] {
+  border-color: rgba(201, 255, 226, 0.28) !important;
+}
+
+/* Amber warning / "+ Needs" pills in Dark Mode */
+html.dark .bg-amber-50,
+html.dark .bg-amber-100 {
+  background-color: rgba(217, 119, 6, 0.18) !important;
+}
+html.dark .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+html.dark .text-amber-900 {
+  color: #FDE68A !important;
+}
+
+/* Rose sign-out button in Dark Mode */
+html.dark .bg-rose-50 {
+  background-color: rgba(225, 29, 72, 0.18) !important;
+}
+html.dark .text-rose-700 {
+  color: #FDA4AF !important;
+}
+
+/* Keep crisp light drafting paper ONLY behind 2D ink line-art illustrations */
+html.dark .bg-\[\#FAFDFC\] {
+  background-color: #EAF1EF !important;
+}
+html.dark [data-architectural-fallback="true"] {
+  background-color: #162C36 !important;
+}
+html.dark [data-concept-preview="true"] {
+  border-color: rgba(201, 255, 226, 0.16) !important;
+}
+html.dark [data-concept-preview="true"] a {
+  background-color: #162C36 !important;
+  color: #C9FFE2 !important;
+  border-color: rgba(201, 255, 226, 0.2) !important;
+}
+html.dark [data-blueprint-frame="true"] {
+  background-color: #FAFDFC !important;
+}
+html.dark [data-blueprint-frame="true"] a {
+  background-color: #162C36 !important;
+  color: #C9FFE2 !important;
+  border-color: rgba(201, 255, 226, 0.2) !important;
+}
+
+/* Keep bright readability inside modal scrims */
+html.dark .bg-\[\#114B5F\]\/45 {
+  background-color: rgba(5, 11, 14, 0.72) !important;
+}
+
+/* Subtle bottom nav shadow in Dark Mode */
+html.dark nav[aria-label="Primary navigation"] {
+  background-color: rgba(17, 34, 42, 0.94) !important;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* Keep download/close circular buttons high-contrast inside image cards */
+html.dark .bg-white\/95.text-\[\#114B5F\],
+html.dark .bg-white\/95 .text-\[\#114B5F\] {
+  color: #F0F7F5 !important;
+}
+
+/* Ensure active BottomNav & pill text stay razor-sharp dark ink on solid mint */
+html.dark button span.bg-\[\#C9FFE2\] ~ span,
+html.dark button span.bg-\[\#C9FFE2\] ~ svg {
+  color: #0B1F24 !important;
 }

@@ -50,12 +50,14 @@ import type {
 } from "@/types/studio";
 
 const HAS_ENTERED_KEY = "scrapie_has_entered_v1";
+const THEME_STORAGE_KEY = "scrapie_theme_v1";
 
 export default function HomePage() {
   const [entryStep, setEntryStep] = useState<"welcome" | "auth" | "app">(
     "welcome"
   );
   const [activeTab, setActiveTab] = useState<TabKey>("studio");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
 
   const markUserEntered = useCallback(() => {
     setEntryStep("app");
@@ -120,6 +122,19 @@ export default function HomePage() {
         });
       }
       setRewards(loadRewardsState());
+
+      try {
+        const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (storedTheme === "dark") {
+          setTheme("dark");
+          document.documentElement.classList.add("dark");
+        } else {
+          setTheme("light");
+          document.documentElement.classList.remove("dark");
+        }
+      } catch {
+        // Ignore storage errors
+      }
 
       const isStandalone =
         window.matchMedia?.("(display-mode: standalone)").matches ||
@@ -219,6 +234,28 @@ export default function HomePage() {
       showToast(nextLang === "ar" ? "تم التحويل إلى العربية" : "Switched to English");
     },
     [userId, displayName, showToast]
+  );
+
+  const handleChangeTheme = useCallback(
+    (nextTheme: "light" | "dark") => {
+      setTheme(nextTheme);
+      document.documentElement.classList.toggle("dark", nextTheme === "dark");
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      } catch {
+        // Ignore storage errors
+      }
+      showToast(
+        nextTheme === "dark"
+          ? lang === "ar"
+            ? "تم تفعيل الوضع الداكن"
+            : "Dark mode enabled"
+          : lang === "ar"
+            ? "تم تفعيل الوضع الفاتح"
+            : "Light mode enabled"
+      );
+    },
+    [lang, showToast]
   );
 
   const handleUpdateDisplayName = useCallback(
@@ -574,6 +611,8 @@ export default function HomePage() {
                           onSignOut={handleSignOut}
                           lang={lang}
                           onChangeLang={handleChangeLang}
+                          theme={theme}
+                          onChangeTheme={handleChangeTheme}
                           blueprints={savedBlueprints}
                           bookmarkedItems={bookmarkedItems}
                           allMarketItems={marketItems}

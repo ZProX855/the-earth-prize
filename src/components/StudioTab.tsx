@@ -889,7 +889,18 @@ export function StudioTab({
           estimated_time_min: aiData.estimated_time_min,
           safety_status: aiData.safety_status,
           items_detected: aiData.items_detected,
-          impact_metrics: aiData.impact_metrics,
+          impact_metrics: {
+            ...aiData.impact_metrics,
+            waste_diverted_g:
+              idea.estimatedWasteGrams ??
+              idea.waste_diverted_g ??
+              aiData.impact_metrics?.waste_diverted_g ??
+              100,
+            co2_prevented_g:
+              idea.co2_prevented_g ??
+              aiData.impact_metrics?.co2_prevented_g ??
+              Math.round((idea.estimatedWasteGrams ?? idea.waste_diverted_g ?? 100) * 2.4),
+          },
           tools_required: aiData.tools_required,
           steps: aiData.steps,
           finishing_tips: aiData.finishing_tips,

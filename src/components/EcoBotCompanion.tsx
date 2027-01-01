@@ -15,6 +15,7 @@ import type { AppLanguage } from "@/lib/i18n";
 import { MASCOT_NAME, MASCOT_NAME_AR } from "@/lib/brandConfig";
 import { useRegisterOverlay } from "@/lib/modalContext";
 import { SPRING_UI } from "@/lib/motion";
+import { useAutoTranslateList } from "@/lib/translateClient";
 import type {
   MascotCheckResult,
   UserVerifiedItemContext,
@@ -44,6 +45,19 @@ export function EcoBotCompanion({
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string }>>([]);
   const [customInput, setCustomInput] = useState("");
   useRegisterOverlay(visible && !checkpointComplete);
+
+  const { tr } = useAutoTranslateList(
+    [
+      checkResult?.exactName,
+      checkResult?.reaction,
+      ...(checkResult?.questions ?? []).flatMap((q) => [
+        q.prompt,
+        q.placeholder,
+        ...q.quickReplies,
+      ]),
+    ],
+    lang
+  );
 
   if (!visible) return null;
 
@@ -212,7 +226,7 @@ export function EcoBotCompanion({
             </span>
             {checkResult && !isLoading && (
               <span className="max-w-[190px] truncate rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2 py-0.5 text-[10px] font-bold text-[#119DA4]">
-                {checkResult.exactName}
+                {tr(checkResult.exactName)}
               </span>
             )}
           </div>
@@ -229,7 +243,7 @@ export function EcoBotCompanion({
           ) : stepMode === "intro" ? (
             <div className="space-y-2.5">
               <p className="text-xs font-semibold leading-relaxed text-[#114B5F]">
-                {checkResult?.reaction}
+                {tr(checkResult?.reaction)}
               </p>
               <p className="text-[11px] font-medium text-[#4A6068]">
                 {lang === "ar"
@@ -281,7 +295,7 @@ export function EcoBotCompanion({
               </div>
 
               <p className="text-xs font-bold leading-snug text-[#114B5F]">
-                {currentQuestion.prompt}
+                {tr(currentQuestion.prompt)}
               </p>
 
               {/* Quick-Reply Chips */}
@@ -295,7 +309,7 @@ export function EcoBotCompanion({
                       onClick={() => handleAnswerCurrent(reply)}
                       className="rounded-full border border-[#119DA4]/40 bg-[#C9FFE2]/55 px-2.5 py-1 text-[11px] font-bold text-[#114B5F] transition-colors hover:bg-[#C9FFE2]"
                     >
-                      {reply}
+                      {tr(reply)}
                     </motion.button>
                   ))}
                 </div>

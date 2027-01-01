@@ -57,6 +57,7 @@ import {
   setCachedConceptVisual,
   setCachedStepImage,
 } from "@/lib/studioSessionCache";
+import { useAutoTranslateList } from "@/lib/translateClient";
 import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
 
 interface BlueprintCarouselProps {
@@ -271,6 +272,23 @@ export function BlueprintCarousel({
   const currentStepImage = stepImages[currentStepKey] ?? {
     status: "idle" as const,
   };
+
+  const { tr } = useAutoTranslateList(
+    [
+      blueprint.project_title,
+      blueprint.purposeSummary,
+      blueprint.safety_status.badge,
+      blueprint.safety_status.warning,
+      blueprint.difficulty,
+      ...(blueprint.finishing_tips ?? []),
+      ...blueprint.steps.flatMap((s) => [
+        s.title,
+        s.instruction,
+        ...(s.piece_dimensions ?? []),
+      ]),
+    ],
+    lang
+  );
 
   useEffect(() => {
     const pill = pillRefs.current[activeIndex];
@@ -881,12 +899,12 @@ export function BlueprintCarousel({
             ) : (
               <AlertTriangle size={14} strokeWidth={2.2} className="text-amber-700" />
             )}
-            <span>{blueprint.safety_status.badge}</span>
+            <span>{tr(blueprint.safety_status.badge)}</span>
           </span>
 
           <div className="flex items-center gap-2 text-xs font-semibold text-[#4A6068]">
             <span className="rounded-full bg-[#F4F8F7] px-2.5 py-0.5 text-[11px] font-bold text-[#119DA4]">
-              {blueprint.difficulty}
+              {tr(blueprint.difficulty)}
             </span>
             <span className="inline-flex items-center gap-1">
               <Clock size={13} className="text-[#119DA4]" />
@@ -898,29 +916,29 @@ export function BlueprintCarousel({
         </div>
 
         <h2 className="mt-3 font-serif text-[22px] font-semibold leading-snug text-[#114B5F]">
-          {blueprint.project_title}
+          {tr(blueprint.project_title)}
         </h2>
         {blueprint.purposeSummary && (
           <p className="mt-1.5 rounded-2xl bg-[#F4F8F7] px-3 py-2 text-xs leading-snug text-[#114B5F]">
             <span className="font-bold text-[#119DA4]">
               {lang === "ar" ? "الهدف: " : "Why build this: "}
             </span>
-            {blueprint.purposeSummary}
+            {tr(blueprint.purposeSummary)}
           </p>
         )}
         <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
-          {blueprint.safety_status.warning}
+          {tr(blueprint.safety_status.warning)}
         </p>
 
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#49974E]/25 bg-[#F4F8F7] px-3 py-1.5 text-xs font-bold text-[#49974E]">
             <Leaf size={13} />
-            <span>
+            <bdi dir="ltr">
               {blueprint.impact_metrics.waste_diverted_g}g • {co2Kg}kg CO₂
-            </span>
+            </bdi>
           </span>
           <span className="rounded-full bg-[#C9FFE2]/60 px-3 py-1.5 text-[11px] font-bold text-[#114B5F]">
-            ~{blueprint.impact_metrics.estimated_value_saved_egp} EGP
+            <bdi dir="ltr">~{blueprint.impact_metrics.estimated_value_saved_egp} EGP</bdi>
           </span>
           <span className="rounded-full border border-[#DCE6E4] bg-white px-3 py-1.5 text-[11px] font-bold text-[#114B5F]">
             {readyCount}/{visualTotalCount}{" "}
@@ -1013,7 +1031,10 @@ export function BlueprintCarousel({
                   </div>
                 </div>
               ) : (
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]">
+                <div
+                  data-blueprint-frame="true"
+                  className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#DCE6E4] bg-[#FAFDFC]"
+                >
                   {currentStepImage.url ? (
                     <div className="relative h-full w-full">
                       {!loadedSrcs.has(currentStepImage.url) && (
@@ -1078,7 +1099,8 @@ export function BlueprintCarousel({
                   ))}
                 </div>
                 <h3 className="mt-2 font-serif text-lg font-semibold leading-snug text-[#114B5F]">
-                  Step {currentStep.step_number}: {currentStep.title}
+                  {lang === "ar" ? `الخطوة ${currentStep.step_number}: ` : `Step ${currentStep.step_number}: `}
+                  {tr(currentStep.title)}
                 </h3>
               </div>
 
@@ -1142,7 +1164,7 @@ export function BlueprintCarousel({
 
               {/* Short Clear Instruction */}
               <p className="rounded-2xl bg-[#F4F8F7] p-3.5 text-xs leading-relaxed text-[#4A6068]">
-                {currentStep.instruction}
+                {tr(currentStep.instruction)}
               </p>
 
               {/* Materials & Tools Snapshot on Step 1 */}
@@ -1222,12 +1244,12 @@ export function BlueprintCarousel({
                     <div className="flex items-center gap-2">
                       <Award size={16} className="text-[#49974E]" />
                       <span className="text-xs font-bold text-[#114B5F]">
-                        {blueprint.impact_metrics.waste_diverted_g}g{" "}
+                        <bdi dir="ltr">{blueprint.impact_metrics.waste_diverted_g}g</bdi>{" "}
                         {t.studio.concepts.wasteSaved}
                       </span>
                     </div>
                     <span className="text-xs font-bold text-[#49974E]">
-                      -{co2Kg}kg CO₂
+                      <bdi dir="ltr">-{co2Kg} kg CO₂</bdi>
                     </span>
                   </div>
 
@@ -1321,7 +1343,7 @@ export function BlueprintCarousel({
                 size={14}
                 className="mt-0.5 shrink-0 text-[#49974E]"
               />
-              <span>{tip}</span>
+              <span>{tr(tip)}</span>
             </li>
           ))}
         </ul>

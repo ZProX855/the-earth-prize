@@ -16,12 +16,14 @@ import {
   LogOut,
   MapPin,
   MessageCircle,
+  Moon,
   RotateCcw,
   Settings,
   ShoppingBag,
+  Sun,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { BlueprintCarousel } from "@/components/BlueprintCarousel";
 import { MascotAvatar } from "@/components/MascotAvatar";
@@ -34,6 +36,7 @@ import {
   type RewardsState,
 } from "@/lib/rewards/rewardsService";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { useAutoTranslateList } from "@/lib/translateClient";
 import type { BlueprintPlan, ImpactActivity, MarketItem } from "@/types/studio";
 
 interface ProfileTabProps {
@@ -46,6 +49,8 @@ interface ProfileTabProps {
   onSignOut: () => void;
   lang: AppLanguage;
   onChangeLang: (lang: AppLanguage) => void;
+  theme?: "light" | "dark";
+  onChangeTheme?: (theme: "light" | "dark") => void;
   blueprints: BlueprintPlan[];
   bookmarkedItems: MarketItem[];
   allMarketItems: MarketItem[];
@@ -74,6 +79,8 @@ export function ProfileTab({
   onSignOut,
   lang,
   onChangeLang,
+  theme = "light",
+  onChangeTheme,
   blueprints,
   bookmarkedItems,
   allMarketItems,
@@ -95,6 +102,16 @@ export function ProfileTab({
   useRegisterOverlay(
     showSettings || Boolean(selectedBlueprint) || Boolean(selectedMarketItem)
   );
+
+  const profileTranslatableTexts = useMemo(
+    () => [
+      ...blueprints.map((bp) => bp.project_title),
+      ...bookmarkedItems.flatMap((m) => [m.title, m.description, m.city]),
+      ...activities.flatMap((a) => [a.title, a.subtitle, a.timeAgo]),
+    ],
+    [blueprints, bookmarkedItems, activities]
+  );
+  const { tr } = useAutoTranslateList(profileTranslatableTexts, lang);
 
   const totalWasteKg = Number(
     (
@@ -346,11 +363,11 @@ export function ProfileTab({
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-[#114B5F]">
-                    {bp.project_title}
+                    {tr(bp.project_title)}
                   </p>
                   <p className="mt-0.5 text-[11px] font-semibold text-[#119DA4]">
-                    {bp.impact_metrics.waste_diverted_g}g •{" "}
-                    {bp.estimated_time_min} min
+                    <bdi dir="ltr">{bp.impact_metrics.waste_diverted_g}g</bdi> •{" "}
+                    <bdi dir="ltr">{bp.estimated_time_min} min</bdi>
                   </p>
                 </div>
                 <ChevronRight
@@ -393,10 +410,10 @@ export function ProfileTab({
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-[#114B5F]">
-                    {item.title}
+                    {tr(item.title)}
                   </p>
                   <p className="mt-0.5 text-[11px] font-semibold text-[#119DA4]">
-                    {item.priceEgp} EGP • {item.city.split(",")[0]}
+                    <bdi dir="ltr">{item.priceEgp} EGP</bdi> • {tr(item.city.split(",")[0])}
                   </p>
                 </div>
               </motion.button>
@@ -434,19 +451,19 @@ export function ProfileTab({
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-[#114B5F]">
-                      {act.title}
+                      {tr(act.title)}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-[#4A6068]">
-                      {act.subtitle}
+                      {tr(act.subtitle)}
                     </p>
                   </div>
                 </div>
                 <div className="shrink-0 text-end">
                   <span className="inline-block rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                    {act.metricBadge}
+                    <bdi dir="ltr">{act.metricBadge}</bdi>
                   </span>
                   <p className="mt-1 text-[10px] text-[#4A6068]">
-                    {act.timeAgo}
+                    {tr(act.timeAgo)}
                   </p>
                 </div>
               </motion.button>
@@ -546,6 +563,46 @@ export function ProfileTab({
                   </button>
                 </div>
               </div>
+
+              {/* Appearance Switcher (Light / Dark) */}
+              {onChangeTheme && (
+                <div className="flex items-center justify-between border-t border-[#DCE6E4] pt-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#114B5F]">
+                    {theme === "dark" ? (
+                      <Moon size={15} className="text-[#C9FFE2]" />
+                    ) : (
+                      <Sun size={15} className="text-[#119DA4]" />
+                    )}
+                    <span>{t.profile.appearanceTitle}</span>
+                  </div>
+                  <div className="grid grid-cols-2 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onChangeTheme("light")}
+                      className={`inline-flex items-center justify-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                        theme === "light"
+                          ? "bg-[#114B5F] text-white"
+                          : "text-[#4A6068]"
+                      }`}
+                    >
+                      <Sun size={11} />
+                      <span>{t.profile.lightMode}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChangeTheme("dark")}
+                      className={`inline-flex items-center justify-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                        theme === "dark"
+                          ? "bg-[#C9FFE2] text-[#0B1F24]"
+                          : "text-[#4A6068]"
+                      }`}
+                    >
+                      <Moon size={11} />
+                      <span>{t.profile.darkMode}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Replay Welcome & Sign In / Sign Out */}
               <div className="space-y-2 border-t border-[#DCE6E4] pt-4">
@@ -694,17 +751,17 @@ export function ProfileTab({
               <div className="p-5">
                 <div className="flex items-center gap-1 text-xs font-semibold text-[#4A6068]">
                   <MapPin size={13} className="text-[#119DA4]" />
-                  <span>{selectedMarketItem.city}</span>
+                  <span>{tr(selectedMarketItem.city)}</span>
                 </div>
                 <h3 className="mt-1 font-serif text-xl font-semibold text-[#114B5F]">
-                  {selectedMarketItem.title}
+                  {tr(selectedMarketItem.title)}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#4A6068]">
-                  {selectedMarketItem.description}
+                  {tr(selectedMarketItem.description)}
                 </p>
                 <div className="mt-4 flex items-center justify-between border-t border-[#DCE6E4] pt-4">
                   <span className="text-lg font-bold text-[#114B5F]">
-                    {selectedMarketItem.priceEgp} EGP
+                    <bdi dir="ltr">{selectedMarketItem.priceEgp} EGP</bdi>
                   </span>
                   <a
                     href={`https://wa.me/${selectedMarketItem.sellerWhatsapp}?text=${encodeURIComponent(

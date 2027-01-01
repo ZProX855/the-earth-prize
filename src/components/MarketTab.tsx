@@ -27,6 +27,7 @@ import {
   staggerContainer,
   staggerItem,
 } from "@/lib/motion";
+import { useAutoTranslateList } from "@/lib/translateClient";
 import type { MarketCategory, MarketItem } from "@/types/studio";
 
 interface MarketTabProps {
@@ -88,6 +89,21 @@ export function MarketTab({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const BackArrow = lang === "ar" ? ArrowRight : ArrowLeft;
+
+  const translationTexts = useMemo(
+    () =>
+      items.flatMap((item) => [
+        item.title,
+        item.description,
+        item.city,
+        item.category,
+        item.condition,
+        item.sellerName,
+        item.sellerRole,
+      ]),
+    [items]
+  );
+  const { tr } = useAutoTranslateList(translationTexts, lang);
 
   const featuredItems = useMemo(
     () => items.filter((item) => item.featured),
@@ -317,18 +333,18 @@ export function MarketTab({
                             : `${item.quantity} ${t.market.available}`}
                         </span>
                         <span className="text-[11px] font-medium text-[#4A6068]">
-                          {item.distanceKm} km
+                          <bdi dir="ltr">{item.distanceKm} km</bdi>
                         </span>
                       </div>
                       <h3 className="mt-1.5 truncate text-sm font-bold text-[#114B5F]">
-                        {item.title}
+                        {tr(item.title)}
                       </h3>
-                      <div className="mt-1 flex items-center justify-between">
+                      <div className="mt-1 flex items-center justify-between gap-1">
                         <span className="text-sm font-bold text-[#114B5F]">
-                          {item.priceEgp} EGP
+                          <bdi dir="ltr">{item.priceEgp} EGP</bdi>
                         </span>
                         <span className="truncate text-[11px] text-[#4A6068]">
-                          {item.city}
+                          {tr(item.city)}
                         </span>
                       </div>
                     </div>
@@ -419,19 +435,25 @@ export function MarketTab({
                           : `${item.quantity} ${t.market.available}`}
                       </span>
                       <h3 className="mt-1.5 line-clamp-2 min-h-[34px] text-[13px] font-bold leading-snug text-[#114B5F]">
-                        {item.title}
+                        {tr(item.title)}
                       </h3>
                       <div className="mt-1.5 flex items-baseline justify-between">
                         <span className="text-sm font-bold text-[#114B5F]">
-                          {item.priceEgp}{" "}
-                          <span className="text-[10px] font-semibold text-[#4A6068]">
-                            EGP
-                          </span>
+                          <bdi dir="ltr">
+                            {item.priceEgp}{" "}
+                            <span className="text-[10px] font-semibold text-[#4A6068]">
+                              EGP
+                            </span>
+                          </bdi>
                         </span>
                       </div>
                       <p className="mt-1 flex items-center gap-1 truncate text-[10px] font-medium text-[#4A6068]">
                         <MapPin size={10} className="shrink-0 text-[#119DA4]" />
-                        {item.city} • {item.distanceKm} km
+                        <span className="truncate">{tr(item.city)}</span>
+                        <span>•</span>
+                        <bdi dir="ltr" className="shrink-0">
+                          {item.distanceKm} km
+                        </bdi>
                       </p>
                     </div>
                   </motion.div>
@@ -516,15 +538,15 @@ export function MarketTab({
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4A6068]">
                       <MapPin size={13} className="text-[#119DA4]" />
-                      <span>
-                        {selectedItem.city} • {selectedItem.distanceKm} km
-                      </span>
+                      <span>{tr(selectedItem.city)}</span>
+                      <span>•</span>
+                      <bdi dir="ltr">{selectedItem.distanceKm} km</bdi>
                     </div>
                     <h2 className="mt-1.5 font-serif text-2xl font-semibold leading-snug text-[#114B5F]">
-                      {selectedItem.title}
+                      {tr(selectedItem.title)}
                     </h2>
                     <p className="mt-2.5 text-sm leading-relaxed text-[#4A6068]">
-                      {selectedItem.description}
+                      {tr(selectedItem.description)}
                     </p>
                   </div>
 
@@ -535,7 +557,7 @@ export function MarketTab({
                       </p>
                       <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-[#114B5F]">
                         <Layers size={12} className="text-[#119DA4]" />
-                        {selectedItem.category}
+                        {tr(selectedItem.category)}
                       </p>
                     </div>
                     <div className="px-2">
@@ -553,7 +575,7 @@ export function MarketTab({
                       </p>
                       <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-[#114B5F]">
                         <Award size={12} className="text-[#49974E]" />
-                        {selectedItem.condition}
+                        {tr(selectedItem.condition)}
                       </p>
                     </div>
                   </div>
@@ -566,7 +588,7 @@ export function MarketTab({
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-bold text-[#114B5F]">
-                            {selectedItem.sellerName}
+                            {tr(selectedItem.sellerName)}
                           </span>
                           {selectedItem.sellerVerified && (
                             <BadgeCheck
@@ -576,7 +598,7 @@ export function MarketTab({
                           )}
                         </div>
                         <p className="text-[11px] font-medium text-[#119DA4]">
-                          {t.market.verifiedCreator} • {selectedItem.sellerRole}
+                          {t.market.verifiedCreator} • {tr(selectedItem.sellerRole)}
                         </p>
                       </div>
                     </div>
@@ -590,10 +612,12 @@ export function MarketTab({
                     {t.market.localPickupPrice}
                   </p>
                   <p className="text-xl font-bold text-[#114B5F]">
-                    {selectedItem.priceEgp}{" "}
-                    <span className="text-xs font-semibold text-[#4A6068]">
-                      EGP
-                    </span>
+                    <bdi dir="ltr">
+                      {selectedItem.priceEgp}{" "}
+                      <span className="text-xs font-semibold text-[#4A6068]">
+                        EGP
+                      </span>
+                    </bdi>
                   </p>
                 </div>
 

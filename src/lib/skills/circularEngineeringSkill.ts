@@ -88,23 +88,36 @@ export function shouldStepGenerateVisual(step: {
   instruction?: string;
   needsVisual?: boolean;
 }): boolean {
-  if (step.needsVisual === false) return false;
   if (step.card_type === "inventory") return false;
 
-  const text = `${step.title || ""} ${step.instruction || ""}`.trim();
-  const hasRealTransform =
-    /\b(mark|measure|draw|score|cut|slice|trim|notch|slot|hole|pierce|poke|drill|fold|bend|hinge|glue|bond|assemble|join|insert|finished|final|complete|رسم|قياس|قص|ثقب|طي|تجميع|نهائي)\b/i.test(
-      text
-    );
-  const isTrivialChecklist =
-    /^(?:step\s*\d+\s*[:.-]?\s*)?(?:gather|collect|wash|rinse|clean|dry|wipe|soak|prep|check|wait|let\s+(?:it\s+)?(?:sit|dry|cure))\b/i.test(
-      step.title || ""
-    ) ||
-    /\b(wash\s+(?:and|&)\s+dry|rinse\s+(?:and|&)\s+dry|wipe\s+(?:clean|dry)|let\s+(?:it\s+)?sit\s+for|gather\s+your)\b/i.test(
+  const titleText = `${step.title || ""}`.trim();
+  const text = `${titleText} ${step.instruction || ""}`.trim();
+
+  // Active physical/assembly actions MUST ALWAYS generate an illustration —
+  // even if the LLM mistakenly set needsVisual: false (e.g. "Step 5: Glue the corners")!
+  const hasActivePhysicalAction =
+    /\b(mark|measure|draw|score|cut|slice|trim|notch|slot|hole|pierce|poke|drill|fold|bend|hinge|glue|bond|stick|apply\s+(?:a\s+)?(?:tiny\s+)?(?:dot|line|bead)?\s*(?:of\s+)?glue|corner\s*tabs?|assemble|join|insert|attach|wrap|tie|ribbon|twine|bow|cord|finished|final|complete|رسم|قياس|قص|ثقب|طي|لصق|غراء|ربط|خيط|شريط|تجميع|نهائي)\b/i.test(
       text
     );
 
-  if (isTrivialChecklist && !hasRealTransform) {
+  // Quick Prep Checklist is strictly reserved for gathering tools or passive waiting/drying only
+  const isPureGatherOrWait =
+    /^(?:step\s*\d+\s*[:.-]?\s*)?(?:gather|collect|wash|rinse|clean|dry|wipe|soak|prep|wait|let\s+(?:it\s+)?(?:sit|dry|cure))\b/i.test(
+      titleText
+    ) ||
+    /\b(wash\s+(?:and|&)\s+dry|rinse\s+(?:and|&)\s+dry|wipe\s+(?:clean|dry)|gather\s+your)\b/i.test(
+      text
+    );
+  const isPassiveCureOnly =
+    /\b(let\s+(?:it\s+)?(?:sit|dry|cure)\s+(?:for|until)|allow\s+(?:it\s+)?to\s+dry)\b/i.test(
+      text
+    ) && !/\b(apply|dot|press|fold|glue\s+the\s+corners|tie|wrap|ribbon|twine|attach)\b/i.test(text);
+
+  if ((isPureGatherOrWait && !hasActivePhysicalAction) || isPassiveCureOnly) {
+    return false;
+  }
+
+  if (step.needsVisual === false && !hasActivePhysicalAction) {
     return false;
   }
 
@@ -120,7 +133,7 @@ export function shouldStepGenerateVisual(step: {
     step.card_type === "fill_water" ||
     step.card_type === "fill_soil" ||
     step.card_type === "final" ||
-    hasRealTransform
+    hasActivePhysicalAction
   );
 }
 
@@ -301,8 +314,10 @@ ${params.geometrySpec ? `- Locked Build Spec ("geometrySpec"): ${params.geometry
     5) Attach Top Deck / Upper Tier / Dividers (locking the final major panel onto the base frame, needsVisual: true)
     6) Final Completed Check (exact completed build matching targetFinalReference 1-to-1, needsVisual: true)
 - STEP IMAGE BUDGETING RULE ("needsVisual"):
-  * Set "needsVisual": false on non-visual prep steps ("Gather materials", "Wash and dry", "Wipe clean", "Let sit 5 min", "Test fit"). Keep those as fast text checklists ONLY.
-  * Set "needsVisual": true ONLY for steps with a real visual transformation: Mark & Measure, Cut / Notch / Punch Holes, Fold / Slot / Assemble, and Final Finished Build.
+  * Set "needsVisual": false ONLY on pure non-visual gathering or passive waiting/drying steps ("Gather materials", "Wash and dry", "Wipe clean", "Let sit 5 min to dry").
+  * Set "needsVisual": true on ALL active making steps — INCLUDING "Glue the corners", Mark & Measure, Cut / Notch / Punch Holes, Fold / Slot / Assemble, Tie Ribbon / Jute Twine, and Final Finished Build!
+- FINISHING ACCESSORY / RIBBON-TYING PARITY RULE:
+  * If the final product or targetFinalReference shows ANY finishing accessory (e.g., jute twine, ribbon bow, cork stopper, LED light, handle cord), you MUST include an explicit instruction before the Final Check telling the user to attach or tie it (e.g., "Tie the jute twine in a neat bow around the closed box"). NEVER let a ribbon/bow suddenly appear in the Final Step without explaining it first!
 - TOPOLOGICAL HONESTY & PART CONSERVATION RULE:
   * Every cut piece in Step 1 -> Step N -> Final MUST come honestly from the real uploaded part anatomy (e.g. 1x PET bottle = 1 neck, 1 shoulder, 1 ribbed wall, 1 base).
   * Hollow cylinder rings CANNOT magically turn into solid circular flat discs with a protruding central hub! If the cutting step yields hollow rings, the assembled final product MUST visibly be built from hollow rings.
@@ -399,8 +414,12 @@ export function buildStepDeltaEditPrompt(params: {
     phaseDeltaRule =
       "ASSEMBLY / SUB-ASSEMBLY STEP: Show ONLY the specific cut/prepped pieces named in this step joining cleanly together (e.g., if assembling the base frame, show ONLY cross braces + side supports without the top deck yet; if attaching the top deck, show the vented top deck locking onto the base frame) — zero unrelated stray parts. Paired base plates/supports MUST be equal in size and every tab/slot shape, count, and position MUST match Step 3 and targetFinalReference identically!";
   } else if (isGlueStep) {
-    phaseDeltaRule =
-      "GLUE STEP: Show ONLY a tiny thin adhesive line strictly at the contact seam matching locked bottleSpec (NO giant melted blobs, NO stray blocks).";
+    const mentionsTie = /\b(tie|bow|ribbon|twine|cord|wrap)\b/i.test(
+      `${params.title || ""} ${params.instruction || ""}`
+    );
+    phaseDeltaRule = mentionsTie
+      ? "GLUE & FINISH STEP: Show the closed folded box with a tiny thin adhesive seam at the corners and jute twine/ribbon neatly tied into a bow around it (NO giant glue blobs, NO stray blocks)."
+      : "GLUE CORNERS STEP: Show the folded corners receiving tiny neat adhesive dots at the corner tabs as they press flush against the inner side walls matching locked bottleSpec (NO giant melted blobs, NO stray blocks).";
   } else if (isFinalStep) {
     phaseDeltaRule =
       "FINAL COMPLETED CHECK (1-TO-1 PARITY): Show the EXACT completed assembled finished product matching targetFinalReference 1-to-1 with ALL parts attached (including vented top deck, cross braces, upper tiers, tabs, or trays — NEVER leave an incomplete frame missing its top panel!).";
