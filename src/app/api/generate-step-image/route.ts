@@ -13,6 +13,7 @@ import {
   sanitizeClientImageError,
 } from "@/lib/imageProviders/vertexNanoBanana";
 import { critiqueGeneratedImage } from "@/lib/qa/imageCritic";
+import { formatLearningPromptBlock } from "@/lib/qa/learningLoop";
 import { buildStepDeltaEditPrompt } from "@/lib/skills/circularEngineeringSkill";
 
 export const maxDuration = 60;
@@ -36,6 +37,7 @@ interface GenerateStepImageBody {
   targetFinalReference?: string;
   /** Legacy alias for targetFinalReference */
   target_sketch_image?: string;
+  learnedRules?: string[];
 }
 
 function parseDataUrl(raw: string): InputImageBlob | null {
@@ -160,6 +162,7 @@ export async function POST(req: Request) {
       const remaining = deadlineMs - Date.now();
       if (remaining < 8000 && result) break;
 
+      const learningBlock = formatLearningPromptBlock(bottleSpec, body.learnedRules);
       const finalPrompt = buildStepDeltaEditPrompt({
         stepNum,
         totalSteps,
@@ -173,7 +176,7 @@ export async function POST(req: Request) {
         hasPrevStepImage: Boolean(stepNum >= 2 && prevBlob),
         hasTargetSketch: Boolean(targetBlob),
         qaRetryFeedback: qaFailureNote || undefined,
-      });
+      }) + learningBlock;
 
       try {
         result = await generateOrEditImageWithVertex({

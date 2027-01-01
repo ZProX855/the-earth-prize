@@ -33,6 +33,11 @@ import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
 import {
+  getLearnedRulesForMaterial,
+  recordGoldenBuild,
+  recordLearnedLesson,
+} from "@/lib/qa/learningLoop";
+import {
   BUILD_REWARD_POINTS,
   getBuildRewardKey,
   hasBuildBeenRewarded,
@@ -343,6 +348,9 @@ export function BlueprintCarousel({
               prompt: step.visual_prompt || step.instruction,
               previous_step_image: compressedPrev,
               targetFinalReference: compressedTarget,
+              learnedRules: getLearnedRulesForMaterial(
+                blueprint.sourceMaterial || blueprint.items_detected?.[0]?.material || ""
+              ),
             }),
           });
           const data = (await res.json().catch(() => ({}))) as {
@@ -539,6 +547,9 @@ export function BlueprintCarousel({
           materialVisualSpec: blueprint.materialVisualSpec,
           detailedVisualSpec: blueprint.detailedVisualSpec,
           itemsDetected: blueprint.items_detected,
+          learnedRules: getLearnedRulesForMaterial(
+            blueprint.sourceMaterial || blueprint.items_detected?.[0]?.material || ""
+          ),
           guidance: 5.0,
           ...(sketchInput ? { inputImages: sketchInput } : {}),
         }),
@@ -688,6 +699,17 @@ export function BlueprintCarousel({
 
   const handleRegenerateCurrentStep = () => {
     const storageSlug = bpSlug || blueprint.id;
+    const prevStatus = stepImages[stepCacheKeyFor(currentStep)]?.status;
+    if (prevStatus === "ready") {
+      recordLearnedLesson({
+        material:
+          blueprint.sourceMaterial ||
+          blueprint.items_detected?.[0]?.material ||
+          "general",
+        issue: `User regenerated Step ${currentStep.step_number} (${currentStep.title})`,
+        rule: `Ensure Step ${currentStep.step_number} (${currentStep.card_type}) matches exact piece proportions, tabs/slots, and silhouette for ${blueprint.sourceMaterial || "this material"}.`,
+      });
+    }
     clearCachedStepImage(sessionId, storageSlug, currentStep.step_number);
     let prevUrl: string | undefined;
     for (let i = activeIndex - 1; i >= 0; i--) {
@@ -750,6 +772,28 @@ export function BlueprintCarousel({
         });
       }
 
+      const matName =
+        blueprint.sourceMaterial ||
+        blueprint.items_detected?.[0]?.material ||
+        "general";
+      if (nextRating >= 5) {
+        recordGoldenBuild({
+          slug: bpSlug,
+          title: blueprint.project_title,
+          material: matName,
+          source: "5_star",
+        });
+      } else if (nextRating <= 2) {
+        recordLearnedLesson({
+          material: matName,
+          issue:
+            [...(tags ?? []), note.trim()].filter(Boolean).join(" • ") ||
+            `Low rating (${nextRating}/5) on ${blueprint.project_title}`,
+          note,
+          tags,
+        });
+      }
+
       appendLocalFeedbackLog({
         slug: bpSlug || undefined,
         projectTitle: blueprint.project_title,
@@ -763,7 +807,15 @@ export function BlueprintCarousel({
       setFeedbackSent(true);
       setHasRatedOrSkipped(true);
     },
-    [blueprint.project_title, bpSlug, buildEnrichedBlueprint, onSubmitFeedback, stepCacheKeyFor]
+    [
+      blueprint.items_detected,
+      blueprint.project_title,
+      blueprint.sourceMaterial,
+      bpSlug,
+      buildEnrichedBlueprint,
+      onSubmitFeedback,
+      stepCacheKeyFor,
+    ]
   );
 
   // Save directly into persistent in-app `Saved` library — NO automatic raw .html download!
@@ -1030,14 +1082,25 @@ export function BlueprintCarousel({
                 </h3>
               </div>
 
-              {/* Exact cm Measurement Pills */}
-              {(currentStep.total_cm ||
+              {/* Exact cm Measurement Pills (per-piece dimensions first when present!) */}
+              {((currentStep.piece_dimensions &&
+                currentStep.piece_dimensions.length > 0) ||
+                currentStep.total_cm ||
                 currentStep.keep_cm ||
                 currentStep.discard_cm ||
                 currentStep.hole_cm ||
                 currentStep.pebbles_cm ||
                 currentStep.soil_cm) && (
                 <div className="flex flex-wrap gap-1.5">
+                  {(currentStep.piece_dimensions ?? []).map((dimLabel, idx) => (
+                    <span
+                      key={`${dimLabel}-${idx}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#119DA4]/35 bg-[#C9FFE2]/65 px-2.5 py-1 text-[10px] font-bold text-[#114B5F]"
+                    >
+                      <Ruler size={11} className="text-[#119DA4]" />
+                      <bdi dir="ltr">{dimLabel}</bdi>
+                    </span>
+                  ))}
                   {currentStep.total_cm && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[10px] font-bold text-[#114B5F]">
                       <Ruler size={11} className="text-[#119DA4]" />

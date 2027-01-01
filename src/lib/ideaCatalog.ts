@@ -326,6 +326,32 @@ const MATERIAL_HUMAN_NAMES: Record<CatalogMaterialKey, string> = {
   cloth: "Cloth",
 };
 
+export function isNarrowNeckGlassBottle(items: DetectedWasteItem[] = []): boolean {
+  return items.some((item) => {
+    if (item.visual_profile === "narrow_neck_glass_bottle") return true;
+    const blob = `${item.exactName ?? ""} ${item.label} ${item.material} ${item.geometry_features ?? ""}`.toLowerCase();
+    return (
+      /\b(glass|soda[\s-]*lime|زجاج|زجاجية)\b/.test(blob) &&
+      /\b(bottle|narrow[\s-]*neck|square|rectangular|oil|vinegar|syrup|wine|slender|زجاجة)\b/.test(
+        blob
+      ) &&
+      !/\b(wide[\s-]*mouth|mason\s*jar|برطمان)\b/.test(blob)
+    );
+  });
+}
+
+const WIDE_MOUTH_ONLY_JAR_SLUGS = new Set<string>([
+  "jar-pantry-storage-set",
+  "jar-bathroom-caddy",
+  "jar-terrarium-ecosystem",
+  "jar-cotton-swab-holder",
+  "jar-salad-lunch-pod",
+  "jar-sewing-kit-lid",
+  "jar-button-jar-display",
+  "jar-spice-rack-magnetic",
+  "jar-brush-rinse-jar",
+]);
+
 export function classifyDetectedMaterialKey(item: DetectedWasteItem): CatalogMaterialKey | null {
   const blob = `${item.visual_profile ?? ""} ${item.exactName ?? ""} ${item.label} ${item.material}`.toLowerCase();
   if (
@@ -355,7 +381,7 @@ export function classifyDetectedMaterialKey(item: DetectedWasteItem): CatalogMat
   if (/straw|شفاط/.test(blob)) return "straw";
   if (/plastic_cap|\bcap\b|\blid\b|غطاء/.test(blob)) return "plastic_cap";
   if (/tin_can|tin\s*can|metal\s*can|aluminum\s*can|علبة\s*معدن/.test(blob)) return "tin_can";
-  if (/glass\s*jar|wide_jar|\bjar\b|glass\s*bottle|برطمان|زجاج/.test(blob)) return "glass_jar";
+  if (/narrow_neck_glass_bottle|glass\s*jar|wide_jar|\bjar\b|glass\s*bottle|برطمان|زجاج/.test(blob)) return "glass_jar";
   if (/ribbed_pet_bottle|smooth_bottle|pet_bottle|cut_ring|\bbottle\b|water\s*bottle|soda\s*bottle|زجاجة/.test(blob)) {
     return "pet_bottle";
   }
@@ -408,6 +434,11 @@ export function buildUsedOnlyMaterialSpec(
           sample.geometry_features ||
           "thin-walled (~1.2 mm) black thermoformed plastic tray with SMOOTH flat sloped side walls (NO vertical flutes or ribs), rounded corners, flared outward top lip/rim, and embossed square waffle-grid interior floor";
         parts.push(`EXACTLY ${qty}× ${sample.label}${accentHint}: ${trayDesc}${dimHint}`);
+      } else if (key === "glass_jar" && sample.visual_profile === "narrow_neck_glass_bottle") {
+        const bottleDesc =
+          sample.geometry_features ||
+          "narrow-neck square/rectangular glass bottle with slim threaded neck (STRICTLY NOT a wide-mouth mason jar!)";
+        parts.push(`EXACTLY ${qty}× ${sample.label}${accentHint}: ${bottleDesc}${dimHint}`);
       } else {
         const geomHint = sample.geometry_features
           ? ` — ${sample.geometry_features}`
@@ -494,6 +525,18 @@ export function evaluateCatalogCompatibility(
 
   // Hard Disqualifier 1: No water/soil/planter ideas when only cardboard/paper detected
   if (isDryPaperOnly && (!entry.forbidsLiquids || liquidPlanterRegex.test(`${entry.title} ${entry.shortDescription}`))) {
+    return null;
+  }
+
+  // Hard Disqualifier 1.2: Narrow-neck square/rectangular glass bottles MUST NEVER morph into wide-mouth mason jars!
+  const narrowGlassBottle = isNarrowNeckGlassBottle(options.detectedItems ?? []);
+  if (
+    narrowGlassBottle &&
+    (WIDE_MOUTH_ONLY_JAR_SLUGS.has(entry.slug) ||
+      /\b(wide[\s-]*mouth|mason\s*jar|canning\s*jar|pantry\s*dry\s*jars?|apothecary|bathroom\s*jar)\b/i.test(
+        `${entry.title} ${entry.shortDescription}`
+      ))
+  ) {
     return null;
   }
 
@@ -662,42 +705,78 @@ export function evaluateCatalogCompatibility(
           ? "identical tray"
           : k === "pet_bottle"
             ? "identical bottle"
-            : k === "cardboard"
-              ? "cardboard sheet"
-              : MATERIAL_HUMAN_NAMES[k].toLowerCase();
+            : k === "glass_jar"
+              ? narrowGlassBottle
+                ? "identical glass bottle"
+                : "identical glass jar"
+              : k === "cardboard"
+                ? "cardboard sheet"
+                : MATERIAL_HUMAN_NAMES[k].toLowerCase();
       const arUnit =
         k === "food_tray"
           ? "صينية مماثلة"
           : k === "pet_bottle"
             ? "زجاجة مماثلة"
-            : k === "cardboard"
-              ? "قطعة كرتون"
-              : MATERIAL_HUMAN_NAMES[k];
+            : k === "glass_jar"
+              ? narrowGlassBottle
+                ? "زجاجة زجاجية مماثلة"
+                : "برطمان زجاجي مماثل"
+              : k === "cardboard"
+                ? "قطعة كرتون"
+                : MATERIAL_HUMAN_NAMES[k];
       extraPartsEn.push(`${gap}× extra ${enUnit}`);
       extraPartsAr.push(`${gap}× ${arUnit} إضافية`);
     }
   }
 
   const descLower = `${entry.title} ${entry.shortDescription}`.toLowerCase();
-  if ((detectedCounts.cardboard ?? 0) === 0 && /\bcardboard\b/.test(descLower)) {
-    extraPartsEn.push("scrap cardboard");
-    extraPartsAr.push("قطعة كرتون صغيرة");
+  const previewLower = `${entry.sketchPrompt} ${entry.realisticPrompt}`.toLowerCase();
+  const addExtra = (en: string, ar: string) => {
+    if (!extraPartsEn.includes(en)) extraPartsEn.push(en);
+    if (!extraPartsAr.includes(ar)) extraPartsAr.push(ar);
+  };
+
+  if ((detectedCounts.cardboard ?? 0) === 0 && /\b(cardboard|carrier)\b/.test(`${descLower} ${previewLower}`)) {
+    if (/\bcarrier\b/.test(`${descLower} ${previewLower}`)) {
+      addExtra("cardboard carrier", "حامل كرتون");
+    } else if (/\bcardboard\b/.test(descLower)) {
+      addExtra("scrap cardboard", "قطعة كرتون صغيرة");
+    }
   }
   if ((detectedCounts.paper ?? 0) === 0 && /\b(note\s*card|index\s*card|clips?)\b/.test(descLower)) {
-    extraPartsEn.push("spare note card & 2 clips");
-    extraPartsAr.push("بطاقة ورقية و٢ مشبك");
+    addExtra("spare note card & 2 clips", "بطاقة ورقية و٢ مشبك");
   }
   if (/\brubber\s*band/.test(descLower)) {
-    extraPartsEn.push("2 rubber bands");
-    extraPartsAr.push("٢ رباط مطاطي");
+    addExtra("2 rubber bands", "٢ رباط مطاطي");
+  }
+  // Honest + Needs audit for ALL visible non-input accessories in preview illustrations
+  if (/\bwooden\s+lids?\b/.test(`${descLower} ${previewLower}`)) {
+    addExtra("wooden lids", "أغطية خشبية");
+  }
+  if (/\b(wall\s+bracket|mounting\s+bracket|wooden\s+strip|wall[\s-]*mounted)\b/.test(`${descLower} ${previewLower}`) && /\b(jar|bottle|glass)\b/.test(entry.group)) {
+    addExtra("wall brackets / mounting strip", "حوامل تثبيت جدارية");
+  }
+  if (/\b(led\s+puck|fairy\s+lights?|micro[\s-]*led|tea\s+light|copper[\s-]*wire)\b/.test(`${descLower} ${previewLower}`)) {
+    addExtra("battery LED light", "إضاءة LED بالبطارية");
+  }
+  if (/\b(twine|jute\s+cord|jute\s+band)\b/.test(`${descLower} ${previewLower}`)) {
+    addExtra("jute twine", "خيط جوت");
+  }
+  if (/\b(cork|wooden\s+stopper)\b/.test(`${descLower} ${previewLower}`)) {
+    addExtra("cork stopper", "سدادة فلين");
+  }
+  if (/\b(parchment|frosted\s+film)\b/.test(`${descLower} ${previewLower}`)) {
+    addExtra("frosted parchment paper", "ورق شبه شفاف");
+  }
+  if (/\b(pebbles|moss|potting\s+soil)\b/.test(`${descLower} ${previewLower}`) && /\b(jar|glass)\b/.test(entry.group)) {
+    addExtra("pebbles & soil", "حصى وتربة زراعية");
   }
   if (
     entry.archetype === "self_watering_planter" &&
     /\b(cotton|cloth\s*strip|string)\b/.test(descLower) &&
     (detectedCounts.cloth ?? 0) === 0
   ) {
-    extraPartsEn.push("cotton cloth strip");
-    extraPartsAr.push("شريط قماش قطني");
+    addExtra("cotton cloth strip", "شريط قماش قطني");
   }
 
   const extraNeededEn =

@@ -121,8 +121,10 @@ ${isFlatLineArtMode ? `0) STRICT 2D LINE-ART STYLE LOCK (CRITICAL): IMAGE 1 MUST
    ${input.cardType === "measure_mark" || input.stepNumber === 2 ? "- Marking step: IMAGE 1 MUST visibly show drawn guide/mark lines on the uncut material and NO scissors." : ""}
    ${input.cardType === "cut_prep" ? "- Cutting step: IMAGE 1 MUST visibly show separated/cut parts or slots/holes matching the final concept cut pattern — NOT intact uncut sheets and NOT messy spirals." : ""}
    ${input.cardType === "assembly" ? "- Assembly step: IMAGE 1 MUST visibly show parts joining/interlocking cleanly together." : ""}
-2) STEP-TO-STEP CONTINUITY & NO HALLUCINATED HARDWARE:
+2) STEP-TO-STEP CONTINUITY, TAB/SLOT PARITY & NO HALLUCINATED HARDWARE:
    ${hasComparison ? "- REJECT if IMAGE 1 morphs the cut geometry (e.g., straight vertical slits turning into diagonal spiral ribbons, closed containers turning into open baskets) compared to IMAGE 2 or the target concept sketch." : ""}
+   - PAIRED PIECE & TAB/SLOT PARITY: For paired cardboard parts (e.g., bookends base plates, left/right side supports), REJECT if paired pieces look unequal in size or if tabs/slots/notches change shape or count between Step 3 (cut pieces), Step 4 (assembled base frame), and IMAGE ${targetIdx}.
+   - GLASS BOTTLE SILHOUETTE LOCK: If materialSpec specifies a narrow-neck square/rectangular glass bottle, REJECT IMMEDIATELY if IMAGE 1 morphs it into a wide-mouth mason jar or round canning jar!
    - REJECT immediately if IMAGE 1 introduces unmentioned wire hooks, central metal rods, axles, or extra unrequested parts.
 2) REFERENCE SILHOUETTE & SMOOTH-WALL FIDELITY: Match "${input.materialSpec || "the specified material"}". If a black thermoformed plastic food tray is used: it MUST have thin ~1–1.5 mm walls, SMOOTH flat sloped outer walls (REJECT if vertical ribs/fluting appear on outer sides!), rounded corners, outward flared top rim/lip, and embossed square waffle-grid interior floor. REJECT thick brick walls or sharp 90-degree wooden/cardboard crate corners.
 3) REAL-WORLD SCALE REALISM: Check proportions against physical dimensions in materialSpec (e.g. ~8.8 x 11.2 x 2.5 cm). Secondary props (coins ~2.5 cm, paper clips ~3 cm, SD cards ~2.4x3.2 cm, USB cables, microgreen sprouts) MUST look accurately sized relative to the tray — REJECT microscopic doll-house props or giant props.

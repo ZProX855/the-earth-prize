@@ -37,6 +37,28 @@ const BRAND_CATEGORIES: BrandCategory[] = [
 
 const CITY_FILTERS = ["All Cities", "Cairo", "Alexandria", "El Gouna", "Amman"];
 
+const CITY_LABELS_AR: Record<string, string> = {
+  Cairo: "القاهرة",
+  Alexandria: "الإسكندرية",
+  "El Gouna": "الجونة",
+  Amman: "عمّان",
+};
+
+function renderBidiText(text: string): React.ReactNode {
+  // Wrap standalone Latin acronyms/tokens (e.g. HDPE, FSC, CO₂) in <bdi dir="ltr">
+  // so Arabic punctuation and trailing periods never flip to the start of a line.
+  const parts = text.split(/([A-Za-z][A-Za-z0-9&+\-₂ ]*[A-Za-z0-9₂]|[A-Za-z])/g);
+  return parts.map((part, idx) =>
+    /[A-Za-z]/.test(part) ? (
+      <bdi key={idx} dir="ltr" className="inline">
+        {part}
+      </bdi>
+    ) : (
+      part
+    )
+  );
+}
+
 export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
   const [selectedCategory, setSelectedCategory] =
     useState<BrandCategory>("All");
@@ -66,6 +88,32 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
     }
     return cat;
   };
+
+  const cityLabel = (city: string) => {
+    if (city === "All Cities") return t.brands.allCities;
+    return lang === "ar" ? CITY_LABELS_AR[city] || city : city;
+  };
+
+  const brandName = (brand: EcoBrand) =>
+    lang === "ar" ? brand.nameAr || brand.name : brand.name;
+  const brandCity = (brand: EcoBrand) =>
+    lang === "ar" ? brand.cityAr || brand.city : brand.city;
+  const brandCountry = (brand: EcoBrand) =>
+    lang === "ar" ? brand.countryAr || brand.country : brand.country;
+  const brandTagline = (brand: EcoBrand) =>
+    lang === "ar" ? brand.taglineAr || brand.tagline : brand.tagline;
+  const brandMaterials = (brand: EcoBrand) =>
+    lang === "ar" ? brand.materialsUsedAr || brand.materialsUsed : brand.materialsUsed;
+  const brandDropOffNote = (brand: EcoBrand) =>
+    lang === "ar"
+      ? brand.acceptsMaterialsNoteAr || brand.acceptsMaterialsNote
+      : brand.acceptsMaterialsNote;
+  const brandAddress = (brand: EcoBrand) =>
+    lang === "ar" ? brand.addressAr || brand.address : brand.address;
+  const brandHours = (brand: EcoBrand) =>
+    lang === "ar"
+      ? brand.dropOffHoursAr || "الثلاثاء – الأحد، ١٠ ص – ٧ م"
+      : "Tue–Sun, 10 AM – 7 PM";
 
   return (
     <motion.div
@@ -135,7 +183,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
                   : "border border-[#DCE6E4] bg-white/80 text-[#4A6068]"
               }`}
             >
-              {city === "All Cities" ? t.brands.allCities : city}
+              {cityLabel(city)}
             </button>
           );
         })}
@@ -146,7 +194,9 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
         {filteredBrands.length === 0 ? (
           <div className="rounded-3xl border border-[#DCE6E4] bg-white p-8 text-center">
             <p className="text-sm font-bold text-[#114B5F]">
-              No brands found in {selectedCity}
+              {lang === "ar"
+                ? `لا توجد علامات تجارية في ${cityLabel(selectedCity)}`
+                : `No brands found in ${selectedCity}`}
             </p>
             <button
               type="button"
@@ -172,51 +222,71 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
               <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#F4F8F7]">
                 <SmartImage
                   src={brand.image}
-                  alt={brand.name}
+                  alt={brandName(brand)}
                   priority={idx < 2}
                 />
                 <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#114B5F] shadow-sm">
-                    {brand.category}
+                  <span
+                    className={`rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm ${
+                      lang === "ar" ? "" : "uppercase tracking-wider"
+                    }`}
+                  >
+                    {catLabel(brand.category)}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#C9FFE2]/95 px-2.5 py-1 text-[10px] font-bold text-[#114B5F] shadow-sm">
-                    <Leaf size={11} className="text-[#49974E]" />
-                    {brand.carbonSavedBadge}
+                    <Leaf size={11} className="shrink-0 text-[#49974E]" />
+                    {lang === "ar" && brand.carbonSavedValue ? (
+                      <span className="inline-flex items-center gap-1">
+                        <bdi dir="ltr">{brand.carbonSavedValue}</bdi>
+                        <span>{brand.carbonSavedUnitAr || ""}</span>
+                      </span>
+                    ) : (
+                      <bdi dir="ltr">{brand.carbonSavedBadge}</bdi>
+                    )}
                   </span>
                 </div>
               </div>
 
               <div className="p-4">
                 <div className="flex items-center gap-1 text-[11px] font-medium text-[#4A6068]">
-                  <MapPin size={11} className="text-[#119DA4]" />
+                  <MapPin size={11} className="shrink-0 text-[#119DA4]" />
                   <span>
-                    {brand.city}, {brand.country}
+                    {brandCity(brand)}
+                    {lang === "ar" ? "، " : ", "}
+                    {brandCountry(brand)}
                   </span>
                 </div>
                 <h2 className="mt-1 font-serif text-xl font-semibold text-[#114B5F]">
-                  {brand.name}
+                  {lang === "ar" ? renderBidiText(brandName(brand)) : brandName(brand)}
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
-                  {brand.tagline}
+                <p
+                  dir={lang === "ar" ? "rtl" : "ltr"}
+                  className="mt-1.5 text-xs leading-relaxed text-[#4A6068]"
+                >
+                  {lang === "ar"
+                    ? renderBidiText(brandTagline(brand))
+                    : brandTagline(brand)}
                 </p>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  {brand.materialsUsed.map((mat) => (
+                  {brandMaterials(brand).map((mat) => (
                     <span
                       key={mat}
                       className="inline-flex items-center gap-1 rounded-full border border-[#DCE6E4] bg-[#F4F8F7] px-2.5 py-1 text-[11px] font-semibold text-[#114B5F]"
                     >
-                      <Recycle size={11} className="text-[#49974E]" />
-                      {mat}
+                      <Recycle size={11} className="shrink-0 text-[#49974E]" />
+                      <span>{lang === "ar" ? renderBidiText(mat) : mat}</span>
                     </span>
                   ))}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#DCE6E4] pt-3">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#49974E]">
-                    <CheckCircle2 size={14} />
-                    <span className="text-[#114B5F]">
-                      {brand.acceptsMaterialsNote}
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#DCE6E4] pt-3">
+                  <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-[#49974E]">
+                    <CheckCircle2 size={14} className="shrink-0" />
+                    <span className="truncate text-[#114B5F]">
+                      {lang === "ar"
+                        ? renderBidiText(brandDropOffNote(brand))
+                        : brandDropOffNote(brand)}
                     </span>
                   </div>
 
@@ -243,6 +313,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
             onClick={() => setActiveBrand(null)}
           >
             <motion.div
+              dir={lang === "ar" ? "rtl" : "ltr"}
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
@@ -253,7 +324,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
               <div className="relative aspect-[16/9] w-full bg-[#F4F8F7]">
                 <SmartImage
                   src={activeBrand.image}
-                  alt={activeBrand.name}
+                  alt={brandName(activeBrand)}
                   priority
                 />
                 <button
@@ -267,13 +338,17 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
 
               <div className="p-6">
                 <span className="rounded-full bg-[#C9FFE2] px-2.5 py-0.5 text-[10px] font-bold text-[#114B5F]">
-                  {activeBrand.category} • {activeBrand.country}
+                  {catLabel(activeBrand.category)} • {brandCountry(activeBrand)}
                 </span>
                 <h3 className="mt-2 font-serif text-2xl font-semibold text-[#114B5F]">
-                  {activeBrand.name}
+                  {lang === "ar"
+                    ? renderBidiText(brandName(activeBrand))
+                    : brandName(activeBrand)}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#4A6068]">
-                  {activeBrand.tagline}
+                  {lang === "ar"
+                    ? renderBidiText(brandTagline(activeBrand))
+                    : brandTagline(activeBrand)}
                 </p>
 
                 <div className="mt-4 space-y-3 rounded-2xl border border-[#DCE6E4] bg-[#F4F8F7] p-4 text-xs">
@@ -286,7 +361,7 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
                       <p className="font-bold text-[#114B5F]">
                         {t.brands.studioAddress}
                       </p>
-                      <p className="text-[#4A6068]">{activeBrand.address}</p>
+                      <p className="text-[#4A6068]">{brandAddress(activeBrand)}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">
@@ -299,7 +374,10 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
                         {t.brands.dropOffPolicy}
                       </p>
                       <p className="text-[#4A6068]">
-                        {activeBrand.acceptsMaterialsNote} (Tue–Sun, 10 AM – 7 PM)
+                        {lang === "ar"
+                          ? renderBidiText(brandDropOffNote(activeBrand))
+                          : brandDropOffNote(activeBrand)}{" "}
+                        ({brandHours(activeBrand)})
                       </p>
                     </div>
                   </div>
@@ -310,7 +388,11 @@ export function BrandsTab({ onShowToast, t, lang }: BrandsTabProps) {
                     type="button"
                     whileTap={{ scale: 0.97 }}
                     onClick={() => {
-                      onShowToast(`Saved ${activeBrand.name} drop-off pin`);
+                      onShowToast(
+                        lang === "ar"
+                          ? `تم حفظ موقع ${brandName(activeBrand)}`
+                          : `Saved ${activeBrand.name} drop-off pin`
+                      );
                       setActiveBrand(null);
                     }}
                     className="flex-1 rounded-full bg-[#114B5F] py-3 text-xs font-bold text-white"

@@ -261,6 +261,7 @@ export function inferCardboardArchetypeFromText(text: string): VisualArchetype {
 const PROFILE_SET = new Set<VisualProfile>([
   "ribbed_pet_bottle",
   "smooth_bottle",
+  "narrow_neck_glass_bottle",
   "wide_jar",
   "food_tray",
   "tin_can",
@@ -341,10 +342,23 @@ export function normalizeVisualProfile(
   label: string,
   material: string
 ): VisualProfile {
+  const s = `${label} ${material}`.toLowerCase();
+  const isNarrowGlassBottle =
+    (/\b(glass|soda[\s-]*lime|amber\s*glass|green\s*glass|clear\s*glass|زجاج|زجاجية)\b/.test(
+      s
+    ) &&
+      /\b(bottle|narrow[\s-]*neck|slender|oil|vinegar|syrup|wine|sauce|olive|perfume|square|rectangular|flask|زجاجة)\b/.test(
+        s
+      ) &&
+      !/\b(wide[\s-]*mouth|mason\s*jar|canning\s*jar|برطمان)\b/.test(s)) ||
+    /\bnarrow[\s-]*neck\s+(?:square\s+|rectangular\s+)?glass\s+bottle\b/.test(s);
+
   if (typeof raw === "string" && PROFILE_SET.has(raw as VisualProfile)) {
+    if (raw === "wide_jar" && isNarrowGlassBottle) {
+      return "narrow_neck_glass_bottle";
+    }
     return raw as VisualProfile;
   }
-  const s = `${label} ${material}`.toLowerCase();
   // Footwear / Crocs / EVA foam / rubber items MUST be detected accurately before generic plastic checks!
   if (
     /\b(shoe|shoes|clog|clogs|crocs|croc|sandal|sandals|slipper|slippers|flip[\s-]*flop|sneaker|boot|footwear|sole|eva\s*foam|rubber\s*shoe|حذاء|شبشب|كروكس|صندل)\b/.test(
@@ -369,6 +383,7 @@ export function normalizeVisualProfile(
   if (/sheet|flat|paper|cardstock|ورق/.test(s)) return "flat_sheet";
   if (/closed/.test(s) && /box|carton/.test(s)) return "closed_box";
   if (/box|cardboard|kraft|carton|كرتون|صندوق/.test(s)) return "open_folded_box";
+  if (isNarrowGlassBottle) return "narrow_neck_glass_bottle";
   if (/jar|glass|برطمان|زجاج/.test(s)) return "wide_jar";
   if (/bottle|pet\b|water\s*bottle|soda|زجاجة/.test(s)) return "ribbed_pet_bottle";
   // NEVER fall back to ribbed_pet_bottle, food_tray, or flat_sheet for unrecognized real items!

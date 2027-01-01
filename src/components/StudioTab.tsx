@@ -46,6 +46,10 @@ import {
   staggerContainer,
   staggerItem,
 } from "@/lib/motion";
+import {
+  getGoldenExamplesForMaterial,
+  getLearnedRulesForMaterial,
+} from "@/lib/qa/learningLoop";
 import type { RewardsState } from "@/lib/rewards/rewardsService";
 import {
   clearSessionAssets,
@@ -270,10 +274,11 @@ export function StudioTab({
     () => `sess-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   );
 
-  // Eco-Bot Companion checkpoint state
+  // Eco-Bot Companion checkpoint state (Step 2.5: only shown when clicking Explore 3 Ideas)
   const [mascotCheckResult, setMascotCheckResult] =
     useState<MascotCheckResult | null>(null);
   const [isMascotChecking, setIsMascotChecking] = useState(false);
+  const [showMascotOverlay, setShowMascotOverlay] = useState(false);
   const [mascotCheckpointDone, setMascotCheckpointDone] = useState(false);
   const [verifiedItemContext, setVerifiedItemContext] =
     useState<UserVerifiedItemContext | null>(null);
@@ -307,6 +312,7 @@ export function StudioTab({
     setChosenIdea(null);
     setAnalysisError(null);
     setMascotCheckResult(null);
+    setShowMascotOverlay(false);
     setMascotCheckpointDone(false);
     setVerifiedItemContext(null);
     setMascotPhotoSignature("");
@@ -453,6 +459,12 @@ export function StudioTab({
 
       try {
         const images = await getPayloadImages();
+        const materialHint =
+          activeVerified?.material ||
+          detectedItems[0]?.material ||
+          selectedSample.material;
+        const learnedRules = getLearnedRulesForMaterial(materialHint);
+        const goldenExamples = getGoldenExamplesForMaterial(materialHint);
         const response = await fetch("/api/analyze-waste", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -470,6 +482,8 @@ export function StudioTab({
             detectedItemMaterial: activeVerified?.material,
             verifiedSpecs: activeVerified?.verifiedSpecs,
             userItemNotes: activeVerified?.userItemNotes,
+            learnedRules,
+            goldenExamples,
           }),
         });
 
@@ -568,6 +582,7 @@ export function StudioTab({
     [
       customTags,
       verifiedItemContext,
+      detectedItems,
       tagBatchIndices,
       tagExclusions,
       sessionId,
@@ -669,12 +684,13 @@ export function StudioTab({
   ]);
 
   const handleContinueFromStep1 = useCallback(() => {
+    setShowMascotOverlay(false);
     setStage(2);
-    void runMascotCheckpoint();
-  }, [runMascotCheckpoint]);
+  }, []);
 
   const handleMascotComplete = useCallback(
     (context: UserVerifiedItemContext, triggerIdeas: boolean) => {
+      setShowMascotOverlay(false);
       setVerifiedItemContext(context);
       setMascotCheckpointDone(true);
       if (triggerIdeas) {
@@ -693,6 +709,11 @@ export function StudioTab({
   );
 
   const handleExploreIdeas = useCallback(() => {
+    if (!mascotCheckpointDone) {
+      setShowMascotOverlay(true);
+      void runMascotCheckpoint();
+      return;
+    }
     const clean = normalizeFocusTags(draftTags);
     const cacheKey = getNormalizedTagsCacheKey(clean);
     const batchIdx = tagBatchIndices[cacheKey] ?? 0;
@@ -701,7 +722,15 @@ export function StudioTab({
       tagsOverride: clean,
       batchIndexOverride: batchIdx,
     });
-  }, [draftTags, tagBatchIndices, tagExclusions, fetchIdeasBatch, shownIdeaTitles]);
+  }, [
+    mascotCheckpointDone,
+    runMascotCheckpoint,
+    draftTags,
+    tagBatchIndices,
+    tagExclusions,
+    fetchIdeasBatch,
+    shownIdeaTitles,
+  ]);
 
   const handleApplyFocusTags = useCallback(
     (nextTags: string[]) => {
@@ -796,6 +825,12 @@ export function StudioTab({
 
       try {
         const images = await getPayloadImages();
+        const materialHint =
+          detectedItems[0]?.material ||
+          verifiedItemContext?.material ||
+          selectedSample.material;
+        const learnedRules = getLearnedRulesForMaterial(materialHint);
+        const goldenExamples = getGoldenExamplesForMaterial(materialHint);
         const response = await fetch("/api/generate-blueprint", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -807,6 +842,8 @@ export function StudioTab({
             language: lang,
             selectedIdea: idea,
             itemsDetected: detectedItems,
+            learnedRules,
+            goldenExamples,
           }),
         });
 
@@ -904,6 +941,7 @@ export function StudioTab({
       selectedSample,
       uploadedPhotos,
       detectedItems,
+      verifiedItemContext,
       onShowToast,
       t.studio.loader.timeoutError,
     ]
@@ -927,6 +965,7 @@ export function StudioTab({
     setAnalysisError(null);
     setBuiltConfirmed(false);
     setMascotCheckResult(null);
+    setShowMascotOverlay(false);
     setMascotCheckpointDone(false);
     setVerifiedItemContext(null);
     setMascotPhotoSignature("");
@@ -1533,22 +1572,14 @@ export function StudioTab({
                     type="button"
                     whileTap={{ scale: 0.97 }}
                     transition={SPRING_UI}
-                    disabled={!mascotCheckpointDone}
                     onClick={handleExploreIdeas}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#49974E] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(73,151,78,0.28)] disabled:opacity-45"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#49974E] py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_rgba(73,151,78,0.28)]"
                   >
                     <Cpu size={17} />
                     <span>{t.studio.step2.exploreIdeasBtn}</span>
                     <ForwardArrow size={16} />
                   </motion.button>
                 </div>
-                {!mascotCheckpointDone && (
-                  <p className="text-center text-[11px] font-medium text-[#119DA4]">
-                    {lang === "ar"
-                      ? "ردّ على سؤال المساعد السريع بالأسفل لفتح الأفكار."
-                      : "Answer the quick check-in below to unlock Ideas."}
-                  </p>
-                )}
               </motion.div>
             )}
 
@@ -1903,12 +1934,15 @@ export function StudioTab({
       </AnimatePresence>
 
       <EcoBotCompanion
-        visible={stage === 2 && !showCameraModal}
+        visible={stage === 2 && showMascotOverlay && !showCameraModal}
         isLoading={isMascotChecking}
         checkResult={mascotCheckResult}
         checkpointComplete={mascotCheckpointDone}
         onComplete={handleMascotComplete}
-        onReopen={() => setMascotCheckpointDone(false)}
+        onReopen={() => {
+          setMascotCheckpointDone(false);
+          setShowMascotOverlay(true);
+        }}
         lang={lang}
       />
 

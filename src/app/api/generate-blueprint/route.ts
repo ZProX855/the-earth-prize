@@ -17,6 +17,7 @@ import {
   resolveLocalAssetSlug,
 } from "@/lib/conceptAssetManifest";
 import { selectGoldenBenchmark } from "@/lib/goldenBlueprints";
+import { formatLearningPromptBlock } from "@/lib/qa/learningLoop";
 import {
   buildBlueprintSkillPrompt,
   buildGeometrySpec,
@@ -54,6 +55,8 @@ interface GenerateBlueprintBody {
   };
   itemsDetected?: DetectedWasteItem[];
   dispatchStepImages?: boolean;
+  learnedRules?: string[];
+  goldenExamples?: string[];
 }
 
 const VALID_STEP_TYPES = new Set<StepCardType>([
@@ -186,6 +189,11 @@ export async function POST(req: Request) {
       fetchTopRatedFewShotContext(),
       new Promise<string>((resolve) => setTimeout(() => resolve(""), 650)),
     ]);
+    const learningBlock = formatLearningPromptBlock(
+      body.itemsDetected?.[0]?.material || body.selectedIdea?.materialVisualSpec || "general",
+      body.learnedRules,
+      body.goldenExamples
+    );
 
     const resolvedArchetype = inferArchetypeFromTitle(
       `${body.selectedIdea?.title || ""} ${body.selectedIdea?.description || ""}`,
@@ -238,7 +246,7 @@ MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo 
 REAL-WORLD FUNCTION RULE: Plastic straws CANNOT wick water upward by capillary action—for planters, use a folded cotton cloth strip, cotton string, or paper towel as a wick through the cap, OR use a plastic straw strictly as a top-down gravity watering/aeration tube.
 NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design specifically uses a flat cardboard joint or bottle cap screw.
 Create a KID-FRIENDLY, ULTRA-CLEAR STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
-Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}
+Tools allowed: ${tools.join(", ")}.${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}${learningBlock}
 
 DYNAMIC ENGINEERING STEP COUNT & MULTI-PART BREAKDOWN (5 TO 8 STEPS):
 - For simple 1-part builds (e.g., rim notch tray, pen cup): 5–6 crisp steps.
@@ -260,6 +268,7 @@ MANDATORY SELF-VERIFICATION CRITIC CHECKLIST:
 1) Total steps array length MUST be between 5 and 8 inclusive (use 6–8 for multi-part interlocking builds).
 2) Every step title, instruction, and measurement chip MUST match the real visible parts in targetFinalReference (NO wrong "X-shape" / "2 notches" filler!).
 3) Every cut/trim step states BOTH keep_cm and discard_cm plus show_discard: true.
+3b) On Step 2 (measure_mark) and Step 3 (cut_prep) for cardboard / multi-part builds (like Bookends, Risers, Racks), ALWAYS populate "piece_dimensions" with real per-piece cm sizes (e.g. ["Triangle: 15 × 12 cm", "Base: 14 × 10 cm"]) — NEVER repeat only the sheet total! Ensure paired base plates/supports share identical equal sizes and every tab/slot shape matches across Step 3, Step 4, and Final Completed Check.
 4) NEVER claim a plastic straw wicks water upward by capillary action.
 5) Final step explicitly shows ALL parts attached matching targetFinalReference 1-to-1 and checks rim finger-safety, balance stability, and material suitability.
 6) Zero snake_case strings in target_items or titles, NEVER use vague labels like "Top Detail" or "Base Unit".
@@ -278,7 +287,7 @@ Return STRICT COMPACT JSON:
       "id": string,
       "label": string,
       "quantity": number,
-      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "narrow_neck_glass_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
       "material": string,
       "dimensions_cm": string,
       "width_cm": number,
@@ -304,6 +313,7 @@ Return STRICT COMPACT JSON:
       "keep_cm": number,
       "discard_cm": number,
       "base_width_cm": number,
+      "piece_dimensions": string[],
       "hole_cm": number,
       "pebbles_cm": number,
       "soil_cm": number,
@@ -390,6 +400,7 @@ Return STRICT COMPACT JSON:
         keep_cm?: number;
         discard_cm?: number;
         base_width_cm?: number;
+        piece_dimensions?: string[];
         hole_cm?: number;
         pebbles_cm?: number;
         soil_cm?: number;
@@ -535,6 +546,25 @@ Return STRICT COMPACT JSON:
             violations.push(
               `Text-to-Image Accuracy violation in step ${i + 1}: do NOT call the multi-part laptop riser an "X-shape" / "X-frame". Describe the actual pieces visible in targetFinalReference (2 side supports, 2 cross braces, and 1 vented angled top deck).`
             );
+          }
+        }
+      }
+
+      // 5. Per-piece dimensions required on cardboard measure_mark / cut_prep steps
+      if (cardboardOnly) {
+        for (let i = 0; i < steps.length; i++) {
+          const s = steps[i];
+          if (s.card_type === "measure_mark" || s.card_type === "cut_prep") {
+            const hasPieceDims =
+              Array.isArray(s.piece_dimensions) &&
+              s.piece_dimensions.some(
+                (p) => typeof p === "string" && /\d/.test(p) && p.trim().length >= 5
+              );
+            if (!hasPieceDims) {
+              violations.push(
+                `Per-Piece Dimensions violation in step ${i + 1} (${s.card_type}): populate "piece_dimensions" with real individual piece sizes (e.g. ["Triangle: 15 × 12 cm", "Base: 14 × 10 cm"]) — paired pieces MUST share equal dimensions, never just the outer sheet total!`
+              );
+            }
           }
         }
       }
@@ -686,6 +716,12 @@ ${JSON.stringify(parsed)}`;
         discard_cm:
           Number.isFinite(discardCm) && discardCm > 0 ? discardCm : undefined,
         base_width_cm: Number.isFinite(baseW) && baseW > 0 ? baseW : undefined,
+        piece_dimensions: Array.isArray(step.piece_dimensions)
+          ? step.piece_dimensions
+              .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+              .map((p) => p.trim())
+              .slice(0, 6)
+          : undefined,
         hole_cm: Number.isFinite(holeCm) && holeCm > 0 ? holeCm : undefined,
         pebbles_cm:
           Number.isFinite(pebblesCm) && pebblesCm > 0 ? pebblesCm : undefined,

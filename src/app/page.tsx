@@ -21,6 +21,7 @@ import {
 import { type AppLanguage, DICTIONARY } from "@/lib/i18n";
 import { OverlayProvider } from "@/lib/modalContext";
 import { EASE_EDITORIAL } from "@/lib/motion";
+import { recordGoldenBuild } from "@/lib/qa/learningLoop";
 import {
   awardBuildCompletionPoints,
   getBuildRewardKey,
@@ -364,6 +365,12 @@ export default function HomePage() {
       const buildKey = getBuildRewardKey(plan);
       const result = awardBuildCompletionPoints(buildKey, plan.project_title);
       setRewards(result.state);
+      recordGoldenBuild({
+        slug: plan.slug,
+        title: plan.project_title,
+        material: plan.sourceMaterial || plan.items_detected?.[0]?.material || "general",
+        source: "verified_build",
+      });
       if (result.awarded) {
         showToast(
           lang === "ar"

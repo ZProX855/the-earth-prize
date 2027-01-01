@@ -20,10 +20,12 @@ import {
   getCatalogEntryBySlug,
   getPurposeSummaryForEntry,
   IDEA_CATALOG,
+  isNarrowNeckGlassBottle,
   normalizeMaterialCounts,
   selectTopCatalogCandidates,
 } from "@/lib/ideaCatalog";
 import { buildQualityGateAndPatternsPrompt } from "@/lib/ideaPatterns";
+import { formatLearningPromptBlock } from "@/lib/qa/learningLoop";
 import {
   buildIdeaAnalysisSkillPrompt,
   buildLockedPartSpec,
@@ -64,6 +66,8 @@ interface AnalyzeRequestBody {
   verifiedSpecs?: string;
   detectedItemName?: string;
   detectedItemMaterial?: string;
+  learnedRules?: string[];
+  goldenExamples?: string[];
 }
 
 export async function POST(req: Request) {
@@ -168,6 +172,11 @@ ${verifiedSpecs ? `- Verified Specs: ${verifiedSpecs}\n` : ""}${userItemNotes ? 
       material: detectedItemMaterial,
       label: detectedItemName,
     });
+    const learningBlock = formatLearningPromptBlock(
+      detectedItemMaterial || "general",
+      body.learnedRules,
+      body.goldenExamples
+    );
 
     const selectionRuleBlock =
       customTags.length > 0
@@ -189,7 +198,7 @@ Inspect ALL provided photos carefully:
 2) Measure the coin diameter in pixels vs. the main object's pixel bounding box (w, h) to compute TRUE width_cm x height_cm (length) x depth_cm BEFORE suggesting any concept!
 3) Describe the exact physical shape in "geometry_features" (e.g. "1 single blue perforated molded EVA foam clog/slipper with vent holes and heel strap, NO water bottle, NO cardboard box"). NEVER merge distinct item types or invent water bottles.${verifiedItemBlock}
 ${skillBlock}
-${qualityPatternsBlock}
+${qualityPatternsBlock}${learningBlock}
 Every idea MUST use Grade 6-8 everyday English, include "purpose_summary" (1 fresh practical benefit sentence answering "Why build this?"), AND include "detailed_visual_spec" (novel-level X/Y/Z industrial design CAD brief with exact cuts, removals, assembly, prop placement, and finish).
 
 ${selectionRuleBlock}
@@ -211,7 +220,7 @@ Return STRICT COMPACT JSON ONLY:
       "id": string,
       "label": string,
       "quantity": number,
-      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "footwear_foam" | "other_item" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+      "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "narrow_neck_glass_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "footwear_foam" | "other_item" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
       "exact_name": string,
       "material": string,
       "geometry_features": string,
@@ -374,6 +383,7 @@ Return STRICT COMPACT JSON ONLY:
     // Enforces strict requiredMaterials ⊆ detectedMaterials (zero wrong-material ideas!)
     const detectedCounts = normalizeMaterialCounts(itemsDetected);
     const isNonCatalogMaterial = Object.keys(detectedCounts).length === 0;
+    const isNarrowGlassInput = isNarrowNeckGlassBottle(itemsDetected);
     const hasPetBottle = (detectedCounts.pet_bottle ?? 0) > 0;
     const sizeSanityNote = getTagSizeSanityNote(customTags, itemsDetected, language);
     const topCompatible = selectTopCatalogCandidates(itemsDetected, {
@@ -482,12 +492,21 @@ Return STRICT COMPACT JSON ONLY:
 
       // Allow clean, material-accurate AI custom idea whenever:
       // 1) The uploaded object is NOT in our pre-made catalog (e.g., blue EVA Crocs clog, shoe, mug, toy)
-      // 2) OR the user explicitly selected Custom Focus tag(s)
+      // 2) The input is a narrow-neck glass bottle (so we never morph it into wide-mouth jar catalog ideas)
+      // 3) OR the user explicitly selected Custom Focus tag(s)
       if (
-        (isNonCatalogMaterial || customTags.length > 0) &&
+        (isNonCatalogMaterial || isNarrowGlassInput || customTags.length > 0) &&
         rawIdea.title?.trim() &&
         rawIdea.description?.trim()
       ) {
+        if (
+          isNarrowGlassInput &&
+          /\b(wide[\s-]*mouth|mason\s*jar|canning\s*jar|pantry\s*dry\s*jars?|bathroom\s*jar)\b/i.test(
+            `${rawIdea.title || ""} ${rawIdea.description || ""}`
+          )
+        ) {
+          continue;
+        }
         const cleanTitle = sanitizeFocusTag(rawIdea.title.trim());
         const customSlug = `custom-${cleanTitle
           .toLowerCase()
@@ -730,7 +749,7 @@ Return STRICT COMPACT JSON ONLY:
     //   STRICTLY keep matching catalog entries + live Vertex AI custom ideas. NEVER pad with unrelated catalog images!
     // - Auto mode on known catalog materials: fill from remaining topCompatible catalog entries.
     const ideas: ConceptIdea[] = isNonCatalogMaterial ? [] : [...catalogIdeas];
-    if ((isNonCatalogMaterial || customTags.length > 0) && ideas.length < 3) {
+    if ((isNonCatalogMaterial || isNarrowGlassInput || customTags.length > 0) && ideas.length < 3) {
       for (const customIdea of customAiIdeas) {
         if (ideas.length >= 3) break;
         if (ideas.some((i) => i.slug === customIdea.slug)) continue;

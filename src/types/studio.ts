@@ -23,6 +23,7 @@ export type StepCardType =
 export type VisualProfile =
   | "ribbed_pet_bottle"
   | "smooth_bottle"
+  | "narrow_neck_glass_bottle"
   | "wide_jar"
   | "food_tray"
   | "tin_can"
@@ -187,6 +188,7 @@ export interface BlueprintStepCard {
   discard_cm?: number;
   total_cm?: number;
   base_width_cm?: number;
+  piece_dimensions?: string[];
   hole_cm?: number;
   pebbles_cm?: number;
   soil_cm?: number;
@@ -267,15 +269,25 @@ export type BrandCategory = "All" | "Clothing" | "Homeware" | "Packaging";
 export interface EcoBrand {
   id: string;
   name: string;
+  nameAr?: string;
   city: string;
+  cityAr?: string;
   country: string;
+  countryAr?: string;
   category: Exclude<BrandCategory, "All">;
   tagline: string;
+  taglineAr?: string;
   materialsUsed: string[];
+  materialsUsedAr?: string[];
   acceptsDropOff: boolean;
   acceptsMaterialsNote: string;
+  acceptsMaterialsNoteAr?: string;
+  dropOffHoursAr?: string;
   carbonSavedBadge: string;
+  carbonSavedValue?: string;
+  carbonSavedUnitAr?: string;
   address: string;
+  addressAr?: string;
   website: string;
   image: string;
 }

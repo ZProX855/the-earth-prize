@@ -177,6 +177,10 @@ export function buildLockedPartSpec(
       buildParts.push(
         `smooth clear PET bottle${capColor ? ` with ${capColor} screw cap` : ""}${dimTag}`
       );
+    } else if (profile === "narrow_neck_glass_bottle") {
+      buildParts.push(
+        `${geom || `${accentColor ? `${accentColor} ` : ""}narrow-neck glass bottle`} — STRICTLY preserve the exact narrow-neck square/rectangular glass bottle silhouette (NEVER morph into a wide-mouth mason jar or round canning jar!)${dimTag}`
+      );
     } else if (profile === "wide_jar") {
       buildParts.push(`wide-mouth clear cylindrical glass jar${dimTag}`);
     } else if (
@@ -267,6 +271,8 @@ export function buildIdeaAnalysisSkillPrompt(options: {
    - NEVER invent rigid molded industrial discs, hubs, or extruded flanges from thin flexible plastic bottles or flat sheets. Keep every cut piece faithful to the real bottle/box/item profile (neck, shoulder, ribbed wall, base).
 5) STRICT MATERIAL-TYPE & VISUAL FIDELITY GATE:
    - REQUIRED MATERIALS SUBSET RULE: Obey \`requiredMaterials ⊆ detectedMaterials\`. NEVER suggest PET Bottle concepts when a Black Food Tray, Cardboard Box, Tin Can, or Cloth is uploaded!
+   - GLASS BOTTLE SILHOUETTE LOCK: If the uploaded item is a narrow-neck square/rectangular glass bottle, classify visual_profile as "narrow_neck_glass_bottle", preserve that exact silhouette ("narrow-neck square glass bottle"), and NEVER morph it into wide-mouth mason jars or suggest "Labelled Pantry Dry Jars" / "Mounted Bathroom Jar Duo"!
+   - HONEST EXTRA-PARTS RULE: EVERY non-input object visible in the proposed build (extra bottles/jars, wooden lids, cardboard carrier, wall brackets, cork stopper, LED light, jute twine, pebbles/soil) MUST be explicitly listed in "extra_needed"!
    - Extract exact "geometry_features" and "material_visual_spec" matching ONLY the real uploaded shape (e.g., "1 single open matte black rectangular tray with rounded corners and flat waffle-textured bottom, NO built-in 4-grid compartments"). Ignore any calibration coin or card as a build material.
    - Cardboard/paper builds stay 100% dry. Plastic drinking straws cannot wick water upward.
 5) SMART 3-IDEA BALANCED MIX & CREATIVE DIVERSITY (${activeTags.length > 0 ? `Custom Focus: ${activeTags.join(", ")}` : options.goal === "Auto" ? "balanced rotation" : options.goal}, tools: ${options.tools.join(", ")}):
@@ -305,6 +311,10 @@ ${params.geometrySpec ? `- Locked Build Spec ("geometrySpec"): ${params.geometry
   2) Cut/Punch Step ("cut_prep" / "punch_hole" / "trim_straw" / "trim_punch"): Holes, notches, or cut openings appear ONLY in this cutting step.
   3) Glue Step ("glue_cure"): Tiny, neat thin bead strictly at the contact seam (never puddles).
   4) Final Step ("final"): Finished object with realistic contents (sprouts, pens, coins, cords) matching exact size.
+- EXACT PER-PIECE DIMENSIONS & TAB/SLOT PARITY RULE (CRITICAL FOR CARDBOARD & MULTI-PART BUILDS):
+  * On Step 2 ("measure_mark") and Step 3 ("cut_prep"), ALWAYS populate "piece_dimensions" with REAL per-piece dimensions for EVERY distinct cut piece (e.g., ["Triangle: 15 × 12 cm", "Base: 14 × 10 cm"] or ["Side Support ×2: 24 × 14 cm", "Cross Brace ×2: 18 × 6 cm"]) — NEVER repeat only the outer sheet total (e.g. "21.7 cm")!
+  * EQUAL PAIRED GEOMETRY: Both paired base plates / side supports (e.g., left & right Bookends base plates) MUST share identical equal dimensions across Step 3, Step 4, and the Final Completed Check!
+  * TAB & SLOT PARITY: Every tab, notch, finger joint, and slot shape drawn in Step 3 (cut pieces) MUST match Step 4 (assembled base frame) and the Final Completed Check / Styled Final Finish Preview identically in count, width, and shape!
 - VISUAL_PROMPT & LANGUAGE RULES:
   * Write step instructions in Grade 6–8 plain, active English (1–2 short everyday sentences).
   * Write each visual step's "visual_prompt" in English describing ONLY the exact object in locked bottleSpec (NEVER invent a 4-compartment grid on an open tray, NEVER add stray green/beige blocks, NEVER bake text labels like 'TRAY 1' or 'cm' numbers).
@@ -380,14 +390,14 @@ export function buildStepDeltaEditPrompt(params: {
     if (isMultiPartCut) {
       viewOverride = "clean top-down exploded flat-lay view";
       phaseDeltaRule =
-        "CUT & SEPARATE PARTS (TOP-DOWN EXPLODED FLAT-LAY): Show ALL distinct cut pieces COMPLETELY SEPARATED and laid flat side-by-side from a clean top-down overhead view (NOT fused inside the raw outer sheet!) so every piece and its exact interlocking notches/slots/vents are unmistakably clear.";
+        "CUT & SEPARATE PARTS (TOP-DOWN EXPLODED FLAT-LAY): Show ALL distinct cut pieces COMPLETELY SEPARATED and laid flat side-by-side from a clean top-down overhead view (NOT fused inside the raw outer sheet!) so every piece and its exact interlocking notches/slots/vents are unmistakably clear. Paired pieces (e.g., left & right base plates or side supports) MUST have EQUAL matching dimensions, and every tab/slot shape must match the assembled Step 4 & final reference identically.";
     } else {
       phaseDeltaRule =
         "CUTTING / HOLE PUNCH STEP: Show the exact object matching bottleSpec now visibly cut, notched, or pierced with clean openings (must differ clearly from the unmarked/marked state), with zero stray blocks.";
     }
   } else if (isAssemblyStep) {
     phaseDeltaRule =
-      "ASSEMBLY / SUB-ASSEMBLY STEP: Show ONLY the specific cut/prepped pieces named in this step joining cleanly together (e.g., if assembling the base frame, show ONLY cross braces + side supports without the top deck yet; if attaching the top deck, show the vented top deck locking onto the base frame) — zero unrelated stray parts.";
+      "ASSEMBLY / SUB-ASSEMBLY STEP: Show ONLY the specific cut/prepped pieces named in this step joining cleanly together (e.g., if assembling the base frame, show ONLY cross braces + side supports without the top deck yet; if attaching the top deck, show the vented top deck locking onto the base frame) — zero unrelated stray parts. Paired base plates/supports MUST be equal in size and every tab/slot shape, count, and position MUST match Step 3 and targetFinalReference identically!";
   } else if (isGlueStep) {
     phaseDeltaRule =
       "GLUE STEP: Show ONLY a tiny thin adhesive line strictly at the contact seam matching locked bottleSpec (NO giant melted blobs, NO stray blocks).";
@@ -435,9 +445,14 @@ export function buildVisualIsolationSkillPrompt(
 ): string {
   const cleanObject = objectDesc.replace(/\.+$/, "").trim();
   const isTray = /food\s*tray|thermoformed|waffle/i.test(cleanObject);
+  const isNarrowGlass = /narrow[\s-]*neck|square.*glass\s*bottle|rectangular.*glass\s*bottle/i.test(
+    cleanObject
+  );
   const trayLock = isTray
     ? " Keep exact thermoformed plastic tray silhouette: thin ~1.2 mm matte/dark-slate walls, smooth flat sloped outer sides (NO vertical flutes/ribs on outer walls), rounded corners, flared outward top lip, and embossed square waffle-grid interior floor clearly visible."
-    : "";
+    : isNarrowGlass
+      ? " Keep exact narrow-neck square/rectangular glass bottle silhouette and slim neck — STRICTLY NEVER morph into a wide-mouth mason jar or round canning jar!"
+      : "";
 
   if (mode === "realistic") {
     return `Photorealistic Scandinavian studio photograph of ${cleanObject}, matching the exact reference sketch geometry, single-object cavity/shape, and orientation.${trayLock} NO upside-down objects, NO merged/fused parts, NO random green/beige blocks, NO hallucinated grid compartments unless built by hand. Crisp bright off-white tabletop (#F4F7F6) and soft plaster wall background, diffused natural window daylight, realistic shadows, tasteful minimal finishing touches. ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} 4:3 composition.`;

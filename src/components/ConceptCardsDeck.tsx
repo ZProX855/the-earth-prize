@@ -21,6 +21,7 @@ import { formatMoreIdeasLabel } from "@/lib/customFocusTags";
 import { formatHumanLabel } from "@/lib/formatters";
 import type { AppLanguage, Translations } from "@/lib/i18n";
 import { EASE_EDITORIAL } from "@/lib/motion";
+import { getLearnedRulesForMaterial } from "@/lib/qa/learningLoop";
 import { getHighRatedAssets } from "@/lib/savedLibrary";
 import {
   getCachedConceptVisual,
@@ -147,6 +148,9 @@ export function ConceptCardsDeck({
           materialVisualSpec: idea.materialVisualSpec,
           detailedVisualSpec: idea.detailedVisualSpec,
           itemsDetected: itemsDetectedRef.current,
+          learnedRules: getLearnedRulesForMaterial(
+            itemsDetectedRef.current[0]?.material || idea.materialVisualSpec || idea.title
+          ),
           guidance: 5.0,
         }),
       });

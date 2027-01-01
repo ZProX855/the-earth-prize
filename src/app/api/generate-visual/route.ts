@@ -19,6 +19,7 @@ import {
   sanitizeClientImageError,
 } from "@/lib/imageProviders/vertexNanoBanana";
 import { critiqueGeneratedImage } from "@/lib/qa/imageCritic";
+import { formatLearningPromptBlock } from "@/lib/qa/learningLoop";
 import {
   buildLockedPartSpec,
   SKILL_STRICT_NEGATIVE_CONSTRAINTS,
@@ -50,6 +51,7 @@ interface JsonVisualRequest {
   /** Optional base64 data URLs for explicit editing OR passing the concept's own sketch */
   inputImages?: Array<{ base64: string; mimeType?: string; filename?: string }>;
   bypassLocalCache?: boolean;
+  learnedRules?: string[];
 }
 
 function parseDataUrlToBytes(
@@ -123,6 +125,7 @@ export async function POST(req: Request) {
     let guidance: number = 5.0;
     let seed: number | undefined;
     let bypassLocalCache = false;
+    let learnedRules: string[] = [];
     const inputImages: InputImageBlob[] = [];
 
     if (contentType.includes("multipart/form-data")) {
@@ -188,6 +191,7 @@ export async function POST(req: Request) {
         seed = Math.round(body.seed);
       }
       bypassLocalCache = Boolean(body.bypassLocalCache);
+      learnedRules = Array.isArray(body.learnedRules) ? body.learnedRules : [];
 
       if (Array.isArray(body.inputImages)) {
         for (const item of body.inputImages.slice(0, 4)) {
@@ -246,6 +250,15 @@ export async function POST(req: Request) {
         mode === "sketch"
           ? `${featureChecklist ? ` MUST VISIBLY SHOW: ${featureChecklist}` : ""} STYLE LOCK: Flat 2D crisp dark-teal vector line-art illustration on #FAFDFC background — strictly NOT a photograph and NOT a bare unmodified container/shoe.`
           : "";
+      const glassSilhouetteLock = /narrow[\s-]*neck|square.*glass\s*bottle|rectangular.*glass\s*bottle/i.test(
+        `${usedOnlySpec} ${detailedVisualSpec} ${projectTitle}`
+      )
+        ? " GLASS BOTTLE SILHOUETTE LOCK: Preserve the exact narrow-neck square/rectangular glass bottle shape — STRICTLY NEVER morph into a wide-mouth mason jar or round canning jar!"
+        : "";
+      const learningPromptBlock = formatLearningPromptBlock(
+        itemsDetected[0]?.material || materialVisualSpec || projectTitle,
+        learnedRules
+      );
 
       if (catalogEntry && !customPrompt && !detailedVisualSpec) {
         finalPrompt =
@@ -253,19 +266,25 @@ export async function POST(req: Request) {
             ? applyStyleDna(catalogEntry.realisticPrompt, "realistic")
             : catalogEntry.sketchPrompt) +
           specClause +
-          sketchTailLock;
+          glassSilhouetteLock +
+          sketchTailLock +
+          learningPromptBlock;
       } else if (detailedVisualSpec && !customPrompt) {
         finalPrompt =
           applyStyleDna(projectTitle || "transformed upcycled design", mode) +
           cadBriefClause +
           specClause +
-          sketchTailLock;
+          glassSilhouetteLock +
+          sketchTailLock +
+          learningPromptBlock;
       } else if (customPrompt) {
         finalPrompt =
           applyStyleDna(customPrompt, mode) +
           cadBriefClause +
           specClause +
-          sketchTailLock;
+          glassSilhouetteLock +
+          sketchTailLock +
+          learningPromptBlock;
       } else {
         finalPrompt =
           applyStyleDna(
@@ -273,7 +292,9 @@ export async function POST(req: Request) {
             mode
           ) +
           specClause +
-          sketchTailLock;
+          glassSilhouetteLock +
+          sketchTailLock +
+          learningPromptBlock;
       }
     } else if (!finalPrompt) {
       return NextResponse.json(
@@ -303,7 +324,11 @@ export async function POST(req: Request) {
           (catalogEntry
             ? buildUsedOnlyMaterialSpec(catalogEntry.minMaterials, itemsDetected)
             : buildLockedPartSpec(itemsDetected));
-        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's EXACT DIY handmade structure, cut slits, openings, part count, orientation, and material (STRICTLY DO NOT replace it with a store-bought glass lamp, fabric shade, or unrelated commercial product!).${calSpec ? ` Subject geometry & calibrated scale: ${calSpec}.` : ""}${detailedVisualSpec ? ` X/Y/Z CAD BRIEF: ${detailedVisualSpec}.` : ""} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
+        const learningTail = formatLearningPromptBlock(
+          itemsDetected[0]?.material || calSpec || projectTitle,
+          learnedRules
+        );
+        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's EXACT DIY handmade structure, cut slits, openings, part count, orientation, and material (STRICTLY DO NOT replace it with a store-bought glass lamp, fabric shade, or unrelated commercial product!).${calSpec ? ` Subject geometry & calibrated scale: ${calSpec}.` : ""}${detailedVisualSpec ? ` X/Y/Z CAD BRIEF: ${detailedVisualSpec}.` : ""}${learningTail} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
       }
     }
 
