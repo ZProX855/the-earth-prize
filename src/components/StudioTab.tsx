@@ -67,6 +67,7 @@ import type {
   DetectedWasteItem,
   GoalOption,
   MascotCheckResult,
+  MissingAngle,
   SampleItem,
   StructuralMechanics,
   StudioSubTab,
@@ -260,6 +261,10 @@ export function StudioTab({
   const [detectedItems, setDetectedItems] = useState<DetectedWasteItem[]>([]);
   const [detectedMechanics, setDetectedMechanics] =
     useState<StructuralMechanics | undefined>(undefined);
+  const [missingAngles, setMissingAngles] = useState<MissingAngle[]>([]);
+  const [capturedAngleIds, setCapturedAngleIds] = useState<string[]>([]);
+  const [activeAngleCapture, setActiveAngleCapture] =
+    useState<MissingAngle | null>(null);
   const [safetyBadge, setSafetyBadge] = useState("Safety Checked");
   const [chosenIdea, setChosenIdea] = useState<ConceptIdea | null>(null);
 
@@ -315,6 +320,9 @@ export function StudioTab({
     setConceptIdeas([]);
     setChosenIdea(null);
     setDetectedMechanics(undefined);
+    setMissingAngles([]);
+    setCapturedAngleIds([]);
+    setActiveAngleCapture(null);
     setAnalysisError(null);
     setMascotCheckResult(null);
     setShowMascotOverlay(false);
@@ -353,6 +361,20 @@ export function StudioTab({
         base64: dataUrl,
         mimeType: mimeType || "image/jpeg",
       };
+      if (activeAngleCapture) {
+        const angle = activeAngleCapture;
+        setActiveAngleCapture(null);
+        setUploadedPhotos((prev) => [...prev, captured].slice(0, 6));
+        setCapturedAngleIds((prev) =>
+          prev.includes(angle.id) ? prev : [...prev, angle.id]
+        );
+        onShowToast(
+          lang === "ar"
+            ? `تم التقاط زاوية: ${angle.label}`
+            : `Captured angle: ${angle.label}`
+        );
+        return;
+      }
       invalidateCurrentBatchCache();
       setUploadedPhotos((prev) => {
         const next = [...prev, captured].slice(0, 6);
@@ -363,7 +385,29 @@ export function StudioTab({
         lang === "ar" ? "تم التقاط الصورة بنجاح" : "Photo captured cleanly"
       );
     },
-    [invalidateCurrentBatchCache, onShowToast, lang]
+    [activeAngleCapture, invalidateCurrentBatchCache, onShowToast, lang]
+  );
+
+  const handleUploadAngleFile = useCallback(
+    async (angle: MissingAngle, file: File) => {
+      try {
+        const encoded = await readFileAsDataUrl(file);
+        setUploadedPhotos((prev) => [...prev, encoded].slice(0, 6));
+        setCapturedAngleIds((prev) =>
+          prev.includes(angle.id) ? prev : [...prev, angle.id]
+        );
+        onShowToast(
+          lang === "ar"
+            ? `تم رفع زاوية: ${angle.label}`
+            : `Added angle: ${angle.label}`
+        );
+      } catch {
+        onShowToast(
+          lang === "ar" ? "تعذر قراءة الصورة" : "Could not read selected photo"
+        );
+      }
+    },
+    [onShowToast, lang]
   );
 
   const handleRemovePhoto = (id: string) => {
@@ -538,6 +582,9 @@ export function StudioTab({
         const nextDetected: DetectedWasteItem[] = data.items_detected ?? [];
         const nextMechanics: StructuralMechanics | undefined =
           data.structuralMechanics || activeVerified?.structuralMechanics;
+        const nextMissingAngles: MissingAngle[] = Array.isArray(data.missingAngles)
+          ? data.missingAngles
+          : [];
         const nextSafety = data.safety_status?.badge || "Safety Checked";
         const nextNote: string | null =
           typeof data.sizeSanityNote === "string"
@@ -545,6 +592,7 @@ export function StudioTab({
             : getTagSizeSanityNote(targetTags, nextDetected, lang);
         setDetectedItems(nextDetected);
         setDetectedMechanics(nextMechanics);
+        setMissingAngles(nextMissingAngles);
         setSafetyBadge(nextSafety);
         setSizeSanityNote(nextNote);
         setConceptIdeas(nextIdeas);
@@ -993,6 +1041,9 @@ export function StudioTab({
     setConceptIdeas([]);
     setChosenIdea(null);
     setDetectedMechanics(undefined);
+    setMissingAngles([]);
+    setCapturedAngleIds([]);
+    setActiveAngleCapture(null);
     setAnalysisError(null);
     setBuiltConfirmed(false);
     setMascotCheckResult(null);
@@ -1678,6 +1729,19 @@ export function StudioTab({
                 structuralMechanics={
                   verifiedItemContext?.structuralMechanics || detectedMechanics
                 }
+                missingAngles={missingAngles}
+                capturedAngleIds={capturedAngleIds}
+                onCaptureAngle={(angle) => {
+                  setActiveAngleCapture(angle);
+                  setShowCameraModal(true);
+                }}
+                onUploadAngleFile={handleUploadAngleFile}
+                onReanalyzeWithAngles={() => {
+                  setMissingAngles([]);
+                  setCapturedAngleIds([]);
+                  void fetchIdeasBatch([], { forceRefresh: true });
+                }}
+                onDismissMissingAngles={() => setMissingAngles([])}
                 safetyBadge={safetyBadge}
                 customTags={customTags}
                 draftTags={draftTags}
@@ -2004,15 +2068,28 @@ export function StudioTab({
 
       <CameraCaptureModal
         open={showCameraModal}
-        title={lang === "ar" ? "التقط صورة المواد" : "Capture Your Item"}
+        title={
+          activeAngleCapture
+            ? lang === "ar"
+              ? `التقط: ${activeAngleCapture.label}`
+              : `Capture: ${activeAngleCapture.label}`
+            : lang === "ar"
+              ? "التقط صورة المواد"
+              : "Capture Your Item"
+        }
         framingHint={
-          lang === "ar"
-            ? "ضع العنصر بجانب عملة أو بطاقة في المنتصف"
-            : "Center your item (coin/card optional for cm scale)"
+          activeAngleCapture
+            ? activeAngleCapture.promptHint
+            : lang === "ar"
+              ? "ضع العنصر بجانب عملة أو بطاقة في المنتصف"
+              : "Center your item (coin/card optional for cm scale)"
         }
         onCapture={handleCameraCapture}
         onFallbackUpload={() => fileInputRef.current?.click()}
-        onClose={() => setShowCameraModal(false)}
+        onClose={() => {
+          setShowCameraModal(false);
+          setActiveAngleCapture(null);
+        }}
         lang={lang}
       />
     </motion.div>

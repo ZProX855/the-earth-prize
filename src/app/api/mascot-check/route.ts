@@ -9,6 +9,7 @@ import {
 import type {
   MascotCheckResult,
   MascotQuestion,
+  MissingAngle,
   StructuralMechanics,
 } from "@/types/studio";
 
@@ -122,6 +123,9 @@ Inspect the user's photo(s) closely:
    - Otherwise Question 1 (id: "where_use"): Warmly ask WHERE they want to use it or WHO it's for with 3–4 crisp quickReplies.
    - Question 2 (id: "vibe"): Playfully ask what ENERGY/STYLE they want with 3–4 crisp quickReplies (OR ask the second crucial mechanics question if glued vs unfoldable is uncertain!).
    - Question 3 (id: "rough_size"): Weave the quick dimension check naturally & warmly mentioning specifically where to eyeball it on THIS item, with 3–4 numeric cm quickReplies and placeholder.
+6) ACTIVE MULTI-VIEW CAPTURE ("missingAngles"):
+   - Return 0 to 3 MAX requested shots ONLY when genuinely needed to see hidden geometry/flaps/hinges (e.g., folding/hinged box, clamshell mailer, irregular container, multi-part object).
+   - Return [] for simple symmetric items (standard PET water bottle, flat sheet, plain cylinder) OR if ${images.length} >= 3 photos were already uploaded.
 
 Return STRICT JSON ONLY:
 {
@@ -137,6 +141,14 @@ Return STRICT JSON ONLY:
     "foldLinesVisible": string[] | "unknown",
     "uncertainties": string[]
   },
+  "missingAngles": [
+    {
+      "id": string,
+      "label": string,
+      "reason": string,
+      "promptHint": string
+    }
+  ],
   "hasCoinOrCard": boolean,
   "reaction": string,
   "questions": [
@@ -184,6 +196,12 @@ Return STRICT JSON ONLY:
         foldLinesVisible?: string[] | string;
         uncertainties?: string[];
       };
+      missingAngles?: Array<{
+        id?: string;
+        label?: string;
+        reason?: string;
+        promptHint?: string;
+      }>;
       hasCoinOrCard?: boolean;
       reaction?: string;
       questions?: Array<{
@@ -279,6 +297,34 @@ Return STRICT JSON ONLY:
       if (questions.length > 3) questions.splice(3);
     }
 
+    const missingAngles: MissingAngle[] =
+      images.length >= 3
+        ? []
+        : (parsed.missingAngles ?? [])
+            .filter(
+              (a): a is { id?: string; label?: string; reason?: string; promptHint?: string } =>
+                Boolean(a && typeof a.label === "string" && a.label.trim())
+            )
+            .slice(0, 3)
+            .map((a, idx) => ({
+              id:
+                (a.id || a.label || `angle_${idx + 1}`)
+                  .toLowerCase()
+                  .replace(/[^a-z0-9_]+/g, "_")
+                  .slice(0, 32) || `angle_${idx + 1}`,
+              label: a.label!.trim(),
+              reason:
+                a.reason?.trim() ||
+                (language === "ar"
+                  ? "صورة سريعة من هذه الزاوية توضح التفاصيل المخفية بدقة."
+                  : "One quick photo from this angle reveals hidden flaps & depth."),
+              promptHint:
+                a.promptHint?.trim() ||
+                (language === "ar"
+                  ? "صوّر هذه الزاوية بوضوح"
+                  : "Frame this angle clearly in good light"),
+            }));
+
     const result: MascotCheckResult = {
       exactName,
       material,
@@ -287,6 +333,7 @@ Return STRICT JSON ONLY:
       dimensions_cm: parsed.dimensions_cm?.trim() || undefined,
       geometry_features: parsed.geometry_features?.trim() || undefined,
       structuralMechanics,
+      missingAngles,
       hasCoinOrCard: Boolean(parsed.hasCoinOrCard),
       reaction:
         parsed.reaction?.trim() ||

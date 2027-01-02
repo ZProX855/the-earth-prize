@@ -39,6 +39,7 @@ import {
 import type {
   ConceptIdea,
   DetectedWasteItem,
+  MissingAngle,
   StructuralMechanics,
   VisualArchetype,
 } from "@/types/studio";
@@ -203,6 +204,12 @@ ${skillBlock}
 ${qualityPatternsBlock}${learningBlock}
 Every idea MUST use Grade 6-8 everyday English, include "purpose_summary" (1 fresh practical benefit sentence answering "Why build this?"), AND include "detailed_visual_spec" (novel-level X/Y/Z industrial design CAD brief with exact cuts, removals, assembly, prop placement, and finish).
 
+ACTIVE MULTI-VIEW CAPTURE ("missingAngles"):
+- Evaluate whether the provided ${images.length} photo(s) are enough to understand the object's true 3D shape, hinges, flaps, and internal cavity.
+- Return 0 to 3 MAX high-value requested shots in "missingAngles" ONLY when genuinely needed (e.g., folding/hinged cardboard box, clamshell mailer, irregular container, multi-part object, hidden back/side flaps).
+- Return [] (empty array) for simple symmetric items (like a standard clear PET water bottle, flat open sheet, or plain cylinder) OR whenever ${images.length} >= 3 photos already cover multiple angles.
+- Keep each requested shot crisp, friendly, and immediately actionable (e.g. id: "open_view", label: "Open View", reason: "I can't tell how the lid folds open inside—snap one photo with it open!", promptHint: "Open the lid/flaps fully and shoot from above").
+
 ${selectionRuleBlock}
 
 Return STRICT COMPACT JSON ONLY:
@@ -223,6 +230,14 @@ Return STRICT COMPACT JSON ONLY:
     "foldLinesVisible": string[] | "unknown",
     "uncertainties": string[]
   },
+  "missingAngles": [
+    {
+      "id": string,
+      "label": string,
+      "reason": string,
+      "promptHint": string
+    }
+  ],
   "items_detected": [
     {
       "id": string,
@@ -288,6 +303,12 @@ Return STRICT COMPACT JSON ONLY:
         foldLinesVisible?: string[] | string;
         uncertainties?: string[];
       };
+      missingAngles?: Array<{
+        id?: string;
+        label?: string;
+        reason?: string;
+        promptHint?: string;
+      }>;
       items_detected?: Array<{
         id?: string;
         label?: string;
@@ -868,6 +889,34 @@ Return STRICT COMPACT JSON ONLY:
       }
     }
 
+    const missingAngles: MissingAngle[] =
+      images.length >= 3
+        ? []
+        : (parsed.missingAngles ?? [])
+            .filter(
+              (a): a is { id?: string; label?: string; reason?: string; promptHint?: string } =>
+                Boolean(a && typeof a.label === "string" && a.label.trim())
+            )
+            .slice(0, 3)
+            .map((a, idx) => ({
+              id:
+                (a.id || a.label || `angle_${idx + 1}`)
+                  .toLowerCase()
+                  .replace(/[^a-z0-9_]+/g, "_")
+                  .slice(0, 32) || `angle_${idx + 1}`,
+              label: a.label!.trim(),
+              reason:
+                a.reason?.trim() ||
+                (language === "ar"
+                  ? "صورة إضافية من هذه الزاوية تساعد على فهم الشكل ثلاثي الأبعاد بدقة."
+                  : "One shot from this angle helps map the hidden shape accurately."),
+              promptHint:
+                a.promptHint?.trim() ||
+                (language === "ar"
+                  ? "ثبّت الكاميرا بشكل واضح لالتقاط هذه الزاوية"
+                  : "Hold the camera steady to frame this angle clearly"),
+            }));
+
     return NextResponse.json({
       fallback: false,
       focusMode: customTags.length > 0 ? "custom" : "auto",
@@ -875,6 +924,7 @@ Return STRICT COMPACT JSON ONLY:
       sizeSanityNote,
       material_visual_spec: materialVisualSpec,
       structuralMechanics: parsedMechanics,
+      missingAngles,
       items_detected: itemsDetected,
       safety_status: {
         is_safe: parsed.safety_status?.is_safe ?? true,

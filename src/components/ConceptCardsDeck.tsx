@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CustomFocusPanel } from "@/components/CustomFocusPanel";
 import { GeminiGradientLoader } from "@/components/GeminiGradientLoader";
+import { MissingAnglesCard } from "@/components/MissingAnglesCard";
 import { getLocalSketchUrl } from "@/lib/conceptAssetManifest";
 import { formatMoreIdeasLabel } from "@/lib/customFocusTags";
 import { formatHumanLabel } from "@/lib/formatters";
@@ -28,6 +29,7 @@ import { useAutoTranslateList } from "@/lib/translateClient";
 import type {
   ConceptIdea,
   DetectedWasteItem,
+  MissingAngle,
   StructuralMechanics,
 } from "@/types/studio";
 
@@ -37,6 +39,12 @@ interface ConceptCardsDeckProps {
   itemsDetected: DetectedWasteItem[];
   userUploadedImage?: string;
   structuralMechanics?: StructuralMechanics;
+  missingAngles?: MissingAngle[];
+  capturedAngleIds?: string[];
+  onCaptureAngle?: (angle: MissingAngle) => void;
+  onUploadAngleFile?: (angle: MissingAngle, file: File) => void;
+  onReanalyzeWithAngles?: () => void;
+  onDismissMissingAngles?: () => void;
   safetyBadge: string;
   customTags: string[];
   draftTags: string[];
@@ -59,6 +67,12 @@ export function ConceptCardsDeck({
   itemsDetected,
   userUploadedImage,
   structuralMechanics,
+  missingAngles = [],
+  capturedAngleIds = [],
+  onCaptureAngle,
+  onUploadAngleFile,
+  onReanalyzeWithAngles,
+  onDismissMissingAngles,
   safetyBadge,
   customTags,
   draftTags,
@@ -374,6 +388,23 @@ export function ConceptCardsDeck({
           />
         </div>
       </div>
+
+      {/* Active Multi-View Capture Card (shown only when vision requests extra angles) */}
+      {missingAngles.length > 0 &&
+        onCaptureAngle &&
+        onUploadAngleFile &&
+        onDismissMissingAngles && (
+          <MissingAnglesCard
+            angles={missingAngles}
+            capturedAngleIds={capturedAngleIds}
+            isReanalyzing={isRefreshing}
+            onCaptureAngle={onCaptureAngle}
+            onUploadAngleFile={onUploadAngleFile}
+            onReanalyze={onReanalyzeWithAngles}
+            onDismiss={onDismissMissingAngles}
+            lang={lang}
+          />
+        )}
 
       {/* Swipeable 3-Idea Concept Card Deck */}
       <div className="rounded-3xl border border-[#DCE6E4] bg-white p-4 shadow-[0_8px_30px_rgb(17,75,95,0.07)]">

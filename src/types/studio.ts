@@ -105,6 +105,13 @@ export interface SampleItem {
   calibrationNote: string;
 }
 
+export interface MissingAngle {
+  id: string;
+  label: string;
+  reason: string;
+  promptHint: string;
+}
+
 export interface StructuralMechanics {
   structureType: string;
   openingMechanism: string;
@@ -145,6 +152,7 @@ export interface MascotCheckResult {
   dimensions_cm?: string;
   geometry_features?: string;
   structuralMechanics?: StructuralMechanics;
+  missingAngles?: MissingAngle[];
   hasCoinOrCard: boolean;
   reaction: string;
   questions: MascotQuestion[];
