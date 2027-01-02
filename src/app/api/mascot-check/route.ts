@@ -6,7 +6,11 @@ import {
   normalizeVisualProfile,
   parseModelJson,
 } from "@/lib/gemini";
-import type { MascotCheckResult, MascotQuestion } from "@/types/studio";
+import type {
+  MascotCheckResult,
+  MascotQuestion,
+  StructuralMechanics,
+} from "@/types/studio";
 
 export const maxDuration = 45;
 
@@ -105,19 +109,34 @@ Inspect the user's photo(s) closely:
 3) Write "reaction": ONE short, funny, warm, eco-encouraging comic-bubble line reacting specifically to THIS object (max 22 words!).
    - Example for a slipper/clog: "Are you kidding me—a slipper? Respect for saving it! Let’s turn it into something people actually ask where you bought."
    - Example for a bottle: "Another bottle rescued from landfill duty! Give me two seconds and we’ll make it look way cooler."
-4) Ask EXACTLY 3 conversational, engaging, human questions tailored specifically to THIS object (NOT a robotic form!):
-   - Question 1 (id: "where_use"): Warmly ask WHERE they want to use it or WHO it's for (e.g., "Where's this headed—your desk, bedroom, or kitchen?", "Building for yourself, a messy corner, or a fun gift?"). Give 3–4 crisp tappable quickReplies.
-   - Question 2 (id: "vibe"): Playfully ask what ENERGY/STYLE they want (e.g., "Want something super practical, clever, or just plain fun to build?"). Give 3–4 crisp quickReplies.
-   - Question 3 (id: "rough_size"): Weave the quick dimension check naturally & warmly (e.g., "Quick sanity check so it actually fits—roughly how long/wide is it? No ruler needed, a rough guess works!"), mentioning specifically where to eyeball it on THIS item. Give 3–4 easy numeric cm quickReplies (e.g. ["~18 × 8 cm", "~24 × 10 cm", "~28 × 12 cm"]) AND a helpful placeholder (e.g. "e.g. 26 × 10 cm").
+4) INSPECT STRUCTURAL MECHANICS CAREFULLY (CRITICAL FOR BOXES, LIDS, FLAPS & FOLDING ITEMS):
+   - Extract "structureType" (e.g., "folding clamshell mailer", "tuck-top box", "open tray", "hinged lid", "ribbed water bottle").
+   - Extract "openingMechanism" (e.g., "front tuck flaps", "top hinged lid", "sliding sleeve", "screw cap", or "unknown" if unclear!).
+   - Extract "foldLinesVisible" (array of visible crease/hinge locations, OR "unknown").
+   - Extract "uncertainties" (array listing ANY crucial mechanical detail that is unclear, hidden, glued/unfoldable, or ambiguous from the photo!).
+5) Ask 3 conversational, engaging, human questions tailored specifically to THIS object (NOT a robotic form!):
+   - If "openingMechanism" is "unknown" OR "uncertainties" is non-empty, make Question 1 (id: "mechanics") a crisp, friendly clarification about THAT exact missing mechanical detail! Examples:
+     * "Quick check—does this box open from the top like a flap lid, or slide/fold open from the front?"
+     * "Are the side flaps glued shut, or can you unfold it flat?"
+     Provide 3–4 clear tappable quickReplies covering the realistic options.
+   - Otherwise Question 1 (id: "where_use"): Warmly ask WHERE they want to use it or WHO it's for with 3–4 crisp quickReplies.
+   - Question 2 (id: "vibe"): Playfully ask what ENERGY/STYLE they want with 3–4 crisp quickReplies (OR ask the second crucial mechanics question if glued vs unfoldable is uncertain!).
+   - Question 3 (id: "rough_size"): Weave the quick dimension check naturally & warmly mentioning specifically where to eyeball it on THIS item, with 3–4 numeric cm quickReplies and placeholder.
 
 Return STRICT JSON ONLY:
 {
   "exactName": string,
   "material": string,
-  "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "footwear_foam" | "other_item" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
+  "visual_profile": "ribbed_pet_bottle" | "smooth_bottle" | "narrow_neck_glass_bottle" | "wide_jar" | "food_tray" | "tin_can" | "cloth" | "footwear_foam" | "other_item" | "open_folded_box" | "flat_sheet" | "closed_box" | "bent_straw" | "straight_straw" | "plastic_cap" | "cut_ring",
   "accent_color": string,
   "dimensions_cm": string,
   "geometry_features": string,
+  "structuralMechanics": {
+    "structureType": string,
+    "openingMechanism": string,
+    "foldLinesVisible": string[] | "unknown",
+    "uncertainties": string[]
+  },
   "hasCoinOrCard": boolean,
   "reaction": string,
   "questions": [
@@ -159,6 +178,12 @@ Return STRICT JSON ONLY:
       accent_color?: string;
       dimensions_cm?: string;
       geometry_features?: string;
+      structuralMechanics?: {
+        structureType?: string;
+        openingMechanism?: string;
+        foldLinesVisible?: string[] | string;
+        uncertainties?: string[];
+      };
       hasCoinOrCard?: boolean;
       reaction?: string;
       questions?: Array<{
@@ -192,6 +217,68 @@ Return STRICT JSON ONLY:
         placeholder: q.placeholder?.trim() || undefined,
       }));
 
+    const rawMech = parsed.structuralMechanics;
+    const structuralMechanics: StructuralMechanics | undefined = rawMech
+      ? {
+          structureType: rawMech.structureType?.trim() || exactName,
+          openingMechanism: rawMech.openingMechanism?.trim() || "unknown",
+          foldLinesVisible: Array.isArray(rawMech.foldLinesVisible)
+            ? rawMech.foldLinesVisible
+                .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+                .map((s) => s.trim())
+                .slice(0, 6)
+            : rawMech.foldLinesVisible === "unknown"
+              ? "unknown"
+              : "unknown",
+          uncertainties: Array.isArray(rawMech.uncertainties)
+            ? rawMech.uncertainties
+                .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+                .map((s) => s.trim())
+                .slice(0, 4)
+            : [],
+        }
+      : undefined;
+
+    const needsMechanicsClarification =
+      Boolean(structuralMechanics) &&
+      (structuralMechanics!.openingMechanism.toLowerCase() === "unknown" ||
+        structuralMechanics!.uncertainties.length > 0);
+    const hasMechanicsQuestion = questions.some(
+      (q) =>
+        q.id === "mechanics" ||
+        /\b(open|flap|lid|hinge|fold|unfold|glued|slide|opening|تفتح|غطاء|جوانب|طي|ملصقة)\b/i.test(
+          q.prompt
+        )
+    );
+    if (needsMechanicsClarification && !hasMechanicsQuestion) {
+      const topUncertainty = structuralMechanics?.uncertainties[0];
+      const mechanicsQ: MascotQuestion =
+        language === "ar"
+          ? {
+              id: "mechanics",
+              prompt: topUncertainty
+                ? `سؤال سريع عن الشكل: ${topUncertainty}`
+                : "سؤال سريع — الصندوق بيفتح من فوق زي غطاء بلسان، ولا بيتفتح ويتفرد من الجنب؟",
+              quickReplies: ["غطاء من فوق", "ألسنة من الأمام", "بيُفرد مسطح", "الجوانب ملصقة"],
+              placeholder: "أو اشرح طريقة الفتح…",
+            }
+          : {
+              id: "mechanics",
+              prompt: topUncertainty
+                ? `Quick check — ${topUncertainty}`
+                : "Quick check — does this open from the top like a flap lid, or fold/slide open from the front?",
+              quickReplies: [
+                "Top hinged lid",
+                "Front tuck flaps",
+                "Unfolds completely flat",
+                "Sides glued shut",
+              ],
+              placeholder: "Or describe how it opens…",
+            };
+      questions.unshift(mechanicsQ);
+      if (questions.length > 3) questions.splice(3);
+    }
+
     const result: MascotCheckResult = {
       exactName,
       material,
@@ -199,6 +286,7 @@ Return STRICT JSON ONLY:
       accent_color: parsed.accent_color?.trim() || undefined,
       dimensions_cm: parsed.dimensions_cm?.trim() || undefined,
       geometry_features: parsed.geometry_features?.trim() || undefined,
+      structuralMechanics,
       hasCoinOrCard: Boolean(parsed.hasCoinOrCard),
       reaction:
         parsed.reaction?.trim() ||

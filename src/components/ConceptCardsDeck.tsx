@@ -25,12 +25,18 @@ import { getLearnedRulesForMaterial } from "@/lib/qa/learningLoop";
 import { getHighRatedAssets } from "@/lib/savedLibrary";
 import { getCachedConceptVisual, setCachedConceptVisual } from "@/lib/studioSessionCache";
 import { useAutoTranslateList } from "@/lib/translateClient";
-import type { ConceptIdea, DetectedWasteItem } from "@/types/studio";
+import type {
+  ConceptIdea,
+  DetectedWasteItem,
+  StructuralMechanics,
+} from "@/types/studio";
 
 interface ConceptCardsDeckProps {
   sessionId: string;
   ideas: ConceptIdea[];
   itemsDetected: DetectedWasteItem[];
+  userUploadedImage?: string;
+  structuralMechanics?: StructuralMechanics;
   safetyBadge: string;
   customTags: string[];
   draftTags: string[];
@@ -51,6 +57,8 @@ export function ConceptCardsDeck({
   sessionId,
   ideas,
   itemsDetected,
+  userUploadedImage,
+  structuralMechanics,
   safetyBadge,
   customTags,
   draftTags,
@@ -159,6 +167,8 @@ export function ConceptCardsDeck({
           materialVisualSpec: idea.materialVisualSpec,
           detailedVisualSpec: idea.detailedVisualSpec,
           itemsDetected: itemsDetectedRef.current,
+          userUploadedImage: userUploadedImage || undefined,
+          structuralMechanics: idea.structuralMechanics || structuralMechanics,
           learnedRules: getLearnedRulesForMaterial(
             itemsDetectedRef.current[0]?.material || idea.materialVisualSpec || idea.title
           ),
@@ -205,7 +215,7 @@ export function ConceptCardsDeck({
         });
       }
     }
-  }, [sessionId]);
+  }, [sessionId, userUploadedImage, structuralMechanics]);
 
   const batchSignature = ideas.map((i) => i.slug || i.id).join("|");
   const ideasSnapshotRef = useRef(ideas);

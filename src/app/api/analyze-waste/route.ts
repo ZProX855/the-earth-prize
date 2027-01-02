@@ -39,6 +39,7 @@ import {
 import type {
   ConceptIdea,
   DetectedWasteItem,
+  StructuralMechanics,
   VisualArchetype,
 } from "@/types/studio";
 
@@ -66,6 +67,7 @@ interface AnalyzeRequestBody {
   verifiedSpecs?: string;
   detectedItemName?: string;
   detectedItemMaterial?: string;
+  verifiedMechanics?: StructuralMechanics;
   learnedRules?: string[];
   goldenExamples?: string[];
 }
@@ -139,11 +141,11 @@ export async function POST(req: Request) {
     const detectedItemName = body.detectedItemName?.trim() || "";
     const detectedItemMaterial = body.detectedItemMaterial?.trim() || "";
     const verifiedItemBlock =
-      detectedItemName || verifiedSpecs || userItemNotes
+      detectedItemName || verifiedSpecs || userItemNotes || body.verifiedMechanics
         ? `\nUSER-VERIFIED ITEM CHECKPOINT (HIGHEST PRIORITY — TRUST THIS EXACT IDENTITY):
 - Confirmed Object: ${detectedItemName || "Use visual inspection"}
 - Confirmed Material: ${detectedItemMaterial || "Use visual inspection"}
-${verifiedSpecs ? `- Verified Specs: ${verifiedSpecs}\n` : ""}${userItemNotes ? `- User Answers / Notes: ${userItemNotes}\n` : ""}- NEVER replace this object with a PET Bottle, Cardboard Box, or Food Tray!`
+${body.verifiedMechanics ? `- Confirmed Structure Type: ${body.verifiedMechanics.structureType}\n- Confirmed Opening Mechanism: ${body.verifiedMechanics.openingMechanism}\n` : ""}${verifiedSpecs ? `- Verified Specs: ${verifiedSpecs}\n` : ""}${userItemNotes ? `- User Answers / Notes: ${userItemNotes}\n` : ""}- NEVER replace this object with a PET Bottle, Cardboard Box, or Food Tray! STRICTLY obey the confirmed openingMechanism & structureType!`
         : "";
 
     const catalogSlugIndex = IDEA_CATALOG.filter(
@@ -215,6 +217,12 @@ Return STRICT COMPACT JSON ONLY:
     "height_cm": number
   },
   "material_visual_spec": string,
+  "structuralMechanics": {
+    "structureType": string,
+    "openingMechanism": string,
+    "foldLinesVisible": string[] | "unknown",
+    "uncertainties": string[]
+  },
   "items_detected": [
     {
       "id": string,
@@ -274,6 +282,12 @@ Return STRICT COMPACT JSON ONLY:
     interface RawIdeasResponse {
       calibration?: RawCalibrationPayload;
       material_visual_spec?: string;
+      structuralMechanics?: {
+        structureType?: string;
+        openingMechanism?: string;
+        foldLinesVisible?: string[] | string;
+        uncertainties?: string[];
+      };
       items_detected?: Array<{
         id?: string;
         label?: string;
@@ -366,6 +380,35 @@ Return STRICT COMPACT JSON ONLY:
       parsed.calibration
     );
 
+    const parsedMechanics: StructuralMechanics | undefined =
+      body.verifiedMechanics ||
+      (parsed.structuralMechanics
+        ? {
+            structureType:
+              parsed.structuralMechanics.structureType?.trim() ||
+              itemsDetected[0]?.exactName ||
+              itemsDetected[0]?.label ||
+              "Recycled Item",
+            openingMechanism:
+              parsed.structuralMechanics.openingMechanism?.trim() || "unknown",
+            foldLinesVisible: Array.isArray(parsed.structuralMechanics.foldLinesVisible)
+              ? parsed.structuralMechanics.foldLinesVisible
+                  .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+                  .map((s) => s.trim())
+                  .slice(0, 6)
+              : "unknown",
+            uncertainties: Array.isArray(parsed.structuralMechanics.uncertainties)
+              ? parsed.structuralMechanics.uncertainties
+                  .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+                  .map((s) => s.trim())
+                  .slice(0, 4)
+              : [],
+          }
+        : undefined);
+
+    const mechanicsClause = parsedMechanics
+      ? ` | STRUCTURE: ${parsedMechanics.structureType}; OPENING: ${parsedMechanics.openingMechanism}`
+      : "";
     const synthesizedSpec = buildLockedPartSpec(
       itemsDetected,
       parsed.material_visual_spec
@@ -377,6 +420,7 @@ Return STRICT COMPACT JSON ONLY:
         (detectedItemName
           ? `${detectedItemName} made of ${detectedItemMaterial || "its visible material"}`
           : "the exact uploaded recycled item matching its visible shape, color, and material")) +
+      mechanicsClause +
       notesSuffix;
 
     // Score & verify ALL catalog ideas against real detected materials, quantities & custom tags
@@ -830,6 +874,7 @@ Return STRICT COMPACT JSON ONLY:
       activeTags: customTags,
       sizeSanityNote,
       material_visual_spec: materialVisualSpec,
+      structuralMechanics: parsedMechanics,
       items_detected: itemsDetected,
       safety_status: {
         is_safe: parsed.safety_status?.is_safe ?? true,

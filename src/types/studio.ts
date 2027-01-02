@@ -105,6 +105,13 @@ export interface SampleItem {
   calibrationNote: string;
 }
 
+export interface StructuralMechanics {
+  structureType: string;
+  openingMechanism: string;
+  foldLinesVisible: string[] | "unknown";
+  uncertainties: string[];
+}
+
 export interface DetectedWasteItem {
   id: string;
   label: string;
@@ -117,6 +124,7 @@ export interface DetectedWasteItem {
   height_cm?: number;
   depth_cm?: number;
   geometry_features?: string;
+  structuralMechanics?: StructuralMechanics;
   cap_color?: string;
   accent_color?: string;
   estimated_weight_g: number;
@@ -136,6 +144,7 @@ export interface MascotCheckResult {
   accent_color?: string;
   dimensions_cm?: string;
   geometry_features?: string;
+  structuralMechanics?: StructuralMechanics;
   hasCoinOrCard: boolean;
   reaction: string;
   questions: MascotQuestion[];
@@ -146,6 +155,9 @@ export interface UserVerifiedItemContext {
   material: string;
   visual_profile?: VisualProfile;
   verifiedSpecs: string;
+  mechanicsSummary?: string;
+  openingMechanism?: string;
+  structuralMechanics?: StructuralMechanics;
   userItemNotes: string;
   answers: Array<{ question: string; answer: string }>;
 }
@@ -172,6 +184,7 @@ export interface ConceptIdea {
   materialTags?: string[];
   materialVisualSpec?: string;
   detailedVisualSpec?: string;
+  structuralMechanics?: StructuralMechanics;
   visual_archetype?: VisualArchetype;
   seed_id?: string;
   category?: string;
@@ -233,6 +246,8 @@ export interface BlueprintPlan {
   materialVisualSpec?: string;
   detailedVisualSpec?: string;
   geometrySpec?: string;
+  structuralMechanics?: StructuralMechanics;
+  userUploadedImage?: string;
   stepImagesEnabled?: boolean;
   // UI Metadata
   sourceMaterial: string;

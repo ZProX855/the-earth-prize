@@ -77,6 +77,44 @@ export function EcoBotCompanion({
       .filter((a) => /\b(cm|mm|length|width|height|depth|طول|عرض|ارتفاع|عمق)\b/i.test(`${a.question} ${a.answer}`))
       .map((a) => a.answer.trim())
       .join(" × ");
+    const mechanicsAnswers = collectedAnswers
+      .filter((a) =>
+        /\b(open|flap|lid|hinge|fold|unfold|glued|slide|tuck|opening|تفتح|غطاء|جوانب|طي|ملصقة|ألسنة|مسطح)\b/i.test(
+          `${a.question} ${a.answer}`
+        )
+      )
+      .map((a) => a.answer.trim());
+    const baseMech = checkResult?.structuralMechanics;
+    const confirmedOpening =
+      mechanicsAnswers[0] ||
+      (baseMech?.openingMechanism && baseMech.openingMechanism !== "unknown"
+        ? baseMech.openingMechanism
+        : undefined);
+    const updatedMechanics = baseMech
+      ? {
+          ...baseMech,
+          openingMechanism: confirmedOpening || baseMech.openingMechanism,
+          uncertainties:
+            mechanicsAnswers.length > 0 ? [] : baseMech.uncertainties,
+        }
+      : confirmedOpening
+        ? {
+            structureType: exactName,
+            openingMechanism: confirmedOpening,
+            foldLinesVisible: "unknown" as const,
+            uncertainties: [],
+          }
+        : undefined;
+    const mechanicsSummary = [
+      updatedMechanics?.structureType ? `structure: ${updatedMechanics.structureType}` : "",
+      confirmedOpening ? `opening: ${confirmedOpening}` : "",
+      mechanicsAnswers.length > 0
+        ? `user confirmed mechanics: ${mechanicsAnswers.join("; ")}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("; ");
+
     const specsParts = [
       checkResult?.accent_color ? `color: ${checkResult.accent_color}` : "",
       dimSummary
@@ -84,6 +122,7 @@ export function EcoBotCompanion({
         : checkResult?.dimensions_cm
           ? `approx size: ${checkResult.dimensions_cm}`
           : "",
+      mechanicsSummary ? `mechanics: ${mechanicsSummary}` : "",
       checkResult?.geometry_features || "",
       collectedAnswers.length > 0
         ? `exact answers: ${collectedAnswers.map((a) => a.answer).join(", ")}`
@@ -95,6 +134,9 @@ export function EcoBotCompanion({
       material,
       visual_profile: checkResult?.visual_profile,
       verifiedSpecs: specsParts.join("; "),
+      mechanicsSummary: mechanicsSummary || undefined,
+      openingMechanism: confirmedOpening,
+      structuralMechanics: updatedMechanics,
       userItemNotes: notes,
       answers: collectedAnswers,
     };

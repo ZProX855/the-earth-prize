@@ -15,6 +15,7 @@ import {
 import { critiqueGeneratedImage } from "@/lib/qa/imageCritic";
 import { formatLearningPromptBlock } from "@/lib/qa/learningLoop";
 import { buildStepDeltaEditPrompt } from "@/lib/skills/circularEngineeringSkill";
+import type { StructuralMechanics } from "@/types/studio";
 
 export const maxDuration = 60;
 
@@ -37,6 +38,9 @@ interface GenerateStepImageBody {
   targetFinalReference?: string;
   /** Legacy alias for targetFinalReference */
   target_sketch_image?: string;
+  /** Exact user-uploaded photo compressed to <=800-1024px JPEG (critical for Step 1 & Step 2 fidelity!) */
+  userUploadedImage?: string;
+  structuralMechanics?: StructuralMechanics;
   learnedRules?: string[];
 }
 
@@ -138,11 +142,34 @@ export async function POST(req: Request) {
         ? rawTargetRef
         : blobToDataUrl(targetBlob);
 
+    const isStartingOrMarkStep =
+      stepNum <= 2 ||
+      body.card_type === "inventory" ||
+      body.card_type === "measure_mark";
+    const userPhotoBlob =
+      body.userUploadedImage && body.userUploadedImage.startsWith("data:")
+        ? parseDataUrl(body.userUploadedImage)
+        : null;
+    const hasUserPhotoRef = Boolean(userPhotoBlob && userPhotoBlob.data.byteLength > 0);
+    const mechanicsNote = body.structuralMechanics
+      ? ` CONFIRMED STRUCTURE: ${body.structuralMechanics.structureType}; OPENING MECHANISM: ${body.structuralMechanics.openingMechanism}.`
+      : "";
+
     const inputImages: InputImageBlob[] = [];
     if (isFinalStep && targetBlob) {
       // Final Completed Check: place targetFinalReference FIRST for strict 1-to-1 parity
       inputImages.push(targetBlob);
       if (prevBlob) inputImages.push(prevBlob);
+    } else if (isStartingOrMarkStep && hasUserPhotoRef && userPhotoBlob) {
+      // Step 1 & Step 2: place the user's exact uploaded photo FIRST so the starting/marking
+      // object IS the user's real box/object, NOT a generic random cardboard sheet!
+      inputImages.push(userPhotoBlob);
+      if (stepNum === 2 && prevBlob) {
+        inputImages.push(prevBlob);
+      }
+      if (targetBlob) {
+        inputImages.push(targetBlob);
+      }
     } else {
       if (stepNum >= 2 && prevBlob) {
         inputImages.push(prevBlob);
@@ -162,21 +189,30 @@ export async function POST(req: Request) {
       const remaining = deadlineMs - Date.now();
       if (remaining < 8000 && result) break;
 
+      const userRefPrefix =
+        isStartingOrMarkStep && hasUserPhotoRef
+          ? `STRICT VISUAL REFERENCE: Start directly from the attached user reference photo (Image 1). Redraw THAT EXACT uploaded object preserving its exact box silhouette, flap layout, hinge side, fold lines, proportions, and material color in crisp flat 2D editorial line-art — NOT a generic random cardboard sheet!${mechanicsNote} `
+          : mechanicsNote
+            ? `${mechanicsNote} `
+            : "";
       const learningBlock = formatLearningPromptBlock(bottleSpec, body.learnedRules);
-      const finalPrompt = buildStepDeltaEditPrompt({
-        stepNum,
-        totalSteps,
-        cardType: body.card_type,
-        title: body.title,
-        instruction: body.instruction,
-        rawPrompt: body.prompt,
-        targetItems: body.target_items,
-        bottleSpec,
-        geometrySpec: body.geometrySpec,
-        hasPrevStepImage: Boolean(stepNum >= 2 && prevBlob),
-        hasTargetSketch: Boolean(targetBlob),
-        qaRetryFeedback: qaFailureNote || undefined,
-      }) + learningBlock;
+      const finalPrompt =
+        userRefPrefix +
+        buildStepDeltaEditPrompt({
+          stepNum,
+          totalSteps,
+          cardType: body.card_type,
+          title: body.title,
+          instruction: body.instruction,
+          rawPrompt: body.prompt,
+          targetItems: body.target_items,
+          bottleSpec,
+          geometrySpec: body.geometrySpec,
+          hasPrevStepImage: Boolean(stepNum >= 2 && prevBlob),
+          hasTargetSketch: Boolean(targetBlob),
+          qaRetryFeedback: qaFailureNote || undefined,
+        }) +
+        learningBlock;
 
       try {
         result = await generateOrEditImageWithVertex({
@@ -205,6 +241,9 @@ export async function POST(req: Request) {
           imageDataUrl: result.imageDataUrl,
           previousStepDataUrl: stepNum >= 2 ? body.previous_step_image : undefined,
           conceptSketchDataUrl: targetFinalDataUrl,
+          userUploadedImageDataUrl:
+            isStartingOrMarkStep && hasUserPhotoRef ? body.userUploadedImage : undefined,
+          openingMechanism: body.structuralMechanics?.openingMechanism,
           geometrySpec: body.geometrySpec,
           expectedAction:
             body.instruction || body.title || `Step ${stepNum}`,

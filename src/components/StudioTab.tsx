@@ -68,6 +68,7 @@ import type {
   GoalOption,
   MascotCheckResult,
   SampleItem,
+  StructuralMechanics,
   StudioSubTab,
   ToolOption,
   UserVerifiedItemContext,
@@ -257,6 +258,8 @@ export function StudioTab({
   const [shownIdeaTitles, setShownIdeaTitles] = useState<string[]>([]);
   const [conceptsBatchKey, setConceptsBatchKey] = useState(0);
   const [detectedItems, setDetectedItems] = useState<DetectedWasteItem[]>([]);
+  const [detectedMechanics, setDetectedMechanics] =
+    useState<StructuralMechanics | undefined>(undefined);
   const [safetyBadge, setSafetyBadge] = useState("Safety Checked");
   const [chosenIdea, setChosenIdea] = useState<ConceptIdea | null>(null);
 
@@ -311,6 +314,7 @@ export function StudioTab({
     setSizeSanityNote(null);
     setConceptIdeas([]);
     setChosenIdea(null);
+    setDetectedMechanics(undefined);
     setAnalysisError(null);
     setMascotCheckResult(null);
     setShowMascotOverlay(false);
@@ -481,6 +485,7 @@ export function StudioTab({
             excludeIdeas: mergedExclusions,
             detectedItemName: activeVerified?.exactName,
             detectedItemMaterial: activeVerified?.material,
+            verifiedMechanics: activeVerified?.structuralMechanics,
             verifiedSpecs: activeVerified?.verifiedSpecs,
             userItemNotes: activeVerified?.userItemNotes,
             learnedRules,
@@ -531,12 +536,15 @@ export function StudioTab({
 
         const nextIdeas: ConceptIdea[] = data.ideas ?? [];
         const nextDetected: DetectedWasteItem[] = data.items_detected ?? [];
+        const nextMechanics: StructuralMechanics | undefined =
+          data.structuralMechanics || activeVerified?.structuralMechanics;
         const nextSafety = data.safety_status?.badge || "Safety Checked";
         const nextNote: string | null =
           typeof data.sizeSanityNote === "string"
             ? data.sizeSanityNote
             : getTagSizeSanityNote(targetTags, nextDetected, lang);
         setDetectedItems(nextDetected);
+        setDetectedMechanics(nextMechanics);
         setSafetyBadge(nextSafety);
         setSizeSanityNote(nextNote);
         setConceptIdeas(nextIdeas);
@@ -843,6 +851,10 @@ export function StudioTab({
             language: lang,
             selectedIdea: idea,
             itemsDetected: detectedItems,
+            structuralMechanics:
+              verifiedItemContext?.structuralMechanics ||
+              idea.structuralMechanics ||
+              detectedMechanics,
             learnedRules,
             goldenExamples,
           }),
@@ -911,6 +923,11 @@ export function StudioTab({
           detailedVisualSpec:
             aiData.detailedVisualSpec || idea.detailedVisualSpec,
           geometrySpec: aiData.geometrySpec,
+          structuralMechanics:
+            aiData.structuralMechanics ||
+            verifiedItemContext?.structuralMechanics ||
+            detectedMechanics,
+          userUploadedImage: uploadedPhotos[0]?.base64 || undefined,
           stepImagesEnabled: Boolean(aiData.stepImagesEnabled ?? true),
           sourceMaterial:
             aiData.items_detected?.[0]?.material || selectedSample.material,
@@ -953,6 +970,7 @@ export function StudioTab({
       selectedSample,
       uploadedPhotos,
       detectedItems,
+      detectedMechanics,
       verifiedItemContext,
       onShowToast,
       t.studio.loader.timeoutError,
@@ -974,6 +992,7 @@ export function StudioTab({
     setSizeSanityNote(null);
     setConceptIdeas([]);
     setChosenIdea(null);
+    setDetectedMechanics(undefined);
     setAnalysisError(null);
     setBuiltConfirmed(false);
     setMascotCheckResult(null);
@@ -1655,6 +1674,10 @@ export function StudioTab({
                 sessionId={sessionId}
                 ideas={conceptIdeas}
                 itemsDetected={detectedItems}
+                userUploadedImage={uploadedPhotos[0]?.base64 || undefined}
+                structuralMechanics={
+                  verifiedItemContext?.structuralMechanics || detectedMechanics
+                }
                 safetyBadge={safetyBadge}
                 customTags={customTags}
                 draftTags={draftTags}
@@ -1686,6 +1709,9 @@ export function StudioTab({
                 key={activeBlueprint.id}
                 sessionId={sessionId}
                 blueprint={activeBlueprint}
+                userUploadedImage={
+                  uploadedPhotos[0]?.base64 || activeBlueprint.userUploadedImage
+                }
                 builtConfirmed={builtConfirmed}
                 rewards={rewards}
                 onVerifyBuildSuccess={onVerifyBuildSuccess}

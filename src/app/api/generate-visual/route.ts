@@ -30,7 +30,11 @@ import {
   ISOLATION_REALISTIC_SUFFIX,
   type VisualMode,
 } from "@/lib/styleReferences";
-import type { DetectedWasteItem, VisualArchetype } from "@/types/studio";
+import type {
+  DetectedWasteItem,
+  StructuralMechanics,
+  VisualArchetype,
+} from "@/types/studio";
 
 export const maxDuration = 60;
 
@@ -50,6 +54,9 @@ interface JsonVisualRequest {
   seed?: number;
   /** Optional base64 data URLs for explicit editing OR passing the concept's own sketch */
   inputImages?: Array<{ base64: string; mimeType?: string; filename?: string }>;
+  /** Exact user-uploaded photo compressed to <=800-1024px JPEG for strict visual reference fidelity */
+  userUploadedImage?: string;
+  structuralMechanics?: StructuralMechanics;
   bypassLocalCache?: boolean;
   learnedRules?: string[];
 }
@@ -126,6 +133,8 @@ export async function POST(req: Request) {
     let seed: number | undefined;
     let bypassLocalCache = false;
     let learnedRules: string[] = [];
+    let userUploadedImage = "";
+    let structuralMechanics: StructuralMechanics | undefined;
     const inputImages: InputImageBlob[] = [];
 
     if (contentType.includes("multipart/form-data")) {
@@ -192,6 +201,11 @@ export async function POST(req: Request) {
       }
       bypassLocalCache = Boolean(body.bypassLocalCache);
       learnedRules = Array.isArray(body.learnedRules) ? body.learnedRules : [];
+      userUploadedImage =
+        typeof body.userUploadedImage === "string" && body.userUploadedImage.startsWith("data:")
+          ? body.userUploadedImage
+          : "";
+      structuralMechanics = body.structuralMechanics;
 
       if (Array.isArray(body.inputImages)) {
         for (const item of body.inputImages.slice(0, 4)) {
@@ -307,11 +321,28 @@ export async function POST(req: Request) {
     }
 
     // 3. STRICT REFERENCE RULE:
-    //    - NEVER attach any unrelated photo/planter for `sketch` text-to-image!
+    //    - For `sketch` Concept Previews, ALWAYS attach the user's exact `userUploadedImage`
+    //      as the visual reference input to Nano Banana 3 so every concept matches the real silhouette & flaps!
     //    - For `realistic`, ALWAYS attach THAT exact concept's OWN `sketch` image (either provided
     //      by the client or read from disk) and strictly lock geometry, count, and orientation.
     const finalInputImages: InputImageBlob[] = [...inputImages];
-    if (!isExplicitEdit && mode === "realistic") {
+    const userPhotoBlob =
+      userUploadedImage && userUploadedImage.startsWith("data:")
+        ? parseDataUrlToBytes(userUploadedImage, "image/jpeg")
+        : null;
+    const hasUserPhotoRef = Boolean(userPhotoBlob && userPhotoBlob.data.byteLength > 0);
+    const mechanicsClause = structuralMechanics
+      ? ` CONFIRMED STRUCTURE: ${structuralMechanics.structureType}; OPENING MECHANISM: ${structuralMechanics.openingMechanism}.`
+      : "";
+
+    if (!isExplicitEdit && mode === "sketch" && hasUserPhotoRef && userPhotoBlob) {
+      finalInputImages.unshift({
+        data: userPhotoBlob.data,
+        mimeType: userPhotoBlob.mimeType,
+        filename: "user_reference_photo.jpg",
+      });
+      finalPrompt = `STRICT VISUAL REFERENCE: Start directly from the attached user reference photo. Preserve the exact box silhouette, flap layout, hinge side, proportions, and material color. Apply ONLY the transformations/cuts described in detailedVisualSpec.${mechanicsClause} Redraw cleanly as a FLAT 2D dark-teal editorial vector line-art illustration on #FAFDFC background (NOT a raw camera photograph!). ${finalPrompt}`;
+    } else if (!isExplicitEdit && mode === "realistic") {
       if (finalInputImages.length === 0) {
         const ownSketch = await readOwnConceptSketch(slug || projectTitle, req.url);
         if (ownSketch) {
@@ -328,7 +359,7 @@ export async function POST(req: Request) {
           itemsDetected[0]?.material || calSpec || projectTitle,
           learnedRules
         );
-        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's EXACT DIY handmade structure, cut slits, openings, part count, orientation, and material (STRICTLY DO NOT replace it with a store-bought glass lamp, fabric shade, or unrelated commercial product!).${calSpec ? ` Subject geometry & calibrated scale: ${calSpec}.` : ""}${detailedVisualSpec ? ` X/Y/Z CAD BRIEF: ${detailedVisualSpec}.` : ""}${learningTail} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
+        finalPrompt = `${ISOLATION_REALISTIC_SUFFIX} Match the reference sketch's EXACT DIY handmade structure, cut slits, openings, part count, orientation, and material (STRICTLY DO NOT replace it with a store-bought glass lamp, fabric shade, or unrelated commercial product!).${mechanicsClause}${calSpec ? ` Subject geometry & calibrated scale: ${calSpec}.` : ""}${detailedVisualSpec ? ` X/Y/Z CAD BRIEF: ${detailedVisualSpec}.` : ""}${learningTail} ${SKILL_STRICT_NEGATIVE_CONSTRAINTS} ${SKILL_ZERO_TEXT_RULE}`;
       }
     }
 
@@ -392,6 +423,8 @@ export async function POST(req: Request) {
       if (attempt < maxAttempts && deadlineMs - Date.now() > 14000) {
         const critique = await critiqueGeneratedImage({
           imageDataUrl: result.imageDataUrl,
+          userUploadedImageDataUrl: hasUserPhotoRef ? userUploadedImage : undefined,
+          openingMechanism: structuralMechanics?.openingMechanism,
           expectedAction:
             customPrompt || projectTitle || `${mode} preview for ${slug || "concept"}`,
           expectedFeatures:

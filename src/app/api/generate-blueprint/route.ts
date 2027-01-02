@@ -29,6 +29,7 @@ import { ZERO_TEXT_RULE } from "@/lib/styleReferences";
 import type {
   DetectedWasteItem,
   StepCardType,
+  StructuralMechanics,
   VisualArchetype,
 } from "@/types/studio";
 
@@ -53,11 +54,13 @@ interface GenerateBlueprintBody {
     waste_diverted_g?: number;
     estimatedWasteGrams?: number;
     co2_prevented_g?: number;
+    structuralMechanics?: StructuralMechanics;
     title: string;
     description: string;
     visual_archetype?: VisualArchetype;
   };
   itemsDetected?: DetectedWasteItem[];
+  structuralMechanics?: StructuralMechanics;
   dispatchStepImages?: boolean;
   learnedRules?: string[];
   goldenExamples?: string[];
@@ -259,6 +262,15 @@ export async function POST(req: Request) {
         : lockedWasteG
           ? Math.round(lockedWasteG * 2.4)
           : undefined;
+    const lockedMechanics =
+      body.structuralMechanics || body.selectedIdea?.structuralMechanics;
+    const mechanicsLockLine = lockedMechanics
+      ? `\nLOCKED STRUCTURAL MECHANICS (STRICTLY OBEY — DO NOT CONTRADICT): structureType="${lockedMechanics.structureType}", openingMechanism="${lockedMechanics.openingMechanism}"${
+          Array.isArray(lockedMechanics.foldLinesVisible) && lockedMechanics.foldLinesVisible.length > 0
+            ? `, foldLinesVisible=[${lockedMechanics.foldLinesVisible.join(", ")}]`
+            : ""
+        }. Preserve these exact hinges, tuck flaps, fold lines, and opening mechanics in every step!`
+      : "";
     const extraPartsHint = body.selectedIdea?.extraMaterialBadge?.trim()
       ? `\nExtra Finishing Accessories Needed (${body.selectedIdea.extraMaterialBadge.trim()}): You MUST include an explicit step before the Final Check instructing how to attach/tie this accessory (for example, "Tie the jute twine in a neat bow around the closed box").`
       : "";
@@ -268,7 +280,7 @@ MATERIAL PHYSICS RULE: You may ONLY use objects physically visible in the photo 
 REAL-WORLD FUNCTION RULE: Plastic straws CANNOT wick water upward by capillary action—for planters, use a folded cotton cloth strip, cotton string, or paper towel as a wick through the cap, OR use a plastic straw strictly as a top-down gravity watering/aeration tube.
 NO-ROPE RULE: Do NOT use ropes, twine, or cords for binding unless the design specifically mentions a ribbon/twine/cord bow or flat cardboard joint.
 Create a KID-FRIENDLY, ULTRA-CLEAR STEP-BY-STEP MANUAL for: "${body.selectedIdea?.title || "Upcycling Build"}" (${body.selectedIdea?.description || goal}), archetype "${resolvedArchetype}".
-Tools allowed: ${tools.join(", ")}.${extraPartsHint}${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}${learningBlock}
+Tools allowed: ${tools.join(", ")}.${mechanicsLockLine}${extraPartsHint}${knownItemsSummary}${materialSpecLine}${goldenContext}${feedbackContext}${learningBlock}
 
 DYNAMIC ENGINEERING STEP COUNT & MULTI-PART BREAKDOWN (5 TO 8 STEPS):
 - For simple 1-part builds (e.g., rim notch tray, pen cup): 5–6 crisp steps.
@@ -810,6 +822,7 @@ ${JSON.stringify(parsed)}`;
         materialVisualSpec: lockedBottleSpec,
         detailedVisualSpec: rawDetailedCad || undefined,
         geometrySpec: finalGeometrySpec,
+        structuralMechanics: lockedMechanics,
         sketchImage:
           localSketchMatch || body.selectedIdea?.sketchImage || undefined,
         realisticImage:

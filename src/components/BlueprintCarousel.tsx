@@ -63,6 +63,7 @@ import type { BlueprintPlan, BlueprintStepCard } from "@/types/studio";
 interface BlueprintCarouselProps {
   sessionId?: string;
   blueprint: BlueprintPlan;
+  userUploadedImage?: string;
   builtConfirmed: boolean;
   rewards?: RewardsState;
   onVerifyBuildSuccess?: (blueprint: BlueprintPlan) => { points: number; awarded: boolean };
@@ -127,6 +128,7 @@ async function compressRefImageDataUrl(
 export function BlueprintCarousel({
   sessionId = "",
   blueprint,
+  userUploadedImage,
   builtConfirmed,
   rewards,
   onVerifyBuildSuccess,
@@ -324,12 +326,16 @@ export function BlueprintCarousel({
       }));
 
       // Compress base64 references down to lightweight <=832px JPEGs to avoid payload bloat & timeouts
-      const [compressedPrev, compressedTarget] = await Promise.all([
+      const rawUserPhoto = userUploadedImage || blueprint.userUploadedImage;
+      const [compressedPrev, compressedTarget, compressedUserPhoto] = await Promise.all([
         previousStepDataUrl
           ? compressRefImageDataUrl(previousStepDataUrl)
           : Promise.resolve(undefined),
         conceptPreviewUrl?.startsWith("data:")
           ? compressRefImageDataUrl(conceptPreviewUrl)
+          : Promise.resolve(undefined),
+        rawUserPhoto?.startsWith("data:")
+          ? compressRefImageDataUrl(rawUserPhoto, 896, 0.78)
           : Promise.resolve(undefined),
       ]);
 
@@ -366,6 +372,8 @@ export function BlueprintCarousel({
               prompt: step.visual_prompt || step.instruction,
               previous_step_image: compressedPrev,
               targetFinalReference: compressedTarget,
+              userUploadedImage: compressedUserPhoto,
+              structuralMechanics: blueprint.structuralMechanics,
               learnedRules: getLearnedRulesForMaterial(
                 blueprint.sourceMaterial || blueprint.items_detected?.[0]?.material || ""
               ),
@@ -448,6 +456,7 @@ export function BlueprintCarousel({
       bpSlug,
       sessionId,
       blueprint,
+      userUploadedImage,
       generatedPreviews.sketch,
       onBlueprintUpdated,
       stepCacheKeyFor,
@@ -565,6 +574,8 @@ export function BlueprintCarousel({
           materialVisualSpec: blueprint.materialVisualSpec,
           detailedVisualSpec: blueprint.detailedVisualSpec,
           itemsDetected: blueprint.items_detected,
+          userUploadedImage: userUploadedImage || blueprint.userUploadedImage || undefined,
+          structuralMechanics: blueprint.structuralMechanics,
           learnedRules: getLearnedRulesForMaterial(
             blueprint.sourceMaterial || blueprint.items_detected?.[0]?.material || ""
           ),
@@ -616,6 +627,7 @@ export function BlueprintCarousel({
     bpSlug,
     sessionId,
     blueprint,
+    userUploadedImage,
     generatedPreviews.sketch,
     onBlueprintUpdated,
   ]);

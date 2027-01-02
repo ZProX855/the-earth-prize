@@ -5,6 +5,8 @@ export interface ImageCritiqueInput {
   imageDataUrl: string;
   previousStepDataUrl?: string;
   conceptSketchDataUrl?: string;
+  userUploadedImageDataUrl?: string;
+  openingMechanism?: string;
   geometrySpec?: string;
   expectedAction: string;
   expectedFeatures?: string;
@@ -90,9 +92,18 @@ export async function critiqueGeneratedImage(
       ? splitDataUrl(input.conceptSketchDataUrl)
       : null;
 
+  const userPhotoImg =
+    input.userUploadedImageDataUrl && input.userUploadedImageDataUrl.startsWith("data:")
+      ? splitDataUrl(input.userUploadedImageDataUrl)
+      : null;
+
   const hasComparison = Boolean(prevImg && (input.stepNumber ?? 1) >= 2);
   const hasTargetSketch = Boolean(targetSketchImg);
-  const targetIdx = hasComparison ? 3 : 2;
+  const hasUserPhoto = Boolean(userPhotoImg);
+  let nextIdx = 2;
+  const prevIdx = hasComparison ? nextIdx++ : -1;
+  const targetIdx = hasTargetSketch ? nextIdx++ : -1;
+  const userPhotoIdx = hasUserPhoto ? nextIdx++ : -1;
 
   const isFlatLineArtMode = input.mode === "sketch" || input.mode === "step";
 
@@ -105,10 +116,13 @@ export async function critiqueGeneratedImage(
 
   const systemInstruction = `Strict Visual QA & Style Inspector for Circular Blueprint Studio.
 Inspect IMAGE 1 (the newly generated ${input.mode === "realistic" ? "studio photograph" : input.mode === "step" ? `Step ${input.stepNumber ?? ""} illustration` : "editorial 2D line-art sketch"}).
-${hasComparison ? "IMAGE 2 is the previous step (Step N-1) for step-to-step incremental continuity comparison." : ""}
+${hasComparison ? `IMAGE ${prevIdx} is the previous step (Step N-1) for step-to-step incremental continuity comparison.` : ""}
 ${hasTargetSketch ? `IMAGE ${targetIdx} is the ALREADY-ASSEMBLED final target preview (targetFinalReference).` : ""}
+${hasUserPhoto ? `IMAGE ${userPhotoIdx} is the USER'S EXACT UPLOADED SOURCE PHOTO (userUploadedImage).` : ""}
+${input.openingMechanism ? `USER-CONFIRMED OPENING MECHANISM: "${input.openingMechanism}".` : ""}
 ${input.geometrySpec ? `LOCKED BUILD GEOMETRY SPEC: ${input.geometrySpec}` : ""}
 Verify ALL gates strictly:
+${hasUserPhoto ? `- CRITICAL USER-PHOTO REFERENCE FIDELITY GATE: Compare IMAGE 1 directly against the user's actual uploaded object in IMAGE ${userPhotoIdx}. REJECT IMMEDIATELY if IMAGE 1 swaps to a completely different box/object type, loses its hinged/folding flaps, ignores its real silhouette/proportions, OR contradicts the user's confirmed openingMechanism${input.openingMechanism ? ` ("${input.openingMechanism}")` : ""}!` : ""}
 ${isIntermediateStep && hasTargetSketch ? `- CRITICAL INTERMEDIATE STEP GATE (Step ${input.stepNumber} of ${input.totalSteps}): REJECT IMMEDIATELY if IMAGE 1 looks identical or nearly identical to the already-assembled final build shown in IMAGE ${targetIdx}! Set fixInstruction strictly to "SHOW IN-PROGRESS RAW PARTS ONLY — NOT THE ASSEMBLED FINAL BUILD".` : ""}
 ${isFinalStepCheck && hasTargetSketch ? `- CRITICAL FINAL-STEP PARITY GATE: IMAGE 1 MUST match the completed assembled build in IMAGE ${targetIdx} 1-to-1 with ALL major parts attached (e.g., if IMAGE ${targetIdx} has a vented top deck, upper tray, lid, or divider grid, REJECT IMMEDIATELY if IMAGE 1 is missing it or only shows an incomplete base frame!).` : ""}
 ${isFlatLineArtMode ? `0) STRICT 2D LINE-ART STYLE LOCK (CRITICAL): IMAGE 1 MUST be a crisp flat 2D technical line-art illustration with uniform dark ink outlines and flat vector-style fills on a clean light #FAFDFC background. REJECT IMMEDIATELY if IMAGE 1 looks like a photorealistic camera photograph, shiny realistic 3D plastic render, or bare empty product photo!` : ""}
@@ -165,6 +179,15 @@ Return STRICT JSON ONLY:
       inlineData: {
         mimeType: targetSketchImg.mimeType,
         data: targetSketchImg.data,
+      },
+    });
+  }
+
+  if (userPhotoImg) {
+    parts.push({
+      inlineData: {
+        mimeType: userPhotoImg.mimeType,
+        data: userPhotoImg.data,
       },
     });
   }
